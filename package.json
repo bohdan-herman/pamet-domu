@@ -27,6 +27,7 @@
     "check:worker-size": "node scripts/check-worker-size.ts",
     "db:up": "docker compose up -d --wait db",
     "db:migrate": "prisma migrate deploy",
+    "db:drift": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "db:bootstrap-roles": "node scripts/db-bootstrap-roles.ts",
     "db:set-context-key": "node scripts/db-set-context-key.ts",
     "db:setup:local": "pnpm db:up && pnpm db:migrate && APP_USER_PASSWORD=app_user_local AUTH_SVC_PASSWORD=auth_svc_local pnpm db:bootstrap-roles && node --env-file=.dev.vars scripts/db-set-context-key.ts",
@@ -39,9 +40,12 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@opennextjs/cloudflare": "1.20.20",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "better-auth": "1.7.30",
+    "lucide-react": "1.88.0",
     "next": "16.5.1",
     "next-intl": "4.16.4",
     "pg": "8.23.1",
@@ -49,6 +53,7 @@
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
     "unpdf": "3.0.0",
+    "uqr": "0.1.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
