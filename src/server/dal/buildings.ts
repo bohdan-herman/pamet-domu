@@ -1,0 +1,65 @@
+import "server-only";
+import type { MemberViewer } from "@/server/auth/guards";
+import { withUser, type Viewer } from "@/server/db/rls";
+
+export interface NewBuilding {
+  name: string;
+  street?: string;
+  city?: string;
+  postalCode?: string;
+}
+
+/** Creates a building with the caller as its first board member (US-01). */
+export async function createBuilding(viewer: Viewer, input: NewBuilding): Promise<string> {
+  const rows = await withUser(
+    viewer,
+    (tx) => tx.$queryRaw<{ id: string }[]>`
+      select app.create_building(${input.name}::text, ${input.street ?? null}::text,
+        ${input.city ?? null}::text, ${input.postalCode ?? null}::text)::text as id`,
+  );
+  const id = rows[0]?.id;
+  if (!id) throw new Error("create_building returned no id");
+  return id;
+}
+
+export interface MyBuilding {
+  id: string;
+  name: string;
+  city: string | null;
+  role: "board" | "owner";
+}
+
+/** Buildings the caller is an active member of, oldest membership first. */
+export async function listMyBuildings(viewer: Viewer): Promise<MyBuilding[]> {
+  const rows = await withUser(viewer, (tx) =>
+    tx.membership.findMany({
+      where: { userId: viewer.userId, status: "active" },
+      orderBy: { createdAt: "asc" },
+      select: { role: true, building: { select: { id: true, name: true, city: true } } },
+    }),
+  );
+  return rows.map((row) => ({ ...row.building, role: row.role }));
+}
+
+export interface BuildingSummary {
+  id: string;
+  name: string;
+  city: string | null;
+  unitCount: number;
+}
+
+export async function getBuildingSummary(viewer: MemberViewer): Promise<BuildingSummary | null> {
+  return withUser(viewer, async (tx) => {
+    const building = await tx.building.findUnique({
+      where: { id: viewer.buildingId },
+      select: { id: true, name: true, city: true, _count: { select: { units: true } } },
+    });
+    if (!building) return null;
+    return {
+      id: building.id,
+      name: building.name,
+      city: building.city,
+      unitCount: building._count.units,
+    };
+  });
+}
