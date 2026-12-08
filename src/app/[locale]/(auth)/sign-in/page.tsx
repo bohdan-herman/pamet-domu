@@ -20,7 +20,8 @@ export async function generateMetadata({
 
 export default async function SignInPage({ params, searchParams }: PageProps<"/[locale]/sign-in">) {
   const locale = await pageLocale(params);
-  const next = SafeNext.parse((await searchParams).next);
+  const query = await searchParams;
+  const next = SafeNext.parse(query.next);
   if (await getSessionUser()) redirect(next ?? `/${locale}/b`);
   const t = await getTranslations({ locale, namespace: "Auth" });
   const turnstile = turnstileConfig(getEnv());
@@ -28,6 +29,11 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
   return (
     <>
       <h1 className="text-heading font-semibold md:text-page">{t("signInTitle")}</h1>
+      {query.signedOut === "1" ? (
+        <p role="status" className="text-ink-muted">
+          {t("signedOut")}
+        </p>
+      ) : null}
       {next === `/${locale}/invite` ? <p className="text-ink-muted">{t("invitePending")}</p> : null}
       <SignInForm
         locale={locale}

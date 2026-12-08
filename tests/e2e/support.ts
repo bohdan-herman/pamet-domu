@@ -27,9 +27,27 @@ export function watchConsole(page: Page): string[] {
   return errors;
 }
 
-/** Cloudflare's test site key passes by itself; wait for its token. */
+/**
+ * Whether the current form renders Turnstile. Locally and in CI it does
+ * (Cloudflare's always-pass test keys); the preview Worker runs
+ * TURNSTILE_MODE=off until its real widget exists, and then the widget is
+ * simply absent. The hidden token input is server-rendered with the widget.
+ */
+export async function turnstileOn(page: Page): Promise<boolean> {
+  return (await page.locator('input[name="turnstileToken"]').count()) > 0;
+}
+
+/** Waits for the Turnstile token when the page has the widget (the test key passes by itself). */
 export async function waitForTurnstile(page: Page) {
+  if (!(await turnstileOn(page))) return;
   await expect(page.locator('input[name="turnstileToken"]')).toHaveValue(/.+/, { timeout: 20_000 });
+}
+
+/** Signs out from wherever the frame puts it: the sidebar, or the account menu. */
+export async function signOut(page: Page) {
+  const button = page.getByRole("button", { name: "Odhlásit se" });
+  if (!(await button.isVisible())) await page.getByRole("button", { name: /^Účet:/ }).click();
+  await button.click();
 }
 
 export async function signUp(page: Page, who: Person, path = "/cs/sign-up") {

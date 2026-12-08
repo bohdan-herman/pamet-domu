@@ -134,8 +134,13 @@ async function signInInner(formData: FormData): Promise<AuthFormState> {
 
 export async function signOut(formData: FormData): Promise<void> {
   const locale = localeOf(formData);
+  const next = SafeNext.parse(formData.get("next"));
   const requestHeaders = await headers();
   // Deletes the session row and clears the cookie (ASVS V7.4.1).
   await getAuth().api.signOut({ headers: requestHeaders });
-  redirect(`/${locale}`);
+  // The sign-in page, not the landing: a shared device is ready for the
+  // next person (04-screens § 17, design review M1, B-1). From an invite,
+  // the next person comes back to it.
+  const back = next ? `&next=${encodeURIComponent(next)}` : "";
+  redirect(`/${locale}/sign-in?signedOut=1${back}`);
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { MemberViewer } from "@/server/auth/guards";
 import { withUser, type Viewer } from "@/server/db/rls";
 
@@ -46,20 +47,31 @@ export interface BuildingSummary {
   name: string;
   city: string | null;
   unitCount: number;
+  /** How many buildings the viewer is in: the frame offers a switch from two. */
+  viewerBuildingCount: number;
 }
 
-export async function getBuildingSummary(viewer: MemberViewer): Promise<BuildingSummary | null> {
-  return withUser(viewer, async (tx) => {
-    const building = await tx.building.findUnique({
-      where: { id: viewer.buildingId },
-      select: { id: true, name: true, city: true, _count: { select: { units: true } } },
-    });
-    if (!building) return null;
-    return {
-      id: building.id,
-      name: building.name,
-      city: building.city,
-      unitCount: building._count.units,
-    };
-  });
-}
+/**
+ * The current building for the app frame, its pages and their titles: one
+ * transaction per request (React cache; requireMember returns one viewer).
+ */
+export const getBuildingSummary = cache(
+  async (viewer: MemberViewer): Promise<BuildingSummary | null> =>
+    withUser(viewer, async (tx) => {
+      const building = await tx.building.findUnique({
+        where: { id: viewer.buildingId },
+        select: { id: true, name: true, city: true, _count: { select: { units: true } } },
+      });
+      if (!building) return null;
+      const viewerBuildingCount = await tx.membership.count({
+        where: { userId: viewer.userId, status: "active" },
+      });
+      return {
+        id: building.id,
+        name: building.name,
+        city: building.city,
+        unitCount: building._count.units,
+        viewerBuildingCount,
+      };
+    }),
+);

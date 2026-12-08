@@ -1,6 +1,7 @@
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { HeaderAccount } from "@/components/header-account";
 import { pageMainClass, SiteChrome } from "@/components/site-chrome";
 import { routing } from "@/i18n/routing";
 import { typeset } from "@/lib/typeset";
@@ -18,7 +19,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
   const t = await getTranslations({ locale, namespace: "Landing" });
 
   return (
-    <SiteChrome locale={locale}>
+    <SiteChrome locale={locale} actions={<HeaderAccount locale={locale} />}>
       <main className={`${pageMainClass} py-16 md:py-24`}>
         <h1 className="max-w-reading text-hero font-semibold text-balance">
           {typeset(locale, t("title"))}
