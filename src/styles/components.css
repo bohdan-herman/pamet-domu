@@ -1,0 +1,189 @@
+/*
+ * Component classes (engineer-owned), lifted from the design prototypes
+ * (docs/design/prototypes/proto.css) and docs/design/03-components.md.
+ * Tokens only; motion inside prefers-reduced-motion: no-preference.
+ */
+@layer components {
+  /* Button — C§1 */
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-control px-3.5 text-sm font-medium whitespace-nowrap select-none;
+    @apply pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-base;
+    touch-action: manipulation;
+  }
+  .btn svg {
+    @apply size-4 shrink-0;
+  }
+  .btn-sm {
+    @apply h-8 px-2.5 pointer-coarse:h-11;
+  }
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hover;
+  }
+  .btn-secondary {
+    @apply border border-line bg-subtle text-ink hover:bg-hover;
+  }
+  .btn-ghost {
+    @apply text-ink hover:bg-hover;
+  }
+  .btn-quiet {
+    @apply text-ink-muted hover:bg-hover hover:text-ink;
+  }
+  .btn-danger {
+    @apply bg-danger text-on-danger;
+  }
+  .btn-icon {
+    @apply w-9 px-0 pointer-coarse:w-11;
+  }
+  .btn[aria-disabled="true"],
+  .btn:disabled {
+    @apply cursor-not-allowed bg-subtle text-ink-faint hover:bg-subtle;
+  }
+  .btn-full {
+    @apply w-full;
+  }
+
+  /* Text field — C§2 */
+  .field-label {
+    @apply text-sm font-medium text-ink;
+  }
+  .field-hint {
+    @apply text-caption text-ink-muted;
+  }
+  .field-error {
+    @apply flex items-start gap-1 text-sm text-danger-ink;
+  }
+  .field-error svg {
+    @apply mt-0.5 size-4 shrink-0;
+  }
+  .input {
+    @apply h-9 w-full rounded-control border border-line-strong bg-raised px-3 text-sm text-ink placeholder:text-ink-muted hover:border-ink-muted;
+    @apply pointer-coarse:h-11 pointer-coarse:text-base;
+  }
+  .input[aria-invalid="true"] {
+    @apply border-danger;
+  }
+  textarea.input {
+    @apply h-auto min-h-32 py-2;
+  }
+  .input-code {
+    @apply tracking-[0.08em] uppercase tabular-nums;
+  }
+
+  /* Navigation — C§19 */
+  .navitem {
+    @apply flex h-9 items-center gap-3 rounded-control px-2.5 text-sm font-medium text-ink-muted hover:bg-hover hover:text-ink;
+  }
+  .navitem svg {
+    @apply size-5 shrink-0;
+  }
+  .navitem[aria-current="page"] {
+    @apply bg-accent-subtle text-accent-ink;
+  }
+  .railitem {
+    @apply flex min-h-14 flex-col items-center justify-center gap-1 rounded-control px-1 text-caption font-medium text-ink-muted hover:bg-hover hover:text-ink;
+  }
+  .railitem svg {
+    @apply size-5;
+  }
+  .railitem[aria-current="page"] {
+    @apply bg-accent-subtle text-accent-ink;
+  }
+  .tabitem {
+    @apply flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-caption font-medium text-ink-muted;
+  }
+  .tabitem svg {
+    @apply size-6;
+  }
+  .tabitem[aria-current="page"] {
+    @apply text-accent-ink;
+  }
+
+  /* Tabs — C§7 */
+  .tab {
+    @apply inline-flex h-10 items-center border-b-2 border-transparent px-1 text-sm font-medium text-ink-muted hover:text-ink pointer-coarse:h-11;
+  }
+  .tab[aria-current="page"] {
+    @apply border-accent text-ink;
+  }
+
+  /* Badge (restricted) — C§13 */
+  .badge {
+    @apply inline-flex h-5 items-center gap-1 rounded-control px-1.5 text-caption font-medium whitespace-nowrap;
+  }
+  .badge-success {
+    @apply bg-success-subtle text-success-ink;
+  }
+  .badge-danger {
+    @apply bg-danger-subtle text-danger-ink;
+  }
+  .badge-neutral {
+    @apply bg-subtle text-ink-muted;
+  }
+
+  /* Skeleton — C§16: shown only after 300 ms */
+  .skeleton {
+    @apply rounded-control bg-subtle;
+  }
+  .skeleton-delay {
+    animation: appear 0s linear 300ms both;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton {
+      animation: var(--animate-skeleton);
+    }
+    .btn,
+    .navitem,
+    .railitem,
+    .tab {
+      transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        color var(--duration-fast) var(--ease-standard);
+    }
+  }
+
+  /* Data table — C§5 (comfortable 40 px rows, 44 px on touch) */
+  .table {
+    @apply w-full border-collapse text-sm;
+  }
+  .table th {
+    @apply h-10 border-b border-line bg-surface px-3 text-left font-medium text-ink-muted;
+  }
+  .table td {
+    @apply h-10 border-b border-line px-3 align-middle pointer-coarse:h-11;
+  }
+  .table .num {
+    @apply text-right;
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/* Invite print sheet: A5, QR + building + unit + expiry + 3 steps (04-screens § 14). */
+@media print {
+  @page {
+    size: A5;
+    margin: 12mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  [data-print-sheet],
+  [data-print-sheet] * {
+    visibility: visible;
+  }
+  [data-print-sheet] {
+    position: absolute;
+    inset: 0;
+    display: block !important;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+}
