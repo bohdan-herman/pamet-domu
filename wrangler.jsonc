@@ -1,7 +1,12 @@
-// Paměť domu — DRAFT Wrangler configuration (ARCHITECT stage, 2026-12-08).
+// Paměť domu — Wrangler configuration (drafted at ARCHITECT stage, in use since M0).
 // Read with docs/infra/cloudflare.md. Every `TODO(user)` needs the user's
 // Cloudflare account (ids, secrets). Secrets are NEVER in this file:
 //   wrangler secret put <NAME> --env <preview|production>
+//
+// Bindings whose resource does not exist yet are commented out with the
+// milestone that creates it (R2 buckets and Workers AI: M2; production
+// Hyperdrive: before the first production deploy). Deploying a binding to a
+// missing resource fails.
 //
 // Layout: the top level is for local development (`wrangler dev`, `next dev`
 // via initOpenNextCloudflareForDev). Bindings are not inherited by
@@ -18,15 +23,22 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "upload_source_maps": true,
+  // worker.ts is bundled by wrangler (esbuild), which resolves "server-only" to its
+  // throwing client entry; see src/worker/server-only.ts.
+  "alias": { "server-only": "./src/worker/server-only.ts" },
   "placement": { "region": "aws:eu-central-1" }, // run next to Neon (Frankfurt)
-  // "limits": { "cpu_ms": 60000 }, // Workers Paid (D1, ADR 0002); size it in M0.9
+  // Workers Paid (D1, ADR 0002). Sized in M0.9 from preview measurements (docs/perf.md):
+  // warm SSR ≈ 25 ms, cold start ≤ 0.6 s, 20-page PDF parse ≈ 0.1 s. 5 s leaves room for a
+  // 200-page parse plus a cold start and caps a runaway loop at 1/6 of the 30 s default.
+  "limits": { "cpu_ms": 5000 },
   "triggers": { "crons": [] },
 
   // Local: Postgres in Docker; DATABASE_URL_APP / DATABASE_URL_AUTH come from .dev.vars.
+  // `next dev` runs on :3002, `pnpm preview` (wrangler dev) on :8792.
   "vars": {
-    "NEXT_PUBLIC_APP_URL": "http://localhost:3000",
-    "BETTER_AUTH_URL": "http://localhost:3000",
-    "MCP_RESOURCE_URL": "http://localhost:3000/mcp",
+    "NEXT_PUBLIC_APP_URL": "http://localhost:3002",
+    "BETTER_AUTH_URL": "http://localhost:3002",
+    "MCP_RESOURCE_URL": "http://localhost:3002/mcp",
     "R2_BUCKET": "pamet-domu-docs-local",
     "R2_ACCOUNT_ID": "TODO(user)",
     "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/TODO(user)-account-id/pamet-domu/anthropic",
@@ -45,7 +57,8 @@
     "DEMO_MAX_ACTIVE_COPIES": "5",
     "OPS_ADMIN_USER_IDS": ""
   },
-  "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs-local" }],
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // M2: "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs-local" }],
   "queues": {
     "producers": [{ "binding": "INGEST_QUEUE", "queue": "pamet-domu-ingest-local" }],
     "consumers": [
@@ -59,7 +72,7 @@
       }
     ]
   },
-  "ai": { "binding": "AI" }, // Workers AI (bge-m3); tests use a fake embedder
+  // M2: "ai": { "binding": "AI" }, // Workers AI (bge-m3); remote-only, tests use a fake embedder
   // Rate limiting: namespace ids must be unique per ACCOUNT — slot 2 uses 2xxx.
   "ratelimits": [
     { "name": "RL_CHAT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
@@ -102,7 +115,8 @@
         "DEMO_MAX_ACTIVE_COPIES": "10",
         "OPS_ADMIN_USER_IDS": "TODO(user)"
       },
-      "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs-preview" }],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      // M2: "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs-preview" }],
       "queues": {
         "producers": [{ "binding": "INGEST_QUEUE", "queue": "pamet-domu-ingest-preview" }],
         "consumers": [
@@ -116,7 +130,7 @@
           }
         ]
       },
-      "ai": { "binding": "AI" },
+      // M2: "ai": { "binding": "AI" },
       "ratelimits": [
         { "name": "RL_CHAT", "namespace_id": "2101", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_MCP", "namespace_id": "2102", "simple": { "limit": 60, "period": 60 } },
@@ -158,12 +172,14 @@
         "DEMO_MAX_ACTIVE_COPIES": "40",
         "OPS_ADMIN_USER_IDS": "TODO(user)"
       },
-      // Hyperdrive: both configs created with --caching-disabled (ADR 0003/0004).
-      "hyperdrive": [
-        { "binding": "HYPERDRIVE_APP", "id": "TODO(user)" }, // role app_user, Neon DIRECT url, branch production
-        { "binding": "HYPERDRIVE_AUTH", "id": "TODO(user)" } // role auth_svc, Neon DIRECT url, branch production
-      ],
-      "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs" }],
+      // Hyperdrive: both configs created with --caching-disabled (ADR 0003/0004)
+      // before the first production deploy; `pnpm check:hyperdrive` asserts it.
+      // "hyperdrive": [
+      //   { "binding": "HYPERDRIVE_APP", "id": "TODO(user)" }, // role app_user, Neon DIRECT url, branch production
+      //   { "binding": "HYPERDRIVE_AUTH", "id": "TODO(user)" } // role auth_svc, Neon DIRECT url, branch production
+      // ],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      // M2: "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs" }],
       "queues": {
         "producers": [{ "binding": "INGEST_QUEUE", "queue": "pamet-domu-ingest" }],
         "consumers": [
@@ -177,7 +193,7 @@
           }
         ]
       },
-      "ai": { "binding": "AI" },
+      // M2: "ai": { "binding": "AI" },
       "ratelimits": [
         { "name": "RL_CHAT", "namespace_id": "2201", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_MCP", "namespace_id": "2202", "simple": { "limit": 60, "period": 60 } },

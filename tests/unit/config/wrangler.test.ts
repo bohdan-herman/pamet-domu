@@ -1,0 +1,84 @@
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+// wrangler.jsonc is JSON with comments; TypeScript's config parser reads it.
+const { config, error } = ts.parseConfigFileTextToJson(
+  "wrangler.jsonc",
+  readFileSync("wrangler.jsonc", "utf8"),
+);
+
+type Consumer = { queue: string; dead_letter_queue?: string; max_retries?: number };
+type WorkerConfig = {
+  name: string;
+  vars: Record<string, string>;
+  triggers: { crons: string[] };
+  observability: { enabled: boolean };
+  queues: { producers: { queue: string }[]; consumers: Consumer[] };
+  ratelimits: { name: string; namespace_id: string }[];
+  hyperdrive?: unknown[];
+};
+type Wrangler = WorkerConfig & {
+  main: string;
+  limits: { cpu_ms: number };
+  compatibility_flags: string[];
+  placement: { region: string };
+  env: { preview: WorkerConfig; production: WorkerConfig };
+};
+
+const wrangler = config as Wrangler;
+const envs: [string, WorkerConfig][] = [
+  ["local", wrangler],
+  ["preview", wrangler.env.preview],
+  ["production", wrangler.env.production],
+];
+
+describe("wrangler.jsonc", () => {
+  it("parses", () => expect(error).toBeUndefined());
+
+  it("uses the custom entry, Node compatibility and Frankfurt placement (ADR 0001)", () => {
+    expect(wrangler.main).toBe("worker.ts");
+    expect(wrangler.compatibility_flags).toEqual(
+      expect.arrayContaining(["nodejs_compat", "global_fetch_strictly_public"]),
+    );
+    expect(wrangler.placement.region).toBe("aws:eu-central-1");
+  });
+
+  it("caps CPU per invocation below the Paid default of 30 s (M0.9)", () => {
+    expect(wrangler.limits.cpu_ms).toBeGreaterThanOrEqual(1000);
+    expect(wrangler.limits.cpu_ms).toBeLessThan(30_000);
+  });
+
+  it("gives the one Cron Trigger to production only (shared account cap)", () => {
+    expect(wrangler.triggers.crons).toEqual([]);
+    expect(wrangler.env.preview.triggers.crons).toEqual([]);
+    expect(wrangler.env.production.triggers.crons).toEqual(["*/10 * * * *"]);
+  });
+
+  it.each(envs)("%s: observability on, a DLQ behind every consumer", (_, env) => {
+    expect(env.observability.enabled).toBe(true);
+    expect(env.queues.consumers.length).toBeGreaterThan(0);
+    for (const consumer of env.queues.consumers) {
+      expect(consumer.dead_letter_queue).toBe(`${consumer.queue}-dlq`);
+      expect(consumer.max_retries).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps rate-limit namespace ids unique and inside slot 2's 2xxx range", () => {
+    const ids = envs.flatMap(([, env]) => env.ratelimits.map((r) => r.namespace_id));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^2\d{3}$/);
+  });
+
+  it.each(envs)("%s: no secrets among plain vars", (_, env) => {
+    const secretLike = Object.keys(env.vars).filter(
+      (name) =>
+        /SECRET|TOKEN|PASSWORD|DATABASE_URL|_KEY$/.test(name) && name !== "TURNSTILE_SITE_KEY",
+    );
+    expect(secretLike).toEqual([]);
+  });
+
+  it("connects preview through the Neon pooler, not Hyperdrive (shared config cap)", () => {
+    expect(wrangler.env.preview.hyperdrive).toBeUndefined();
+  });
+});
