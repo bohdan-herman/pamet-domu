@@ -1,0 +1,191 @@
+// ADR 0004 T1 — the policy matrix, as data. For every table in `public` and
+// every operation it names the actors that may perform it on a row of
+// building A (see tests/support/world.ts); everyone else must be refused.
+// policy-matrix.test.ts runs each cell against real Postgres and fails when a
+// table in the database has no entry here.
+import { randomUUID } from "node:crypto";
+import { randomHex, type Persona, type World } from "../support/world";
+
+/** Personas act as app_user with a signed user context; the rest are special. */
+export type Actor = Persona | "job" | "anonymous" | "authSvc";
+export const ACTORS: readonly Actor[] = [
+  "board",
+  "owner",
+  "otherOwner",
+  "revoked",
+  "otherBoard",
+  "outsider",
+  "job",
+  "anonymous",
+  "authSvc",
+];
+
+export const OPERATIONS = ["select", "insert", "update", "delete"] as const;
+export type Operation = (typeof OPERATIONS)[number];
+
+export interface Statement {
+  sql: string;
+  params: unknown[];
+}
+
+type Build = (w: World, actorUserId: string) => Statement;
+
+export interface TableEntry {
+  statements: Record<Operation, Build>;
+  allow: Partial<Record<Operation, readonly Actor[]>>;
+}
+
+const s = (sql: string, ...params: unknown[]): Statement => ({ sql, params });
+const AUTH_ONLY = { select: ["authSvc"], insert: ["authSvc"], update: ["authSvc"], delete: ["authSvc"] } as const;
+const MEMBERS = ["board", "owner", "otherOwner"] as const;
+
+export const POLICY_MATRIX: Record<string, TableEntry> = {
+  // ─── identity (Better Auth, role auth_svc only) ───
+  auth_users: {
+    statements: {
+      select: (w) => s("select id from auth_users where id = $1", w.users.owner),
+      insert: () => s("insert into auth_users (name, email) values ('x', $1)", `${randomUUID()}@test.invalid`),
+      update: (w) => s("update auth_users set name = name where id = $1", w.users.owner),
+      delete: (w) => s("delete from auth_users where id = $1", w.users.outsider),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_sessions: {
+    statements: {
+      select: (w) => s("select id from auth_sessions where id = $1", w.session),
+      insert: (w) =>
+        s("insert into auth_sessions (user_id, token, expires_at) values ($1, $2, now())", w.users.owner, randomHex()),
+      update: (w) => s("update auth_sessions set expires_at = expires_at where id = $1", w.session),
+      delete: (w) => s("delete from auth_sessions where id = $1", w.session),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_accounts: {
+    statements: {
+      select: (w) => s("select id from auth_accounts where id = $1", w.account),
+      insert: (w) =>
+        s(
+          "insert into auth_accounts (user_id, account_id, provider_id) values ($1, $2, 'credential')",
+          w.users.outsider,
+          randomUUID(),
+        ),
+      update: (w) => s("update auth_accounts set password = password where id = $1", w.account),
+      delete: (w) => s("delete from auth_accounts where id = $1", w.account),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_verifications: {
+    statements: {
+      select: (w) => s("select id from auth_verifications where id = $1", w.verification),
+      insert: () =>
+        s("insert into auth_verifications (identifier, value, expires_at) values ($1, 'v', now())", randomUUID()),
+      update: (w) => s("update auth_verifications set value = value where id = $1", w.verification),
+      delete: (w) => s("delete from auth_verifications where id = $1", w.verification),
+    },
+    allow: AUTH_ONLY,
+  },
+  _prisma_migrations: {
+    statements: {
+      select: () => s("select id from _prisma_migrations limit 1"),
+      insert: () =>
+        s("insert into _prisma_migrations (id, checksum, migration_name) values ($1, 'x', 'x')", randomUUID()),
+      update: () => s("update _prisma_migrations set logs = logs"),
+      delete: () => s("delete from _prisma_migrations"),
+    },
+    allow: {},
+  },
+
+  // ─── people and buildings ───
+  profiles: {
+    statements: {
+      select: (w) => s("select id from profiles where id = $1", w.users.owner),
+      insert: (w) => s("insert into profiles (id, display_name, email) values ($1, 'x', 'x')", w.users.outsider),
+      update: (w) => s("update profiles set display_name = display_name where id = $1", w.users.owner),
+      delete: (w) => s("delete from profiles where id = $1", w.users.owner),
+    },
+    allow: { select: ["board", "owner"] },
+  },
+  buildings: {
+    statements: {
+      select: (w) => s("select id from buildings where id = $1", w.buildingA),
+      insert: () => s("insert into buildings (name) values ('x')"),
+      update: (w) => s("update buildings set name = name where id = $1", w.buildingA),
+      delete: (w) => s("delete from buildings where id = $1", w.buildingA),
+    },
+    allow: { select: MEMBERS },
+  },
+  units: {
+    statements: {
+      select: (w) => s("select id from units where id = $1", w.units.a12),
+      insert: (w) =>
+        s(
+          "insert into units (building_id, label, share_numerator, share_denominator) values ($1, $2, 1, 100)",
+          w.buildingA,
+          randomHex(4),
+        ),
+      update: (w) => s("update units set label = label where id = $1", w.units.a12),
+      delete: (w) => s("delete from units where id = $1", w.units.a12),
+    },
+    allow: { select: MEMBERS, insert: ["board"] },
+  },
+  memberships: {
+    statements: {
+      select: (w) => s("select id from memberships where id = $1", w.memberships.owner),
+      insert: (w) =>
+        s(
+          "insert into memberships (building_id, user_id, role) values ($1, $2, 'owner')",
+          w.buildingA,
+          w.users.outsider,
+        ),
+      update: (w) => s("update memberships set role = role where id = $1", w.memberships.owner),
+      delete: (w) => s("delete from memberships where id = $1", w.memberships.owner),
+    },
+    allow: { select: ["board", "owner"], update: ["board"] },
+  },
+  unit_owners: {
+    statements: {
+      select: (w) => s("select id from unit_owners where id = $1", w.ownerLink),
+      insert: (w) =>
+        s(
+          "insert into unit_owners (building_id, membership_id, unit_id) values ($1, $2, $3)",
+          w.buildingA,
+          w.memberships.otherOwner,
+          w.units.a12,
+        ),
+      update: (w) => s("update unit_owners set unit_id = unit_id where id = $1", w.ownerLink),
+      delete: (w) => s("delete from unit_owners where id = $1", w.ownerLink),
+    },
+    allow: { select: ["board", "owner"], delete: ["board"] },
+  },
+  invites: {
+    statements: {
+      select: (w) => s("select id from invites where id = $1", w.inviteA),
+      // created_by_id is the actor itself, so only the policy can refuse it.
+      insert: (w, actor) =>
+        s(
+          `insert into invites (building_id, role, code_hash, expires_at, created_by_id)
+           values ($1, 'owner', $2, now() + interval '1 day', $3)`,
+          w.buildingA,
+          randomHex(),
+          actor,
+        ),
+      update: (w) => s("update invites set revoked_at = now() where id = $1", w.inviteA),
+      delete: (w) => s("delete from invites where id = $1", w.inviteA),
+    },
+    allow: { select: ["board"], insert: ["board"], update: ["board"] },
+  },
+  audit_log: {
+    statements: {
+      select: (w) => s("select id from audit_log where id = $1", w.auditA),
+      insert: (w, actor) =>
+        s(
+          "insert into audit_log (building_id, actor_user_id, actor_kind, action) values ($1, $2, 'user', 'x.y')",
+          w.buildingA,
+          actor,
+        ),
+      update: (w) => s("update audit_log set action = action where id = $1", w.auditA),
+      delete: (w) => s("delete from audit_log where id = $1", w.auditA),
+    },
+    allow: { select: ["board"] },
+  },
+};

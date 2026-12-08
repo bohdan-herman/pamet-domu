@@ -15,6 +15,7 @@ export const ROLE_PASSWORDS = { app_user: "app_user_local", auth_svc: "auth_svc_
 export interface TestDatabase {
   ownerUrl: string;
   appUrl: string;
+  authUrl: string;
   contextKey: string;
 }
 
@@ -49,5 +50,10 @@ export default async function setup(project: TestProject): Promise<void> {
     await client.end();
   }
 
-  project.provide("db", { ownerUrl, appUrl: roleUrl(ownerUrl, "app_user"), contextKey });
+  project.provide("db", {
+    ownerUrl,
+    appUrl: roleUrl(ownerUrl, "app_user"),
+    authUrl: roleUrl(ownerUrl, "auth_svc"),
+    contextKey,
+  });
 }
