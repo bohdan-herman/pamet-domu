@@ -1,0 +1,264 @@
+/*
+ * Paměť domu — design tokens (Tailwind CSS 4).
+ * Owner: design-director. Spec: docs/design/02-design-system.md
+ * Source IDs in brackets ([S6] …) refer to docs/design/00-research.md.
+ *
+ * Usage (src/styles/globals.css, owned by the engineer):
+ *   @import "tailwindcss";
+ *   @import "./tokens.css";
+ *
+ * Rules
+ * - Components use these tokens only. Tailwind's default palette, radii,
+ *   shadows, type sizes and easings are reset with `initial`, so `indigo-500`,
+ *   `rounded-lg` or `text-xl` do not exist here. Exceptions are listed in
+ *   docs/design/02-design-system.md § 10.
+ * - Colours are OKLCH [S6]. Every colour role is one `light-dark()` pair, so
+ *   the dark theme is designed value by value, not inverted. The theme follows
+ *   the OS unless <html data-theme="light|dark"> pins it (sets color-scheme).
+ * - Contrast is verified by `node docs/design/tools/check-contrast.mjs`
+ *   (WCAG 2.2 AA: 4.5:1 text, 3:1 UI boundaries) [S27].
+ */
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  /* ───────────────────────── reset Tailwind defaults ───────────────────────── */
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-*: initial;
+  --ease-*: initial;
+  --font-*: initial;
+  --animate-*: initial;
+
+  /* ───────────────────────── colour: neutrals ("paper") ─────────────────────────
+     Warm paper neutrals (hue 85, chroma ≤ 0.012) with ink-blue accent: the
+     "blue ink on paper" concept (01-direction.md § 4). Roles follow the 12-step
+     logic of Radix Colors [S7]: backgrounds → interactive → borders → text. */
+  --color-canvas: light-dark(oklch(0.985 0.004 85), oklch(0.185 0.006 80));   /* app background */
+  --color-surface: light-dark(oklch(0.968 0.005 85), oklch(0.215 0.007 80));  /* sidebar, table header, quote well */
+  --color-raised: light-dark(oklch(0.995 0.002 85), oklch(0.245 0.008 80));   /* inputs, popovers, dialogs, sheets */
+  --color-subtle: light-dark(oklch(0.945 0.006 85), oklch(0.265 0.008 80));   /* chips, secondary buttons */
+  --color-hover: light-dark(oklch(0.925 0.007 85), oklch(0.29 0.009 80));     /* hover on neutral elements */
+  --color-pressed: light-dark(oklch(0.9 0.008 85), oklch(0.32 0.01 80));      /* pressed, neutral selection */
+  --color-line: light-dark(oklch(0.885 0.008 85), oklch(0.32 0.009 80));      /* separators, decorative borders */
+  --color-line-strong: light-dark(oklch(0.64 0.012 85), oklch(0.56 0.012 85)); /* control borders, ≥ 3:1 */
+  --color-ink: light-dark(oklch(0.225 0.01 75), oklch(0.93 0.006 85));        /* primary text */
+  --color-ink-muted: light-dark(oklch(0.5 0.012 80), oklch(0.72 0.01 85));    /* secondary text, placeholders */
+  --color-ink-faint: light-dark(oklch(0.66 0.01 85), oklch(0.5 0.01 85));     /* disabled only (WCAG-exempt) */
+
+  /* ───────────────────────── colour: the one accent (ink blue) ─────────────────────────
+     Spent on the primary action, links, selection and focus. Nothing else. */
+  --color-accent: light-dark(oklch(0.48 0.13 250), oklch(0.72 0.12 250));
+  --color-accent-hover: light-dark(oklch(0.43 0.12 250), oklch(0.77 0.11 250));
+  --color-on-accent: light-dark(oklch(0.99 0.004 250), oklch(0.18 0.01 80));
+  --color-accent-ink: light-dark(oklch(0.47 0.13 250), oklch(0.79 0.1 250));  /* links, selected text */
+  --color-accent-subtle: light-dark(oklch(0.95 0.022 250), oklch(0.28 0.045 250)); /* selected row/item */
+  --color-accent-line: light-dark(oklch(0.8 0.08 250), oklch(0.45 0.08 250));
+  --color-focus: light-dark(oklch(0.55 0.15 250), oklch(0.72 0.12 250));
+
+  /* ───────────────────────── colour: semantic ─────────────────────────
+     success = verified · warning = verified by citation / due soon ·
+     danger = unverified, overdue, destructive · info = accent. */
+  --color-success: light-dark(oklch(0.55 0.12 150), oklch(0.7 0.13 150));
+  --color-success-subtle: light-dark(oklch(0.955 0.035 150), oklch(0.26 0.035 150));
+  --color-success-ink: light-dark(oklch(0.44 0.1 150), oklch(0.82 0.11 150));
+  --color-success-line: light-dark(oklch(0.82 0.07 150), oklch(0.4 0.06 150));
+
+  --color-warning: light-dark(oklch(0.65 0.14 68), oklch(0.78 0.13 75));
+  --color-warning-subtle: light-dark(oklch(0.955 0.045 85), oklch(0.27 0.04 75));
+  --color-warning-ink: light-dark(oklch(0.47 0.1 65), oklch(0.86 0.11 82));
+  --color-warning-line: light-dark(oklch(0.82 0.09 80), oklch(0.45 0.07 75));
+
+  --color-danger: light-dark(oklch(0.53 0.18 27), oklch(0.55 0.17 27));
+  --color-on-danger: light-dark(oklch(0.99 0.004 27), oklch(0.99 0.004 27));
+  --color-danger-subtle: light-dark(oklch(0.955 0.02 25), oklch(0.26 0.045 27));
+  --color-danger-ink: light-dark(oklch(0.48 0.16 27), oklch(0.8 0.1 27));
+  --color-danger-line: light-dark(oklch(0.8 0.08 25), oklch(0.45 0.09 27));
+
+  --color-info: var(--color-accent);
+  --color-info-subtle: var(--color-accent-subtle);
+  --color-info-ink: var(--color-accent-ink);
+
+  /* ───────────────────────── colour: special roles ───────────────────────── */
+  --color-highlight: light-dark(oklch(0.92 0.11 98), oklch(0.4 0.075 95));    /* cited passage (marker pen); only --color-ink on it */
+  --color-highlight-edge: light-dark(oklch(0.58 0.115 85), oklch(0.8 0.12 90)); /* 2 px flash ring on citation jump */
+  --color-vis-hatch: light-dark(oklch(0.63 0.012 85), oklch(0.52 0.012 85));  /* "board only" hatch lines */
+  --color-scrim: light-dark(oklch(0.22 0.01 75 / 0.36), oklch(0.08 0.005 80 / 0.62));
+  --color-stamp: light-dark(oklch(0.47 0.1 30), oklch(0.78 0.09 30));         /* SYNTETICKÝ DOKUMENT stamp ink */
+  --color-paper: oklch(0.995 0.002 85);          /* a PDF page is paper in both themes */
+  --color-paper-ink: oklch(0.225 0.01 75);
+  --color-highlight-paper: oklch(0.9 0.12 98);   /* marker on a PDF page, same in both themes */
+
+  /* ───────────────────────── type ─────────────────────────
+     Public Sans (UI, generated text) + Source Serif 4 (verbatim document text).
+     Loaded with next/font (subsets latin + latin-ext); next/font exposes
+     --font-public-sans and --font-source-serif. */
+  --font-sans: var(--font-public-sans, "Public Sans"), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: var(--font-source-serif, "Source Serif 4"), "Iowan Old Style", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* system only: URLs and ids in settings */
+  --font-weight-normal: 400;   /* text */
+  --font-weight-medium: 500;   /* labels, buttons, navigation */
+  --font-weight-semibold: 600; /* headings, key numbers; nothing heavier */
+
+  /* Scale: ratio 1.125 (major second) from 14 px; whole pixels.
+     14·1.125^n → 12.4, 14, 15.8, 17.7, 19.9, 25.2, 28.4, 31.9 */
+  --text-caption: 0.75rem;            /* 12 px — timestamps, stamp, tab-bar labels */
+  --text-caption--line-height: 1rem;
+  --text-caption--letter-spacing: 0.01em;
+  --text-sm: 0.875rem;                /* 14 px — dense UI: tables, sidebar, desktop buttons */
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: 0em;
+  --text-base: 1rem;                  /* 16 px — reading text, inputs, phone UI */
+  --text-base--line-height: 1.5rem;
+  --text-base--letter-spacing: 0em;
+  --text-lead: 1.125rem;              /* 18 px — answer verdict, quote on phone */
+  --text-lead--line-height: 1.625rem;
+  --text-lead--letter-spacing: -0.003em;
+  --text-title: 1.25rem;              /* 20 px — section titles, sheet titles */
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.006em;
+  --text-heading: 1.5625rem;          /* 25 px — page titles on phone */
+  --text-heading--line-height: 2rem;
+  --text-heading--letter-spacing: -0.012em;
+  --text-page: 1.75rem;               /* 28 px — page titles on desktop */
+  --text-page--line-height: 2.125rem;
+  --text-page--letter-spacing: -0.015em;
+  --text-display: 2rem;               /* 32 px — app maximum; marketing uses --text-fluid-* */
+  --text-display--line-height: 2.375rem;
+  --text-display--letter-spacing: -0.02em;
+
+  /* ───────────────────────── space and layout ─────────────────────────
+     4 px base: p-1 = 4 px … p-24 = 96 px (Tailwind --spacing). */
+  --spacing: 0.25rem;
+  --container-reading: 42.5rem;   /* 680 px ≈ 68 characters at 16 px [S2] */
+  --container-content: 65rem;     /* 1040 px — forms, home, settings */
+  --container-wide: 80rem;        /* 1280 px — tables, split views */
+  --breakpoint-md: 48rem;         /* 768 px — tablet: navigation rail */
+  --breakpoint-lg: 64rem;         /* 1024 px — split views appear */
+  --breakpoint-xl: 80rem;         /* 1280 px — full sidebar, side panels */
+
+  /* ───────────────────────── radius ─────────────────────────
+     Three values + full. Nesting rule: inner = outer − padding (10 − 4 = 6). */
+  --radius-control: 6px;    /* buttons, inputs, chips, badges, menu items */
+  --radius-container: 10px; /* popovers, menus, panels, dialogs, toasts */
+  --radius-sheet: 16px;     /* bottom sheets (top corners), large media */
+  --radius-full: 9999px;    /* avatars, unread dot, switch track */
+
+  /* ───────────────────────── elevation ─────────────────────────
+     Borders and background steps first; shadows only on overlays. */
+  --shadow-overlay:
+    0 1px 2px light-dark(oklch(0.22 0.01 75 / 0.06), oklch(0 0 0 / 0.3)),
+    0 6px 16px -4px light-dark(oklch(0.22 0.01 75 / 0.1), oklch(0 0 0 / 0.45));
+  --shadow-modal:
+    0 2px 6px light-dark(oklch(0.22 0.01 75 / 0.06), oklch(0 0 0 / 0.35)),
+    0 24px 56px -16px light-dark(oklch(0.22 0.01 75 / 0.22), oklch(0 0 0 / 0.6));
+  --shadow-sticky: 0 1px 0 var(--color-line);   /* sticky table header / app bar hairline */
+
+  /* ───────────────────────── motion ─────────────────────────
+     Easings from Carbon "productive" motion [S20]; spring = critically damped
+     (no overshoot), sampled into linear() for drag release. */
+  --ease-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-enter: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+  --ease-spring: linear(0, 0.165 3%, 0.343 7%, 0.513 12%, 0.66 18%, 0.777 25%, 0.862 33%, 0.92 42%, 0.958 53%, 0.981 66%, 0.992 80%, 1); /* x = 1 − e^(−6t): released at the finger's speed, no overshoot */
+
+  --animate-skeleton: skeleton 1.6s var(--ease-standard) infinite;
+  --animate-flash: flash 1.2s var(--ease-exit) forwards;
+
+  @keyframes skeleton {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  @keyframes flash {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+}
+
+/* ───────────────────────── non-theme variables ─────────────────────────
+   Tailwind 4 has no namespace for these; use as `duration-(--duration-base)`,
+   `z-(--z-overlay)`, `bg-(image:--pattern-board)`. */
+:root {
+  color-scheme: light dark;
+
+  --duration-instant: 0ms;
+  --duration-fast: 100ms;      /* colour state changes, press feedback */
+  --duration-base: 150ms;      /* tooltip, popover, menu, chip, stage tick */
+  --duration-moderate: 200ms;  /* dialog, toast, side panel */
+  --duration-slow: 300ms;      /* bottom sheet to full height */
+  --duration-highlight: 1200ms; /* citation flash ring decays (opacity only) */
+
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-overlay: 40;
+  --z-toast: 50;
+
+  --sidebar-width: 15.5rem;  /* 248 px */
+  --rail-width: 5rem;        /* 80 px  */
+  --topbar-height: 3.25rem;  /* 52 px  */
+  --tabbar-height: 3.5rem;   /* 56 px + env(safe-area-inset-bottom) */
+  --tap-min: 2.75rem;        /* 44 px — HIG [S11]; 48 px on Android-only controls */
+
+  /* Visibility marks (02-design-system.md § 8). Meaning is always carried by
+     icon + label; the pattern is a second, colour-free cue. */
+  --pattern-board: repeating-linear-gradient(135deg, var(--color-vis-hatch) 0 1.5px, transparent 1.5px 5px);
+  --pattern-unit: radial-gradient(circle at 50% 50%, var(--color-vis-hatch) 1.1px, transparent 1.4px) 0 0 / 4px 4px;
+
+  /* Marketing pages only: fluid type between 375 px and 1440 px (Utopia) [S5]. */
+  --text-fluid-hero: clamp(2rem, 1.47rem + 2.25vw, 3.5rem);
+  --text-fluid-lede: clamp(1.125rem, 1.03rem + 0.4vw, 1.375rem);
+}
+
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+    hyphens: manual;                                         /* legal terms never split */
+    scroll-padding-top: calc(var(--topbar-height) + 0.5rem); /* WCAG 2.4.11: sticky bars never hide focus */
+    scroll-padding-bottom: calc(var(--tabbar-height) + 0.5rem);
+  }
+  /* Numbers that are compared or scanned line up (dates, money, counts). */
+  time, data, [data-num], td, th { font-variant-numeric: tabular-nums; }
+  /* Verbatim document text always uses the serif ("the document speaks"). */
+  blockquote, q, [data-verbatim] { font-family: var(--font-serif); font-optical-sizing: auto; }
+  ::selection { background-color: var(--color-accent-subtle); color: var(--color-ink); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* Inputs draw the ring inside so it is never clipped by a scroll container. */
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline-offset: -1px;
+  }
+
+  /* Motion is opt-in: base styles have no transitions; components add them
+     inside `motion-safe:` (no-preference) [S24]. This block is the backstop. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
