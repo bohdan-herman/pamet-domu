@@ -113,6 +113,17 @@ export async function listInvites(viewer: BoardViewer): Promise<InviteRow[]> {
   ];
 }
 
+/** For the home checklist: invites created and how many have been used at least once. */
+export async function countInvites(viewer: BoardViewer): Promise<{ total: number; used: number }> {
+  return withUser(viewer, async (tx) => {
+    const where = { buildingId: viewer.buildingId };
+    const total = await tx.invite.count({ where });
+    const used =
+      total === 0 ? 0 : await tx.invite.count({ where: { ...where, usedCount: { gt: 0 } } });
+    return { total, used };
+  });
+}
+
 export async function revokeInvite(viewer: BoardViewer, inviteId: string): Promise<boolean> {
   return withUser(viewer, async (tx) => {
     const { count } = await tx.invite.updateMany({
