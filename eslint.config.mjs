@@ -72,6 +72,26 @@ export default defineConfig([
   {
     files: ["src/**/*.{ts,tsx}", "worker.ts"],
     ignores: ["src/server/db/**", "src/server/dal/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          ...prismaOnlyInDataLayer,
+          paths: [
+            ...prismaOnlyInDataLayer.paths,
+            {
+              name: "@/server/db/client",
+              message:
+                "Database clients are created in src/server/db (withUser/withJob) and for Better Auth in src/server/auth only.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Better Auth needs its own auth_svc client; nothing else outside the data layer may open one.
+    files: ["src/server/auth/session.ts", "src/server/auth/better-auth.ts"],
     rules: { "no-restricted-imports": ["error", prismaOnlyInDataLayer] },
   },
   {
