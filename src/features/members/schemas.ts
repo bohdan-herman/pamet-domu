@@ -16,13 +16,19 @@ export const InviteCode = z
     return code;
   });
 
-export const CreateInviteInput = z.object({
-  buildingId: BuildingId,
-  unitId: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
-  role: Role,
-  expiresInDays: z.coerce.number().int().min(1).max(30),
-  maxUses: z.coerce.number().int().min(1).max(5),
-});
+/** An owner invite names its unit (04-screens § 14, design review M1, m-3). */
+export const CreateInviteInput = z
+  .object({
+    buildingId: BuildingId,
+    role: Role,
+    unitId: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
+    expiresInDays: z.coerce.number().int().min(1).max(30),
+    maxUses: z.coerce.number().int().min(1).max(5),
+  })
+  .refine((invite) => invite.role === "board" || invite.unitId !== null, {
+    path: ["unitId"],
+    message: "an owner invite needs a unit",
+  });
 
 export const RevokeInviteInput = z.object({ buildingId: BuildingId, inviteId: z.uuid() });
 export const SetRoleInput = z.object({

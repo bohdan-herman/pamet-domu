@@ -3,39 +3,33 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Menu } from "@base-ui/react/menu";
 import { Ellipsis } from "lucide-react";
-import { startTransition, useActionState, useState } from "react";
-import { backdropClass, popupClass } from "@/components/ui/overlay";
-import { IDLE, type FormState } from "@/lib/form-state";
+import { useState } from "react";
+import { Alert } from "@/components/ui/form-alert";
+import {
+  actionsClass,
+  backdropClass,
+  menuItemClass,
+  menuPopupClass,
+  popupClass,
+} from "@/components/ui/overlay";
+import { runAction } from "@/components/ui/run-action";
 import { revokeMemberAction, setRoleAction } from "../actions";
 
 export interface MemberActionLabels {
   actions: string;
   makeBoard: string;
   makeOwner: string;
+  /** "Odebrat z domu…", or "Opustit dům…" on the viewer's own row. */
   revoke: string;
   revokeTitle: string;
   revokeBody: string;
   revokeConfirm: string;
   cancel: string;
   lastBoard: string;
-}
-
-const itemClass =
-  "flex min-h-8 cursor-default items-center rounded-control px-2.5 text-sm text-ink outline-none select-none data-disabled:text-ink-faint data-highlighted:bg-hover pointer-coarse:min-h-11";
-
-function Feedback({ state }: { state: FormState }) {
-  if (state.status === "error") {
-    return (
-      <p role="alert" className="text-caption text-danger-ink">
-        {state.message}
-      </p>
-    );
-  }
-  return (
-    <p role="status" className="sr-only">
-      {state.status === "success" ? state.message : ""}
-    </p>
-  );
+  /** Toasts, already naming the person (C§9; design review M1, m-6). */
+  nowBoard: string;
+  nowOwner: string;
+  removed: string;
 }
 
 /**
@@ -58,16 +52,9 @@ export function MemberActions({
   canLeaveBoard: boolean;
   labels: MemberActionLabels;
 }) {
-  const [roleState, changeRole] = useActionState(setRoleAction, IDLE);
-  const [revokeState, revoke, revoking] = useActionState(revokeMemberAction, IDLE);
   const [confirming, setConfirming] = useState(false);
-
-  const submit = (dispatch: (data: FormData) => void, fields: Record<string, string>) => {
-    const data = new FormData();
-    for (const [name, value] of Object.entries({ locale, buildingId, membershipId, ...fields }))
-      data.set(name, value);
-    startTransition(() => dispatch(data));
-  };
+  const [error, setError] = useState<string | null>(null);
+  const fields = { locale, buildingId, membershipId };
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -77,16 +64,25 @@ export function MemberActions({
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner sideOffset={4} align="end" className="z-(--z-overlay)">
-            <Menu.Popup className="min-w-56 rounded-container border border-line bg-raised p-1 shadow-overlay outline-none">
+            <Menu.Popup className={menuPopupClass}>
               <Menu.Item
-                className={itemClass}
+                className={menuItemClass}
                 disabled={!canLeaveBoard}
-                onClick={() => submit(changeRole, { role: role === "board" ? "owner" : "board" })}
+                onClick={() =>
+                  runAction(
+                    setRoleAction,
+                    { ...fields, role: role === "board" ? "owner" : "board" },
+                    {
+                      success: role === "board" ? labels.nowOwner : labels.nowBoard,
+                      onError: setError,
+                    },
+                  )
+                }
               >
                 {role === "board" ? labels.makeOwner : labels.makeBoard}
               </Menu.Item>
               <Menu.Item
-                className={itemClass}
+                className={menuItemClass}
                 disabled={!canLeaveBoard}
                 onClick={() => setConfirming(true)}
               >
@@ -112,14 +108,16 @@ export function MemberActions({
             <AlertDialog.Description className="text-ink-muted">
               {labels.revokeBody}
             </AlertDialog.Description>
-            <div className="flex flex-wrap justify-end gap-3">
+            <div className={actionsClass}>
               <AlertDialog.Close className="btn btn-secondary">{labels.cancel}</AlertDialog.Close>
               <button
                 type="button"
                 className="btn btn-danger"
-                aria-busy={revoking || undefined}
                 onClick={() => {
-                  submit(revoke, {});
+                  runAction(revokeMemberAction, fields, {
+                    success: labels.removed,
+                    onError: setError,
+                  });
                   setConfirming(false);
                 }}
               >
@@ -130,8 +128,7 @@ export function MemberActions({
         </AlertDialog.Portal>
       </AlertDialog.Root>
 
-      <Feedback state={roleState} />
-      <Feedback state={revokeState} />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
     </div>
   );
 }

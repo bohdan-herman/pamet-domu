@@ -15,7 +15,9 @@ const FEATURE_BUDGET_KB: Record<string, number> = {
   home: 10,
   units: 15,
   members: 60, // Base UI Menu + AlertDialog (floating-ui), board only
-  invites: 40, // Base UI Dialog, board only
+  // Base UI Dialog + Menu + AlertDialog, board only: the phone row menu and
+  // the revoke confirmation came with the M1 design review (M-5, m-3)
+  invites: 65,
 };
 
 async function firstPartyScriptKb(page: Page, path: string): Promise<number> {
