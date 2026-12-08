@@ -38,16 +38,23 @@ export function SubmitButton({
   children,
   variant = "primary",
   className,
+  name,
+  value,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "danger";
   className?: string;
+  /** For forms with two answers (allow / deny): sent with the form data. */
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
   const spinner = useDelayedSpinner(pending);
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       aria-busy={pending || undefined}
       onClick={(event) => {
         if (pending) event.preventDefault();

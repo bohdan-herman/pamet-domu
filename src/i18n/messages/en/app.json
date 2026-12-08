@@ -68,7 +68,8 @@
     "tooLong": "The text is too long.",
     "expiresInDays": "Valid for 1 to 30 days.",
     "maxUses": "Can be used 1 to 5 times.",
-    "unitRequired": "Choose a unit."
+    "unitRequired": "Choose a unit.",
+    "buildingRequired": "Choose a building."
   },
   "Buildings": {
     "listTitle": "Your buildings",
@@ -245,5 +246,22 @@
     "notYou": "Not you?",
     "signOut": "Sign out",
     "loading": "Loading the invite…"
+  },
+  "OAuth": {
+    "pageTitle": "Allow access",
+    "title": "{client} wants access to Paměť domu",
+    "redirect": "After you answer, you return to",
+    "permissions": "It may",
+    "scopeRead": "read the documents, resolutions and deadlines you may see",
+    "same": "{client} sees exactly what you see in the app, and only in the building you choose.",
+    "unknown": "We don’t know this application. Continue only if you added it yourself.",
+    "building": "Building",
+    "buildingHint": "Access covers one building.",
+    "roleBoard": "board",
+    "roleOwner": "owner",
+    "allow": "Allow",
+    "deny": "Deny",
+    "invalid": "This access request is not valid or has expired. Start connecting again in your application.",
+    "noBuilding": "You’re not in any building you could allow access to yet."
   }
 }

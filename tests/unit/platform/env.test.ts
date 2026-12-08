@@ -25,6 +25,18 @@ const valid = {
   UNRELATED_VAR: "ignored",
 };
 
+describe("parseEnv: the MCP OAuth server switch", () => {
+  it("is off unless turned on", () => {
+    expect(parseEnv(valid).MCP_OAUTH).toBe("off");
+  });
+
+  it("needs the resource URL when on", () => {
+    expect(() => parseEnv({ ...valid, MCP_OAUTH: "on" })).toThrow(EnvError);
+    const env = parseEnv({ ...valid, MCP_OAUTH: "on", MCP_RESOURCE_URL: "https://x.example/mcp" });
+    expect(env.MCP_RESOURCE_URL).toBe("https://x.example/mcp");
+  });
+});
+
 describe("parseEnv", () => {
   it("accepts a complete preview or local env and keeps bindings by reference", () => {
     const env = parseEnv(valid);

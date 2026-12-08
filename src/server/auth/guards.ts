@@ -2,17 +2,21 @@ import "server-only";
 import { cache } from "react";
 import { z } from "zod";
 import { findActiveMembership } from "@/server/dal/memberships";
+import type { Viewer } from "@/server/db/rls";
 import { getSessionUser, type SessionUser } from "./session";
 
 export type MemberRole = "board" | "owner";
 
-/** A member of one building, loaded live from the database on each request. */
-export interface MemberViewer extends SessionUser {
+/** A user's live membership in one building: all the data layer needs. */
+export interface BuildingMember extends Viewer {
   buildingId: string;
   membershipId: string;
   role: MemberRole;
   unitIds: string[];
 }
+
+/** A member of one building, loaded live from the database on each request. */
+export interface MemberViewer extends SessionUser, BuildingMember {}
 export interface BoardViewer extends MemberViewer {
   role: "board";
 }
@@ -42,6 +46,21 @@ export const requireMember = cache(async (buildingId: string): Promise<MemberVie
   if (!membership) throw new AccessError("not_found");
   return { ...user, buildingId, ...membership };
 });
+
+/**
+ * The member behind an MCP access token (ADR 0010): the same live lookup as
+ * requireMember, for the user and building the verified token names, so a
+ * removed member or a demoted role takes effect on the next call.
+ */
+export async function requireMcpMember(
+  userId: string,
+  buildingId: string,
+): Promise<BuildingMember> {
+  if (!z.uuid().safeParse(buildingId).success) throw new AccessError("not_found");
+  const membership = await findActiveMembership({ userId }, buildingId);
+  if (!membership) throw new AccessError("not_found");
+  return { userId, buildingId, ...membership };
+}
 
 export const isBoard = (viewer: MemberViewer): viewer is BoardViewer => viewer.role === "board";
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { MemberViewer } from "@/server/auth/guards";
+import type { BuildingMember } from "@/server/auth/guards";
 import { withUser, type Viewer } from "@/server/db/rls";
 
 export interface NewBuilding {
@@ -56,7 +56,7 @@ export interface BuildingSummary {
  * transaction per request (React cache; requireMember returns one viewer).
  */
 export const getBuildingSummary = cache(
-  async (viewer: MemberViewer): Promise<BuildingSummary | null> =>
+  async (viewer: BuildingMember): Promise<BuildingSummary | null> =>
     withUser(viewer, async (tx) => {
       const building = await tx.building.findUnique({
         where: { id: viewer.buildingId },

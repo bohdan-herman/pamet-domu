@@ -30,6 +30,10 @@ const EnvSchema = z
     TURNSTILE_MODE: z.enum(["enforce", "off"]),
     TURNSTILE_SITE_KEY: z.string().min(1).optional(),
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+    // The OAuth server and /mcp (ADR 0010). "on" only where its tables exist:
+    // the M1.7 spike runs it locally; preview and production get it in M6.
+    MCP_OAUTH: z.enum(["on", "off"]).default("off"),
+    MCP_RESOURCE_URL: z.url({ protocol: /^https?$/ }).optional(),
     RL_AUTH: rateLimiter, // per client IP: sign-up, sign-in, invites
     RL_SIGNIN: rateLimiter, // per account: sign-ins without a Turnstile token
     // Enables the protected admin diagnostics routes (preview and local only).
@@ -44,6 +48,10 @@ const EnvSchema = z
   .refine((env) => env.DATABASE_URL_AUTH !== undefined || env.HYPERDRIVE_AUTH !== undefined, {
     message: "DATABASE_URL_AUTH or HYPERDRIVE_AUTH is required",
     path: ["DATABASE_URL_AUTH"],
+  })
+  .refine((env) => env.MCP_OAUTH === "off" || env.MCP_RESOURCE_URL !== undefined, {
+    message: "MCP_RESOURCE_URL is required when MCP_OAUTH is on",
+    path: ["MCP_RESOURCE_URL"],
   })
   .refine(
     (env) =>

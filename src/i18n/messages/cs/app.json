@@ -68,7 +68,8 @@
     "tooLong": "Text je moc dlouhý.",
     "expiresInDays": "Platnost může být 1\u00a0až 30 dní.",
     "maxUses": "Pozvánku lze použít 1\u00a0až 5krát.",
-    "unitRequired": "Vyberte jednotku."
+    "unitRequired": "Vyberte jednotku.",
+    "buildingRequired": "Vyberte dům."
   },
   "Buildings": {
     "listTitle": "Vaše domy",
@@ -245,5 +246,22 @@
     "notYou": "Nejste to vy?",
     "signOut": "Odhlásit se",
     "loading": "Načítáme pozvánku…"
+  },
+  "OAuth": {
+    "pageTitle": "Povolit přístup",
+    "title": "{client} chce přístup k\u00a0Paměti domu",
+    "redirect": "Po odpovědi se vrátíte na",
+    "permissions": "Smí",
+    "scopeRead": "číst dokumenty, usnesení a\u00a0termíny, které smíte vidět vy",
+    "same": "{client} uvidí přesně to, co vidíte vy v\u00a0aplikaci, a\u00a0jen v\u00a0domě, který vyberete.",
+    "unknown": "Tuto aplikaci neznáme. Pokračujte, jen pokud jste ji přidali sami.",
+    "building": "Dům",
+    "buildingHint": "Přístup platí pro jeden dům.",
+    "roleBoard": "výbor",
+    "roleOwner": "vlastník",
+    "allow": "Povolit",
+    "deny": "Zamítnout",
+    "invalid": "Žádost o\u00a0přístup neplatí nebo vypršela. Začněte připojení znovu ve své aplikaci.",
+    "noBuilding": "Zatím nejste v\u00a0žádném domě, ke kterému by šlo přístup povolit."
   }
 }

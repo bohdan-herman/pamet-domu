@@ -11,7 +11,7 @@ const membership = vi.hoisted(() => ({
 vi.mock("@/server/auth/session", () => ({ getSessionUser: async () => session.user }));
 vi.mock("@/server/dal/memberships", () => ({ findActiveMembership: async () => membership.value }));
 
-const { AccessError, requireBoard, requireMember, requireUser } =
+const { AccessError, requireBoard, requireMcpMember, requireMember, requireUser } =
   await import("@/server/auth/guards");
 
 const USER = { userId: "6f1d1d36-0f4a-4b0e-9a8e-8f7f3c1f2a11", email: "a@test.invalid", name: "A" };
@@ -48,6 +48,20 @@ describe("guards", () => {
       buildingId: BUILDING,
     });
     expect(await codeOf(requireBoard(BUILDING))).toBe("not_found");
+  });
+
+  it("resolve an MCP token's member live, without a cookie session", async () => {
+    session.user = null;
+    await expect(requireMcpMember(USER.userId, BUILDING)).resolves.toEqual({
+      userId: USER.userId,
+      buildingId: BUILDING,
+      membershipId: "m",
+      role: "board",
+      unitIds: [],
+    });
+    expect(await codeOf(requireMcpMember(USER.userId, "not-a-uuid"))).toBe("not_found");
+    membership.value = null;
+    expect(await codeOf(requireMcpMember(USER.userId, BUILDING))).toBe("not_found");
   });
 
   it("give the board a board viewer", async () => {
