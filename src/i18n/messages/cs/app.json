@@ -1,0 +1,15 @@
+{
+  "Metadata": {
+    "title": "Paměť domu",
+    "description": "Výbor nahraje stanovy, zápisy, smlouvy a revize. Vlastníci se ptají česky a dostanou odpověď s odkazem na konkrétní stránku."
+  },
+  "Landing": {
+    "title": "Co jsme si v domě odhlasovali – a kde to stojí.",
+    "lede": "Výbor nahraje stanovy, zápisy, smlouvy a revize. Vlastníci se ptají česky a dostanou odpověď s odkazem na konkrétní stránku – jen z dokumentů, které smějí vidět."
+  },
+  "Footer": {
+    "legal": "Cituje dokumenty vašeho domu. Nejde o právní radu.",
+    "source": "Zdrojový kód na GitHubu",
+    "switchLanguage": "English"
+  }
+}

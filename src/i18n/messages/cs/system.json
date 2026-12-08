@@ -1,0 +1,9 @@
+{
+  "notFoundTitle": "Tuto stránku nelze zobrazit.",
+  "notFoundBody": "Odkaz může být neplatný, nebo k ní nemáte přístup.",
+  "notFoundAction": "Zpět na úvodní stránku",
+  "errorTitle": "Něco se pokazilo u nás, ne u vás.",
+  "errorBody": "Zkuste to za chvíli znovu.",
+  "errorAction": "Zkusit znovu",
+  "errorCodeLabel": "Kód pro podporu:"
+}

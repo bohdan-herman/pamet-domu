@@ -1,0 +1,9 @@
+{
+  "notFoundTitle": "This page can't be shown.",
+  "notFoundBody": "The link may be invalid, or you don't have access to it.",
+  "notFoundAction": "Back to the home page",
+  "errorTitle": "The error is on our side, not yours.",
+  "errorBody": "Please try again in a moment.",
+  "errorAction": "Try again",
+  "errorCodeLabel": "Support code:"
+}
