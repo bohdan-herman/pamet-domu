@@ -95,3 +95,36 @@ needed Next 16 feature, evaluate vinext on a branch, not in the MVP.
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://developers.cloudflare.com/workers/configuration/placement/
 - https://nextjs.org/docs/app/api-reference/file-conventions/proxy
+
+## As built — M0 (2026-12-08)
+
+Versions: Next.js 16.5.1, React 19.3.1, `@opennextjs/cloudflare` 1.20.20,
+wrangler 4.171.1, Turbopack builds.
+
+- **Queue spike: passed.** On preview, a message sent from a route handler
+  (`INGEST_QUEUE.send`) is consumed by `queue()` of the same Worker; a
+  message that throws is retried (`max_retries: 5`, six attempts) and then
+  written to `pamet-domu-ingest-preview-dlq` (queue analytics: one
+  `WriteMessage`, backlog 1). The fallback (a separate jobs Worker) is not
+  needed. The consumer parses a 20-page PDF with `unpdf` in 87–113 ms CPU.
+- **No `proxy.ts`, as decided.** `worker.ts` wraps the OpenNext fetch handler
+  instead (`src/server/platform/edge.ts`): it assigns the request id, puts a
+  fresh CSP nonce into the request's `Content-Security-Policy` header (Next.js
+  reads the nonce from there and applies it to its scripts) and adds the
+  security headers to every response. Local `next dev` therefore runs without
+  CSP; e2e tests run against the built Worker, where it applies.
+- **No Cache Components / PPR**: nonce-based CSP requires request-time
+  rendering, so the root layout calls `connection()` and every page renders
+  per request (as planned: no ISR in the MVP).
+- `wrangler` bundles `worker.ts` with esbuild, which resolves `server-only`
+  to its throwing entry; `wrangler.jsonc` aliases it to an empty module
+  (`src/worker/server-only.ts`). Next.js keeps enforcing the real guard.
+- **OpenNext embeds `.env*` files.** The build copies every value from the
+  `.env` files Next.js loads into the Worker bundle (`next-env.mjs`). The
+  owner database URLs therefore live in `.env.owner`, and
+  `scripts/check-bundle-env.ts` fails the build if anything is embedded.
+- **Bundle size.** Output tracing pulled in the Prisma CLI (all engines and
+  query compilers, ~30 MB); `outputFileTracingExcludes` removes it. Upload:
+  3.9 MiB gzip, startup 191 ms; CI keeps it under 5 MiB.
+- Locale routing without middleware: `next/root-params` (stable since
+  Next.js 16.3) in `src/i18n/request.ts`; `/` redirects in `src/app/route.ts`.

@@ -1,6 +1,6 @@
 # 0002 — Workers plan: recommend Workers Paid ($5/month), keep a Free-plan path
 
-- Status: accepted (2026-12-08) — Workers Paid approved by the author for the whole Cloudflare account
+- Status: accepted (2026-12-08) — Workers Paid approved by the author for the whole Cloudflare account; active since 2026-12-08 (verified in M0)
 - Date: 2026-12-08
 
 ## Context
@@ -65,3 +65,18 @@ the decision stays reversible:
 - https://developers.cloudflare.com/workers/platform/pricing/
 - https://developers.cloudflare.com/queues/platform/limits/
 - https://better-auth.com/docs/guides/cloudflare
+
+## As built — M0 (2026-12-08)
+
+- The account is on **Workers Paid**: the read-only subscriptions API lists
+  `workers_paid` in state Paid (usage model `standard`).
+- CPU measured on preview (details in [`../perf.md`](../perf.md)): SSR of
+  the landing page 24–25 ms p50 warm, `/api/health` 19 ms p50, cold isolates
+  up to 0.4–0.6 s, a 20-page PDF parse with `unpdf` 87–113 ms. The Free plan
+  (10 ms) would fail even warm SSR, so the Free path in the table above is
+  not viable for this app without the listed workarounds *and* a much lighter
+  page.
+- `limits.cpu_ms = 5000` in `wrangler.jsonc` (inherited by both
+  environments, confirmed in the deployed settings): room for a 200-page
+  parse plus a cold start; a runaway invocation stops at a sixth of the 30 s
+  default. Revisit in M2 with real PDFs.

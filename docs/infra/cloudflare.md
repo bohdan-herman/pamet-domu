@@ -56,10 +56,11 @@ pause or delete inactive projects (outside deprecated Azure regions).
 ## 4. Setup steps (engineer runs them after the user's approval; ids go into `wrangler.jsonc`)
 
 ```bash
-# Neon (user creates project + branch "preview" in the console), then, as owner:
-DATABASE_URL_OWNER=… pnpm db:migrate               # prisma migrate deploy (direct URL)
-DATABASE_URL_OWNER=… pnpm db:bootstrap-roles       # LOGIN + generated passwords for app_user, auth_svc
-DATABASE_URL_OWNER=… DB_CONTEXT_HMAC_KEY=… pnpm db:set-context-key
+# Neon (user creates project + branch "preview" in the console), then, as owner.
+# Owner URLs live in .env.owner (never .env: OpenNext embeds .env values in the Worker).
+pnpm db:owner preview pnpm db:migrate                                  # prisma migrate deploy (direct URL)
+APP_USER_PASSWORD=… AUTH_SVC_PASSWORD=… pnpm db:owner preview pnpm db:bootstrap-roles
+DB_CONTEXT_HMAC_KEY=… pnpm db:owner preview pnpm db:set-context-key    # same value as the Worker secret
 
 # Hyperdrive (production; Neon DIRECT connection strings for each role)
 npx wrangler hyperdrive create pamet-domu-app  --connection-string="postgres://app_user:…@<direct-host>/neondb?sslmode=require" --caching-disabled
@@ -126,3 +127,30 @@ only), `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL_OWNER_PREVIEW`,
   it). Must be chosen at bucket creation and cannot be changed later.
 - **Custom domain**: optional; `workers.dev` is enough for the demo. With a
   custom domain the MCP URL becomes nicer for connectors.
+
+## 8. As built — M0 (2026-12-08)
+
+What exists on the account now (all preview-side; production untouched):
+
+| Resource | State |
+|---|---|
+| Plan | **Workers Paid** active (subscriptions API, read-only); R2 enabled |
+| Worker `pamet-domu-preview` | deployed from local `pnpm deploy:preview`; `limits.cpu_ms` 5000, placement `aws:eu-central-1`, observability on with query strings redacted; https://pamet-domu-preview.bohdan-herman.workers.dev |
+| Queues | `pamet-domu-ingest-preview` (producer + consumer: the preview Worker), `pamet-domu-ingest-preview-dlq` (one diagnostic message from the DLQ check; expires with retention) |
+| Preview secrets | `DB_CONTEXT_HMAC_KEY`, `DATABASE_URL_APP` (Neon **pooled**, `app_user`), `ADMIN_JOBS_TOKEN` — generated locally; the values are kept only in the git-ignored `.dev.vars.preview` |
+| Neon branch `preview` | migrated (`20261208134701_platform_foundation`), `app_user` / `auth_svc` can log in with generated passwords, context key stored |
+| Hyperdrive | `pamet-domu-spike` created for the M0.5 spike (caching disabled), **deleted** afterwards; no Hyperdrive config exists |
+| Not created yet | production queues, R2 buckets (M2), Hyperdrive `pamet-domu-app` / `-auth` (before the first production deploy), AI Gateway, Turnstile widget |
+
+Operator checks against preview (token from `.dev.vars.preview`):
+
+```bash
+export BASE_URL=https://pamet-domu-preview.bohdan-herman.workers.dev
+node --env-file=.dev.vars.preview scripts/check-context-isolation.ts 200
+node --env-file=.dev.vars.preview scripts/check-queue.ts pdf_text 20   # or: echo, fail (→ DLQ)
+pnpm check:hyperdrive                                                  # caching disabled on every bound config
+```
+
+CI deploys preview on every push to `main` once the repository has the
+secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
+`DATABASE_URL_OWNER_PREVIEW`; until then the job skips with a notice.

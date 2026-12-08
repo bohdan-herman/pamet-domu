@@ -127,3 +127,22 @@ Draft SQL: [`db/rls.sql`](../../db/rls.sql).
 - https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/
 - https://neon.com/docs/extensions/pg_session_jwt
 - https://owasp.org/www-project-top-10-for-large-language-model-applications/
+
+## As built — M0 (2026-12-08)
+
+- The foundation migration (`prisma/migrations/20261208134701_platform_foundation`)
+  creates the roles, the `app` / `app_private` schemas, `app_private.settings`
+  and `app.current_context()` / `current_user_id()` / `current_actor_kind()`
+  from the draft, with two hardenings: the payload part must match
+  `^[A-Za-z0-9_-]+$`, and a signed payload **without `exp` counts as expired**.
+- Signing lives in `src/server/db/context.ts` (WebCrypto HMAC over the
+  base64url part, as pgcrypto computes it); `withUser()` / `withJob()` in
+  `src/server/db/rls.ts`; context TTL 60 s.
+- Tests already in place: T4 (local and deployed, see ADR 0003), the T12
+  configuration check, and the database side of T3 — forged signature, other
+  key, spliced payload, expired, malformed, missing key, and rotation through
+  `context_hmac_key_previous` (`tests/db/context.test.ts`); catalog checks
+  that the runtime roles cannot bypass RLS, own nothing and cannot read the
+  key (`tests/db/catalog.test.ts`).
+- `pnpm db:bootstrap-roles` and `pnpm db:set-context-key` exist; the Neon
+  preview branch is bootstrapped with generated passwords and its own key.

@@ -733,6 +733,11 @@ embedding (Workers AI free allocation).
 | Cost at the free tier | Workers Free *or* Paid $5/month (ADR 0002), Neon Free, R2 Free, Workers AI free allocation, AI Gateway free; **Claude only**: ≤ $5 seed ingest once, ≤ $20/month hard cap | `ai_calls` ledger, Console spend limit |
 | Accessibility | WCAG 2.2 AA; keyboard-complete; screen-reader-announced streaming | axe in Playwright + manual pass |
 
+*As built (M0, 2026-12-08):* Next.js 16.5 + React 19.3 alone load **139 KB
+gzip** on a page without interactive components, so the `/ask` budget of
+130 KB is below the framework floor; proposal in [`perf.md`](perf.md) (budget
+as floor + feature JS). Lighthouse mobile on `/cs`: LCP 0.92–0.95 s, CLS 0.
+
 Free-tier arithmetic for the demo: 100 K requests/day Workers Free, 100 K
 queries/day Hyperdrive Free, 10 K queue operations/day (~550 documents/day at
 6 messages per document), 100 CU-hours/month Neon (400 h at 0.25 CU) — all
@@ -777,7 +782,7 @@ close and runs on preview for 5 minutes.
 | `DB_CONTEXT_HMAC_KEY` | secret | `wrangler secret put`, `.dev.vars`; also stored in `app_private.settings` by `pnpm db:set-context-key` | **yes** |
 | `HYPERDRIVE_APP`, `HYPERDRIVE_AUTH` | binding | wrangler `hyperdrive` (production) | id not secret; credentials inside Hyperdrive |
 | `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | secret | preview only (`wrangler secret put --env preview`), `.dev.vars` locally | **yes** |
-| `DATABASE_URL_OWNER` | secret | **never in the Worker**; `.env` locally and GitHub Actions secrets for `prisma migrate deploy` | **yes** |
+| `DATABASE_URL_OWNER` | secret | **never in the Worker**; `.env.owner` locally (not `.env`: OpenNext embeds `.env` values in the Worker bundle — M0 finding) and GitHub Actions secrets for `prisma migrate deploy` | **yes** |
 | `DOCS_BUCKET` | binding | wrangler `r2_buckets` | no |
 | `R2_ACCOUNT_ID`, `R2_BUCKET` | var | wrangler `vars` | no |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | `wrangler secret put` (bucket-scoped R2 API token, used only to presign) | **yes** |
@@ -821,9 +826,9 @@ Bedrock, cost tracked by the same ledger). Better Auth stays as is.
 
 | Risk | Spike / fallback | Milestone |
 |---|---|---|
-| Prisma interactive transactions through Hyperdrive + `adapter-pg` (not documented) | spike test: `set_config` + read in one `$transaction`, 100 parallel requests, assert no context bleed; fallback: Prisma batch transaction (array form) or `pg` directly for RLS-bound reads | M0 |
-| `queue()` export next to OpenNext `fetch` | spike deploy; fallback: separate consumer Worker | M0 |
-| CPU per invocation (SSR, password hashing, PDF parsing) | Workers Paid approved; measure CPU per route on preview and size `limits.cpu_ms` | M0 |
+| Prisma interactive transactions through Hyperdrive + `adapter-pg` (not documented) | **resolved in M0**: 200 parallel requests for two users through the Neon pooler and Hyperdrive, 0 context mismatches (ADR 0003) | M0 |
+| `queue()` export next to OpenNext `fetch` | **resolved in M0**: produced and consumed in one Worker, DLQ verified (ADR 0001) | M0 |
+| CPU per invocation (SSR, password hashing, PDF parsing) | **measured in M0** on Workers Paid: SSR ≈ 25 ms, cold ≤ 0.6 s, 20-page PDF ≈ 0.1 s; `limits.cpu_ms` 5000 (ADR 0002, `perf.md`); password hashing measured in M1 | M0 |
 | Claude.ai connector on 2025 auth specs vs a 2026-07-28 server | Better Auth MCP metadata + MCP Inspector + real connector test; fallback: Cloudflare `agents` `createMcpHandler` with `legacy: "stateless"` | M1 spike, M6 |
 | Text-layer quality of Czech PDFs (ligatures, hyphenation) | verifier normalisation tests on seed PDFs; AI transcription fallback | M2 |
 | `bge-m3` quality on Czech legal text | retrieval eval (recall@8 on 60 questions) vs FTS-only baseline | M3 |

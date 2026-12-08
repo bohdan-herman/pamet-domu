@@ -100,3 +100,39 @@ Hyperdrive.
 - https://www.prisma.io/docs/guides/v7/deployment/cloudflare-workers
 - https://opennext.js.org/cloudflare/howtos/db
 - https://github.com/prisma/prisma-client-extensions/tree/main/row-level-security
+
+## As built — M0 (2026-12-08): spike result
+
+Versions: Prisma 7.10.1 (`prisma-client` generator, `runtime = "workerd"`),
+`@prisma/adapter-pg` 7.10.1, `pg` 8.23.1, Neon Postgres 17.
+
+- **Interactive transactions with `set_config('app.ctx', …, true)` work over
+  both paths.** `pnpm check:context-isolation` sent 200 parallel requests for
+  two users to the deployed preview: through the **Neon pooler** (4 runs) and
+  through a **Hyperdrive** config bound for the spike (5 runs). Every request
+  saw only its own context, both as the HMAC-verified user id and as the raw
+  setting — 0 mismatches, 0 errors. No fallback (batch transactions, raw
+  `pg`, WebSocket adapter) is needed. Locally, the Docker suite repeats this
+  with pooled connections reused across transactions and checks that nothing
+  is left on a connection after commit or rollback.
+- **Negative control:** with Hyperdrive caching switched *on*, the same probe
+  still saw no cross-user rows: Hyperdrive did not cache reads inside our
+  transactions. The behavioural test alone therefore cannot prove the cache
+  is off; the guard is the configuration check `pnpm check:hyperdrive`
+  (`caching.disabled === true` for every bound config), which runs before
+  every production deploy. Caching stays disabled as decided — reads outside
+  a transaction would be exposed.
+- Hyperdrive was faster than the pooler from the Worker (health wall time p50
+  51 ms vs 105 ms; same CPU). The spike config `pamet-domu-spike` was deleted
+  afterwards; preview keeps the Neon pooler as planned.
+- **Client per request** (`src/server/db/client.ts`): `PrismaPg` with
+  `max: 5` (Workers allow six open sockets per invocation) and `maxUses: 1`,
+  so no connection outlives its request.
+- Vitest loads the workerd client in Node by compiling the
+  `*.wasm?module` import itself (`vitest.config.ts`); there is one generated
+  client for the Worker, `next dev` and tests.
+- The draft models moved to `db/schema.draft.prisma`; `prisma/schema.prisma`
+  holds only the generator and datasource until M1 migrates the tables.
+- `pnpm audit` found GHSA-7589-6fvf-x4pw in `effect` pulled by the Prisma CLI
+  (`@prisma/config` pins 3.20.0); a pnpm override to 3.22.6 fixes it until
+  Prisma updates the pin.

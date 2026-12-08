@@ -56,3 +56,20 @@ Option 1.
 - https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/customizing-migrations
 - https://www.prisma.io/docs/orm/v7/prisma-schema/postgresql-extensions
 - https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference
+
+## As built — M0 (2026-12-08)
+
+- First migration: `20261208134701_platform_foundation` (extensions, roles,
+  schemas, context functions). Applied locally, in CI and on the Neon
+  `preview` branch; production untouched.
+- Owner URLs live in `.env.owner` (not `.env`, which OpenNext would embed in
+  the Worker). `pnpm db:owner <preview|production> <command>` maps
+  `DATABASE_URL_OWNER_<TARGET>` to `DATABASE_URL_OWNER` for one command;
+  production also needs `OWNER_PRODUCTION_APPROVED=yes`. Without
+  `DATABASE_URL_OWNER`, Prisma and the db scripts target local Docker.
+- `ALTER ROLE … PASSWORD` takes no bind parameters, so
+  `bootstrapRoles()` accepts only `[A-Za-z0-9_-]{12,128}` passwords.
+- Note for M1 T2: Prisma's `_prisma_migrations` table lives in `public`; the
+  "forced RLS on every table" check must either enable RLS on it or exclude
+  it explicitly.
+- The drift check (`prisma migrate diff`) arrives with the first models in M1.
