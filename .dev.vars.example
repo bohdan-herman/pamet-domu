@@ -1,0 +1,7 @@
+# Copy to .dev.vars (git-ignored) for `pnpm dev` and `pnpm preview`.
+# Generate secrets with: openssl rand -hex 32
+NEXTJS_ENV=development
+# Local Docker database as app_user (password from `pnpm db:bootstrap-roles`, local default below)
+DATABASE_URL_APP=postgresql://app_user:app_user_local@127.0.0.1:55432/pamet_domu
+DB_CONTEXT_HMAC_KEY=<64 hex characters>
+ADMIN_JOBS_TOKEN=<64 hex characters>

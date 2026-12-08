@@ -1,0 +1,23 @@
+# Local Postgres matching Neon: Postgres 17 + pgvector (ADR 0003).
+# Bound to loopback only; the password is a local-development default.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: pamet-domu-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pamet_domu
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pamet-domu-db:/var/lib/postgresql/data
+      - ./db/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pamet_domu"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pamet-domu-db:
