@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domů – Paměť domu (prototype)</title>
+<!-- Prototype: ?as=jana|marek. Spec: docs/design/04-screens.md § 3 (Building home). -->
+<script src="_load.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.89.0/dist/umd/lucide.min.js"></script>
+<style>
+  body[data-role="owner"] .only-board, body[data-role="board"] .only-owner { display: none !important; }
+</style>
+</head>
+<body data-nav="home" data-as="jana" class="font-sans antialiased">
+<div id="shell" class="flex min-h-dvh">
+  <div id="app" class="flex min-w-0 flex-1 flex-col">
+    <main class="mx-auto w-full max-w-(--container-content) px-4 pb-28 pt-5 md:px-6 md:pt-8 xl:px-10">
+
+      <!-- Next deadline: the first line, readable in one second (principle 4) -->
+      <a href="#" class="only-owner group flex items-center gap-3 rounded-container border border-warning-line bg-warning-subtle px-4 py-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-control bg-canvas text-center leading-none"><span><span class="block text-caption font-semibold text-warning-ink">út</span><span class="block text-title font-semibold tabular-nums">15</span></span></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-base font-semibold">Kontrola komínů – přístup do bytu</span>
+          <span class="block text-sm text-ink"><time datetime="2026-12-15">út 15.&nbsp;12.</time> · za 7&nbsp;dní · 8:00–12:00</span>
+        </span>
+        <i data-lucide="chevron-right" class="size-5 shrink-0 text-ink-muted"></i>
+      </a>
+
+      <div class="only-board flex flex-wrap items-end gap-x-4 gap-y-1">
+        <h1 class="flex-1 text-page font-semibold">Dům U Tří lip</h1>
+        <p class="text-sm text-ink-muted"><time datetime="2026-12-08">úterý 8.&nbsp;prosince 2026</time></p>
+      </div>
+
+      <!-- Ask box -->
+      <form class="mt-5 md:mt-6" onsubmit="return false">
+        <label for="hq" class="text-sm font-semibold">Zeptat se</label>
+        <div class="mt-2 flex items-center gap-2 rounded-container border border-line-strong bg-raised p-1.5 pl-3.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+          <input id="hq" class="min-h-9 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted pointer-coarse:min-h-11" placeholder="Zeptejte se na pravidla domu…">
+          <button class="btn btn-primary btn-icon" aria-label="Zeptat se"><i data-lucide="arrow-up" class="!size-5"></i></button>
+        </div>
+        <div class="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+          <button class="btn btn-secondary btn-sm shrink-0 font-normal">Smím mít v&nbsp;bytě psa?</button>
+          <button class="btn btn-secondary btn-sm shrink-0 font-normal">Od kdy platí noční klid?</button>
+          <button class="btn btn-secondary btn-sm shrink-0 font-normal">Kdo platí výměnu oken?</button>
+        </div>
+      </form>
+
+      <div class="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_22rem]">
+        <!-- Deadlines -->
+        <section aria-labelledby="dl-h">
+          <div class="flex items-baseline gap-3">
+            <h2 id="dl-h" class="flex-1 text-title font-semibold"><span class="only-board">Do 30&nbsp;dní</span><span class="only-owner">Termíny pro vlastníky</span></h2>
+            <a href="#" class="inline-flex items-center text-sm font-medium text-accent-ink pointer-coarse:min-h-11">Všechny termíny</a>
+          </div>
+          <ul class="mt-3 border-t border-line">
+            <li class="only-board flex items-start gap-3 border-b border-line py-3">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full bg-danger"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium">Revize hromosvodu</p>
+                <p class="mt-0.5 text-caption text-ink-muted">Zpráva o&nbsp;revizi hromosvodu 2023 · <a href="#" class="text-accent-ink">s.&nbsp;2</a></p>
+              </div>
+              <div class="text-right"><p class="text-sm font-semibold text-danger-ink">po termínu 12&nbsp;dní</p><p class="text-caption text-ink-muted"><time>26.&nbsp;11.&nbsp;2026</time></p></div>
+              <button class="btn btn-secondary btn-sm max-sm:hidden">Hotovo</button>
+            </li>
+            <li class="flex items-start gap-3 border-b border-line py-3">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full bg-warning"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium">Kontrola spalinových cest (komíny)</p>
+                <p class="mt-0.5 text-caption text-ink-muted">Zpráva o&nbsp;kontrole spalinové cesty 2025 · <a href="#" class="text-accent-ink">s.&nbsp;2</a></p>
+              </div>
+              <div class="text-right"><p class="text-sm font-semibold">za 7&nbsp;dní</p><p class="text-caption text-ink-muted"><time>15.&nbsp;12.&nbsp;2026</time></p></div>
+              <button class="only-board btn btn-secondary btn-sm max-sm:hidden">Hotovo</button>
+            </li>
+            <li class="flex items-start gap-3 border-b border-line py-3">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full border border-line-strong"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium">Kontrola hasicích přístrojů</p>
+                <p class="mt-0.5 text-caption text-ink-muted">Zpráva o&nbsp;kontrole hasicích přístrojů 2025 · <a href="#" class="text-accent-ink">s.&nbsp;1</a></p>
+              </div>
+              <div class="text-right"><p class="text-sm font-semibold">za 12&nbsp;dní</p><p class="text-caption text-ink-muted"><time>20.&nbsp;12.&nbsp;2026</time></p></div>
+              <button class="only-board btn btn-secondary btn-sm max-sm:hidden">Hotovo</button>
+            </li>
+            <li class="only-board edge-board -ml-3 flex items-start gap-3 border-b border-line py-3 pl-3">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full border border-line-strong"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium">Výpovědní lhůta – smlouva o&nbsp;úklidu</p>
+                <p class="mt-0.5 flex flex-wrap gap-x-2 text-caption text-ink-muted"><span>Smlouva o&nbsp;úklidu společných prostor · <a href="#" class="text-accent-ink">s.&nbsp;3</a></span><span class="vis"><i data-lucide="lock-keyhole"></i>Jen výbor</span></p>
+              </div>
+              <div class="text-right"><p class="text-sm font-semibold">za 23&nbsp;dní</p><p class="text-caption text-ink-muted"><time>31.&nbsp;12.&nbsp;2026</time></p></div>
+              <button class="btn btn-secondary btn-sm max-sm:hidden">Hotovo</button>
+            </li>
+            <li class="only-owner flex items-start gap-3 border-b border-line py-3">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full border border-line-strong"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium">Odečet vodoměrů – přístup do bytu</p>
+                <p class="mt-0.5 text-caption text-ink-muted">Oznámení výboru z&nbsp;1.&nbsp;12.&nbsp;2026</p>
+              </div>
+              <div class="text-right"><p class="text-sm font-semibold">za 34&nbsp;dní</p><p class="text-caption text-ink-muted"><time>11.&nbsp;1.&nbsp;2027</time></p></div>
+            </li>
+          </ul>
+          <p class="only-board mt-2 text-caption text-ink-muted">Termíny vznikají z&nbsp;potvrzených revizí a&nbsp;smluv. Vlastníci vidí jen ty, které jsou označené pro vlastníky.</p>
+
+          <!-- Latest decisions -->
+          <h2 class="mt-10 text-title font-semibold">Poslední rozhodnutí</h2>
+          <ul class="mt-3 border-t border-line">
+            <li class="border-b border-line py-3">
+              <p class="flex items-baseline gap-2 text-sm"><span class="font-medium">Usnesení č.&nbsp;3</span><span class="text-ink-muted">· shromáždění 18.&nbsp;5.&nbsp;2026 · přijato</span></p>
+              <p class="quote mt-1 line-clamp-2 text-sm">Shromáždění schvaluje opravu střešního pláště nad 5.&nbsp;NP s&nbsp;rozpočtem do 1&nbsp;240&nbsp;000&nbsp;Kč včetně DPH a&nbsp;pověřuje výbor výběrem dodavatele.</p>
+            </li>
+            <li class="border-b border-line py-3">
+              <p class="flex items-baseline gap-2 text-sm"><span class="font-medium">Usnesení č.&nbsp;2</span><span class="text-ink-muted">· shromáždění 18.&nbsp;5.&nbsp;2026 · přijato</span></p>
+              <p class="quote mt-1 line-clamp-2 text-sm">Příspěvek na správu domu a&nbsp;pozemku se od 1.&nbsp;7.&nbsp;2026 stanovuje ve výši 28,50&nbsp;Kč za m² podlahové plochy jednotky měsíčně.</p>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Right column -->
+        <aside class="space-y-10">
+          <section class="only-board" aria-labelledby="rv-h">
+            <h2 id="rv-h" class="text-title font-semibold">Ke kontrole</h2>
+            <a href="#" class="mt-3 flex items-center gap-3 border-y border-line py-3 hover:bg-hover">
+              <i data-lucide="list-checks" class="size-5 text-accent-ink"></i>
+              <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">Revize plynového zařízení – zpráva 11/2026</span><span class="block text-caption text-ink-muted">5&nbsp;údajů čeká · 4 ověřené</span></span>
+              <i data-lucide="chevron-right" class="size-4 text-ink-muted"></i>
+            </a>
+          </section>
+          <section aria-labelledby="rq-h">
+            <div class="flex items-baseline gap-3"><h2 id="rq-h" class="flex-1 text-title font-semibold"><span class="only-board">Nepřečtené požadavky</span><span class="only-owner">Moje požadavky</span></h2><span class="only-board text-sm text-ink-muted">4</span></div>
+            <ul class="mt-3 border-t border-line">
+              <li class="only-board flex items-baseline gap-2 border-b border-line py-2.5"><span class="size-2 shrink-0 rounded-full bg-accent"></span><span class="min-w-0 flex-1 truncate text-sm">Klimatizace na balkoně – stačí oznámení?</span><time class="text-caption text-ink-muted">20:41</time></li>
+              <li class="only-board flex items-baseline gap-2 border-b border-line py-2.5"><span class="size-2 shrink-0 rounded-full bg-accent"></span><span class="min-w-0 flex-1 truncate text-sm">Nájemník se ptá na kola ve sklepě</span><time class="text-caption text-ink-muted">9:12</time></li>
+              <li class="only-board flex items-baseline gap-2 border-b border-line py-2.5"><span class="size-2 shrink-0 rounded-full bg-accent"></span><span class="min-w-0 flex-1 truncate text-sm">Opakovaně nefunkční osvětlení ve 4.&nbsp;NP – chodba u&nbsp;výtahu</span><time class="text-caption text-ink-muted">včera</time></li>
+              <li class="only-owner flex items-baseline gap-2 border-b border-line py-2.5"><span class="size-2 shrink-0 rounded-full bg-accent"></span><span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">Klimatizace na balkoně – stačí oznámení?</span><span class="block text-caption text-ink-muted">Výbor odpověděl · dnes 21:02</span></span></li>
+            </ul>
+          </section>
+          <section class="only-owner" aria-labelledby="an-h">
+            <h2 id="an-h" class="text-title font-semibold">Oznámení</h2>
+            <article class="mt-3 border-t border-line pt-3">
+              <p class="text-sm font-medium">Odstávka vody ve čtvrtek 10.&nbsp;12. od 8:00 do 12:00</p>
+              <p class="mt-1 text-sm text-ink-muted">Výměna hlavního uzávěru. Prosíme, natočte si vodu předem.</p>
+              <p class="mt-1 text-caption text-ink-muted">Výbor · 7.&nbsp;12.&nbsp;2026</p>
+            </article>
+          </section>
+          <section class="only-board" aria-labelledby="ai-h">
+            <h2 id="ai-h" class="text-title font-semibold">AI tento měsíc</h2>
+            <p class="mt-3 flex items-baseline justify-between text-sm"><span class="font-semibold tabular-nums">1,84&nbsp;US$</span><span class="text-ink-muted">z&nbsp;limitu 5,00&nbsp;US$</span></p>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-subtle" role="meter" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1.84" aria-label="Útrata za AI tento měsíc"><div class="h-full w-[37%] rounded-full bg-ink-muted"></div></div>
+            <p class="mt-2 text-caption text-ink-muted">412 odpovědí, 14 zpracovaných dokumentů. Dotazy z&nbsp;Claude a&nbsp;ChatGPT přes konektor limit nečerpají.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="_chrome.js"></script>
+</body>
+</html>

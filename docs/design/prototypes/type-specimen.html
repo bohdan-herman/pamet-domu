@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Type specimen — candidate families (Czech)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&family=Source+Sans+3:wght@400;600&family=Public+Sans:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Geist:wght@400;600&family=Inter:wght@400;600&family=Instrument+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Literata:opsz,wght@7..72,400;7..72,600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Serif:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; padding: 24px 32px; background: #fbfaf7; color: #1d1b18; font: 13px/1.4 system-ui; }
+  h1 { font-size: 14px; font-weight: 600; margin: 0 0 16px; color: #5d5850; }
+  .grid { display: grid; grid-template-columns: 220px 1fr; gap: 0; }
+  .name { padding: 14px 12px 14px 0; border-top: 1px solid #e4e0d8; color: #5d5850; font-size: 12px; }
+  .row { padding: 14px 0; border-top: 1px solid #e4e0d8; }
+  .h { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; margin-bottom: 6px; }
+  .b { font-size: 15px; line-height: 1.5; max-width: 66ch; }
+  .s { font-size: 13px; line-height: 1.4; color: #5d5850; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .q { font-size: 16px; line-height: 1.5; max-width: 62ch; }
+</style>
+</head>
+<body>
+<h1>Paměť domu — type specimen: UI sans candidates (15 px body, 13 px meta, 22 px heading) and quote serif candidates (16 px)</h1>
+<div class="grid" id="g"></div>
+<script>
+const sans = ["Atkinson Hyperlegible Next","Source Sans 3","Public Sans","IBM Plex Sans","Geist","Instrument Sans","Inter"];
+const serif = ["Source Serif 4","Literata","Newsreader","IBM Plex Serif"];
+const g = document.getElementById("g");
+for (const f of sans) {
+  g.insertAdjacentHTML("beforeend", `<div class="name">${f}</div><div class="row" style="font-family:'${f}'">
+  <div class="h">Můžu si dát klimatizaci na balkon?</div>
+  <div class="b">Ano, za podmínek, které schválilo shromáždění 14. 6. 2021 (usnesení č. 4): venkovní jednotka nesmí přesahovat zábradlí a instalaci je třeba předem oznámit výboru.</div>
+  <div class="s">Revize plynu · splnit do 31. 1. 2027 · 1 234 567,50 Kč · podíl 25/48 · Jednotka 12 · kód K7MP-2QXR · Il1 O0 rn m · ěščřžýáíéůúťďň ĚŠČŘŽÝÁÍÉŮÚŤĎŇ</div></div>`);
+}
+for (const f of serif) {
+  g.insertAdjacentHTML("beforeend", `<div class="name">${f} (quote)</div><div class="row"><div class="q" style="font-family:'${f}'">„Vlastník jednotky je povinen předem písemně oznámit výboru instalaci venkovní jednotky klimatizace; jednotka nesmí přesahovat vnější líc zábradlí.“ — Stanovy, čl. 14.3, s. 6</div></div>`);
+}
+</script>
+</body>
+</html>

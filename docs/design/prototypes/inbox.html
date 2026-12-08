@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Požadavky – Paměť domu (prototype)</title>
+<!-- Prototype: ?state=default|list|generating|sent   (board persona: Marek)
+     Desktop: list + thread with the AI-drafted reply. Phone: thread (default) or list.
+     Spec: docs/design/04-screens.md § 11 (Inbox) and § 12 (Drafted reply). -->
+<script src="_load.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.89.0/dist/umd/lucide.min.js"></script>
+<style>
+  @media (max-width: 1023px) {
+    body:not([data-state="list"]) #list { display: none; }
+    body[data-state="list"] #thread { display: none; }
+  }
+  .s-gen, .s-sent { display: none; }
+  body[data-state="generating"] .s-gen, body[data-state="sent"] .s-sent { display: block; }
+  body[data-state="generating"] .s-draft, body[data-state="sent"] .s-draft { display: none; }
+  .tok { display: inline-flex; align-items: center; gap: 2px; height: 1.25rem; padding: 0 0.3rem; margin-left: 0.15rem; border-radius: var(--radius-control); font-size: var(--text-caption); font-weight: 600; vertical-align: 0.08em; background: var(--color-accent-subtle); color: var(--color-accent-ink); user-select: all; }
+  .tok[data-vis="board"] { background: var(--color-subtle); color: var(--color-ink); box-shadow: inset 0 -2px 0 0 var(--color-vis-hatch); }
+  .tok svg { width: 0.75rem; height: 0.75rem; }
+</style>
+</head>
+<body data-nav="inbox" data-as="marek" class="font-sans antialiased">
+<div id="shell" class="flex min-h-dvh">
+  <div id="app" class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-h-0 flex-1">
+
+      <!-- ───────────── LIST ───────────── -->
+      <section id="list" class="flex w-full min-w-0 flex-col lg:w-[26rem] xl:w-[28rem] lg:shrink-0 lg:border-r lg:border-line" aria-labelledby="inbox-h">
+        <div class="px-4 pt-4 md:px-6 md:pt-6 lg:px-5">
+          <div class="flex items-center gap-3">
+            <h1 id="inbox-h" class="flex-1 text-heading font-semibold md:text-page lg:text-title">Požadavky</h1>
+            <button class="btn btn-secondary btn-sm"><i data-lucide="megaphone"></i>Nové oznámení</button>
+          </div>
+          <div class="mt-4 flex gap-5 border-b border-line" role="tablist" aria-label="Schránka">
+            <button role="tab" aria-selected="true" class="-mb-px h-10 border-b-2 border-accent text-sm font-medium text-ink pointer-coarse:h-11">Požadavky <span class="text-ink-muted">4&nbsp;nepřečtené</span></button>
+            <button role="tab" aria-selected="false" class="-mb-px h-10 border-b-2 border-transparent text-sm font-medium text-ink-muted pointer-coarse:h-11">Oznámení</button>
+          </div>
+          <div class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" role="group" aria-label="Stav">
+            <button class="btn btn-secondary btn-sm shrink-0 border-accent-line bg-accent-subtle text-accent-ink" aria-pressed="true">Otevřené · 4</button>
+            <button class="btn btn-secondary btn-sm shrink-0" aria-pressed="false">Zodpovězené</button>
+            <button class="btn btn-secondary btn-sm shrink-0" aria-pressed="false">Uzavřené</button>
+            <button class="btn btn-secondary btn-sm shrink-0">Kategorie<i data-lucide="chevron-down"></i></button>
+          </div>
+        </div>
+        <ul class="mt-2 flex-1 overflow-y-auto pb-24 md:pb-6" role="list">
+          <li class="border-t border-line">
+            <a href="#" aria-current="true" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:bg-accent-subtle lg:px-5">
+              <div class="flex items-baseline gap-2">
+                <span class="size-2 shrink-0 -translate-y-0.5 rounded-full bg-accent" aria-label="Nepřečteno"></span>
+                <span class="min-w-0 flex-1 truncate text-sm font-semibold">Jana Vlčková <span class="font-normal text-ink-muted">· jedn.&nbsp;12</span></span>
+                <time class="shrink-0 text-caption text-ink-muted" datetime="2026-12-08T20:41" title="8. 12. 2026 20:41">20:41</time>
+              </div>
+              <p class="mt-0.5 pl-4 text-sm font-semibold">Klimatizace na balkoně – stačí oznámení?</p>
+              <p class="mt-0.5 line-clamp-1 pl-4 text-sm text-ink-muted">Chci si nechat namontovat klimatizaci na balkon. Paměť domu mi odpověděla, že instalaci mám…</p>
+              <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-4 text-caption text-ink-muted"><span>Dotaz</span><span class="inline-flex items-center gap-1"><i data-lucide="message-square-text" class="size-3.5"></i>z&nbsp;otázky v&nbsp;Paměti domu</span></p>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-baseline gap-2">
+                <span class="size-2 shrink-0 -translate-y-0.5 rounded-full bg-accent" aria-label="Nepřečteno"></span>
+                <span class="min-w-0 flex-1 truncate text-sm font-semibold">Petr Šimek <span class="font-normal text-ink-muted">· jedn.&nbsp;7</span></span>
+                <time class="shrink-0 text-caption text-ink-muted">9:12</time>
+              </div>
+              <p class="mt-0.5 pl-4 text-sm font-semibold">Nájemník se ptá na kola ve sklepě</p>
+              <p class="mt-0.5 line-clamp-1 pl-4 text-sm text-ink-muted">Můj nájemník by rád nechával dvě kola v&nbsp;kolárně. Platí pro nájemníky stejná pravidla jako…</p>
+              <p class="mt-1.5 pl-4 text-caption text-ink-muted">Dotaz</p>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-baseline gap-2">
+                <span class="size-2 shrink-0 -translate-y-0.5 rounded-full bg-accent" aria-label="Nepřečteno"></span>
+                <span class="min-w-0 flex-1 truncate text-sm font-semibold">Ing.&nbsp;Marie Kopecká-Dvořáčková, Ph.D. <span class="font-normal text-ink-muted">· jedn.&nbsp;33</span></span>
+                <time class="shrink-0 text-caption text-ink-muted">včera</time>
+              </div>
+              <p class="mt-0.5 line-clamp-2 pl-4 text-sm font-semibold">Opakovaně nefunkční osvětlení ve 4.&nbsp;NP – chodba u&nbsp;výtahu a&nbsp;schodiště směrem do sklepních prostor</p>
+              <p class="mt-1.5 pl-4 text-caption text-ink-muted">Oprava · 3&nbsp;zprávy</p>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-baseline gap-2">
+                <span class="size-2 shrink-0 -translate-y-0.5 rounded-full bg-accent" aria-label="Nepřečteno"></span>
+                <span class="min-w-0 flex-1 truncate text-sm font-semibold">Lukáš Navrátil <span class="font-normal text-ink-muted">· jedn.&nbsp;18</span></span>
+                <time class="shrink-0 text-caption text-ink-muted">5.&nbsp;12.</time>
+              </div>
+              <p class="mt-0.5 pl-4 text-sm font-semibold">Hluk z&nbsp;venkovní jednotky klimatizace</p>
+              <p class="mt-0.5 line-clamp-1 pl-4 text-sm text-ink-muted">Jednotka na balkoně nad námi běží i&nbsp;v&nbsp;noci a&nbsp;je slyšet do ložnice…</p>
+              <p class="mt-1.5 pl-4 text-caption text-ink-muted">Stížnost</p>
+            </a>
+          </li>
+          <li class="border-y border-line px-4 py-6 text-center text-sm text-ink-muted md:px-6 lg:px-5">To jsou všechny otevřené požadavky.</li>
+        </ul>
+      </section>
+
+      <!-- ───────────── THREAD ───────────── -->
+      <section id="thread" class="flex min-w-0 flex-1 flex-col" aria-labelledby="req-h">
+        <div class="flex h-12 items-center gap-1 border-b border-line px-1 lg:hidden">
+          <button class="btn btn-ghost h-11 px-2 text-sm"><i data-lucide="chevron-left" class="!size-5"></i>Požadavky</button>
+          <span class="flex-1"></span>
+          <button class="btn btn-ghost btn-icon" aria-label="Další akce"><i data-lucide="ellipsis" class="!size-5"></i></button>
+        </div>
+        <div class="mx-auto w-full max-w-(--container-reading) flex-1 px-4 pb-36 pt-4 md:px-6 md:pt-6 lg:pb-12">
+          <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+            <h2 id="req-h" class="min-w-0 flex-1 basis-64 text-title font-semibold">Klimatizace na balkoně – stačí oznámení?</h2>
+            <div class="hidden items-center gap-2 lg:flex">
+              <button class="btn btn-secondary btn-sm">Dotaz<i data-lucide="chevron-down"></i></button>
+              <button class="btn btn-secondary btn-sm"><span class="size-2 rounded-full bg-accent"></span>Otevřený<i data-lucide="chevron-down"></i></button>
+            </div>
+          </div>
+          <p class="mt-1 text-sm text-ink-muted">Jana Vlčková, jednotka 12 · Dotaz · Otevřený</p>
+
+          <!-- origin (question only; the conversation stays private) -->
+          <div class="mt-3 flex items-start gap-2.5 rounded-container bg-surface px-3.5 py-2.5 text-sm lg:mt-4 lg:py-3">
+            <i data-lucide="message-square-text" class="mt-0.5 size-4 shrink-0 text-ink-muted"></i>
+            <p><span class="text-ink-muted">Z&nbsp;otázky v&nbsp;Paměti domu:</span> „Můžu si dát klimatizaci na balkon?“ <span class="block text-caption text-ink-muted max-lg:hidden">Konverzace zůstává soukromá; vidíte jen tuto otázku.</span></p>
+          </div>
+
+          <!-- owner's message -->
+          <article class="mt-5">
+            <div class="flex items-center gap-2.5">
+              <span class="grid size-8 place-items-center rounded-full bg-subtle text-caption font-semibold">JV</span>
+              <p class="flex-1 text-sm"><span class="font-semibold">Jana Vlčková</span> <span class="text-ink-muted">· jednotka 12</span></p>
+              <time class="text-caption text-ink-muted" title="8. 12. 2026 20:41">dnes 20:41</time>
+            </div>
+            <div class="mt-2 space-y-2 pl-[2.625rem] text-base max-lg:line-clamp-4">
+              <p>Dobrý den,</p>
+              <p>chci si nechat namontovat klimatizaci na balkon (jednotka 12, 3.&nbsp;NP, strana do dvora). Paměť domu mi odpověděla, že instalaci mám předem písemně oznámit výboru. Stačí tato zpráva jako oznámení? Montáž plánuje firma Klima Servis Brno 14.&nbsp;ledna.</p>
+              <p>Děkuji, Jana Vlčková</p>
+            </div>
+            <button class="btn btn-quiet btn-sm mt-1 ml-[2.125rem] lg:hidden">Zobrazit celou zprávu</button>
+          </article>
+
+          <!-- SENT state -->
+          <article class="s-sent mt-6 border-t border-line pt-5">
+            <div class="flex items-center gap-2.5">
+              <span class="grid size-8 place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-accent-ink">MH</span>
+              <p class="flex-1 text-sm"><span class="font-semibold">Marek Hájek</span> <span class="text-ink-muted">· za výbor</span></p>
+              <time class="text-caption text-ink-muted">dnes 21:02</time>
+            </div>
+            <div class="mt-2 space-y-2 pl-[2.625rem] text-base">
+              <p>Dobrý den, paní Vlčková,</p>
+              <p>ano, tato zpráva jako písemné oznámení podle čl.&nbsp;14.3 stanov stačí<span class="tok">1</span>. Prosíme jen o&nbsp;doplnění, kdo montáž provede…</p>
+              <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-muted"><span>Návrh AI upravený výborem</span><span>· 2&nbsp;zdroje</span><span>· Přečteno 21:05</span></p>
+            </div>
+          </article>
+
+          <!-- REPLY COMPOSER with AI draft -->
+          <section class="mt-6" aria-labelledby="reply-h">
+            <div class="flex items-center gap-2">
+              <h3 id="reply-h" class="flex-1 text-sm font-semibold">Odpověď výboru</h3>
+              <span class="s-draft text-caption text-ink-muted">Uvidí ji jen Jana Vlčková a&nbsp;výbor.</span>
+            </div>
+
+            <!-- generating -->
+            <div class="s-gen mt-2 rounded-container provisional bg-raised p-4" aria-busy="true">
+              <p class="flex items-center gap-2 text-caption font-medium text-ink-muted"><i data-lucide="pen-line" class="size-3.5"></i>Píšu návrh z&nbsp;dokumentů, které vidí výbor…</p>
+              <p class="mt-3 text-base">Dobrý den, paní Vlčková,</p>
+              <p class="mt-2 text-base">ano, tato zpráva jako písemné oznámení podle čl.&nbsp;14.3 stanov stačí<span class="tok">1</span>. Prosíme jen o&nbsp;doplnění, kdo montáž<span class="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-[0.2em] bg-accent" aria-hidden="true"></span></p>
+              <button class="btn btn-secondary btn-sm mt-4"><i data-lucide="square"></i>Zastavit</button>
+            </div>
+
+            <!-- draft ready -->
+            <div class="s-draft mt-2 rounded-container provisional bg-raised">
+              <div class="flex items-center gap-x-3 border-b border-line px-4 py-2">
+                <span class="inline-flex items-center gap-1.5 text-caption font-semibold text-ink"><i data-lucide="pen-line" class="size-3.5"></i>Návrh AI</span>
+                <span class="text-caption text-ink-muted"><span class="sm:hidden">3&nbsp;zdroje</span><span class="max-sm:hidden">cituje 3&nbsp;zdroje · upravte a&nbsp;odešlete</span></span>
+                <span class="flex-1"></span>
+                <button class="btn btn-quiet btn-sm -mr-2"><i data-lucide="rotate-ccw"></i>Nový návrh</button>
+              </div>
+              <div class="space-y-2.5 px-4 py-3 text-base" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Text odpovědi" spellcheck="true">
+                <p>Dobrý den, paní Vlčková,</p>
+                <p>ano, tato zpráva jako písemné oznámení podle čl.&nbsp;14.3 stanov stačí<span class="tok" contenteditable="false">1</span>. Prosíme jen o&nbsp;doplnění, kdo montáž provede: podle usnesení č.&nbsp;4 ze 14.&nbsp;6.&nbsp;2021 ji smí provést pouze firma s&nbsp;oprávněním<span class="tok" contenteditable="false">2</span>. Venkovní jednotka nesmí přesahovat vnější líc zábradlí a&nbsp;kondenzát musí být sveden tak, aby nestékal po fasádě<span class="tok" contenteditable="false">2</span>.</p>
+                <p>Výbor nyní řeší stížnost na hluk venkovní jednotky v&nbsp;jiné jednotce<span class="tok" data-vis="board" contenteditable="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>3</span>, proto doporučujeme zvolit zařízení s&nbsp;tichým provozem.</p>
+                <p>S&nbsp;pozdravem<br>Marek Hájek, předseda výboru</p>
+              </div>
+
+              <!-- sources of the draft -->
+              <div class="border-t border-line px-4 py-3">
+                <p class="text-caption font-medium text-ink-muted">Zdroje návrhu</p>
+                <ul class="mt-2 space-y-1.5">
+                  <li class="flex items-center gap-2 text-sm"><span class="tok !ml-0">1</span><span class="min-w-0 flex-1 truncate">Stanovy SVJ · čl.&nbsp;14.3 · s.&nbsp;6</span><button class="btn btn-quiet btn-sm btn-icon" aria-label="Odebrat zdroj 1"><i data-lucide="x"></i></button></li>
+                  <li class="flex items-center gap-2 text-sm"><span class="tok !ml-0">2</span><span class="min-w-0 flex-1 truncate">Zápis z&nbsp;mimořádného shromáždění 14.&nbsp;6.&nbsp;2021 · usnesení č.&nbsp;4 · s.&nbsp;3</span><button class="btn btn-quiet btn-sm btn-icon" aria-label="Odebrat zdroj 2"><i data-lucide="x"></i></button></li>
+                  <li class="edge-board flex items-center gap-2 pl-3 text-sm [--edge-inset:0.125rem]"><span class="tok !ml-0" data-vis="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>3</span><span class="min-w-0 flex-1 truncate">Zápis ze schůze výboru 3.&nbsp;11.&nbsp;2026 · bod 5 · s.&nbsp;2</span><span class="vis hidden sm:inline-flex"><i data-lucide="lock-keyhole"></i>Jen výbor</span><button class="btn btn-quiet btn-sm btn-icon" aria-label="Odebrat zdroj 3"><i data-lucide="x"></i></button></li>
+                </ul>
+              </div>
+
+              <!-- board-only warning -->
+              <div class="mx-4 mb-3 flex gap-2.5 rounded-control border border-warning-line bg-warning-subtle px-3 py-2.5" role="note">
+                <i data-lucide="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warning-ink"></i>
+                <div class="text-sm">
+                  <p class="font-medium text-warning-ink">Návrh cituje dokument jen pro výbor.</p>
+                  <p class="mt-0.5 text-ink">Jana zdroj 3 neuvidí – zobrazí se jí jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.</p>
+                  <button class="btn btn-secondary btn-sm mt-2">Odebrat zdroj 3 a&nbsp;větu</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-4 py-3">
+                <p class="min-w-0 flex-1 basis-48 text-caption text-ink-muted">Cituje dokumenty vašeho domu. Nejde o&nbsp;právní radu.</p>
+                <label class="flex items-center gap-2 text-sm"><span class="text-ink-muted">Po odeslání</span>
+                  <select class="input h-8 w-auto pr-8 pointer-coarse:h-11"><option>Zodpovězený</option><option>Otevřený</option><option>Uzavřený</option></select></label>
+                <button class="btn btn-primary hidden lg:inline-flex"><i data-lucide="send"></i>Odeslat</button>
+              </div>
+            </div>
+            <p class="s-draft mt-2 hidden text-caption text-ink-muted lg:block"><span class="kbd">⌘</span> <span class="kbd">↵</span> odeslat · <span class="kbd">Esc</span> zpět do seznamu · Neupravený návrh se před odesláním ještě potvrzuje.</p>
+          </section>
+        </div>
+
+        <!-- phone sticky send -->
+        <div class="s-draft fixed inset-x-0 bottom-(--tabbar-height) md:bottom-0 md:left-(--rail-width) z-(--z-sticky) border-t border-line bg-canvas/95 px-4 py-2 backdrop-blur-sm lg:hidden">
+          <button class="btn btn-primary w-full"><i data-lucide="send"></i>Odeslat odpověď</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="_chrome.js"></script>
+</body>
+</html>

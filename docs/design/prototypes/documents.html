@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dokumenty – Paměť domu (prototype)</title>
+<!-- Prototype: ?state=default|review|upload|empty|loading   (board persona: Marek)
+     Desktop shows list + detail (Review) side by side; phone shows the list (default) or the detail (review).
+     Spec: docs/design/04-screens.md § 6 (Documents), § 7 (Upload), § 8 (Review). -->
+<script src="_load.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.89.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* phone: list (default) vs detail (review); desktop shows both */
+  @media (max-width: 1023px) {
+    body:not([data-state="review"]) #detail { display: none; }
+    body[data-state="review"] #list { display: none; }
+  }
+  .only-empty, .only-loading { display: none; }
+  body[data-state="empty"] .only-empty, body[data-state="loading"] .only-loading { display: block; }
+  body[data-state="empty"] .hide-empty, body[data-state="loading"] .hide-loading { display: none; }
+  body[data-state="empty"] #detail, body[data-state="loading"] #detail { display: none; }
+  .upload-sheet { display: none; }
+  body[data-state="upload"] .upload-sheet { display: flex; }
+</style>
+</head>
+<body data-nav="documents" data-as="marek" class="font-sans antialiased">
+<template id="topbar-extra">
+  <button class="btn btn-ghost btn-icon" aria-label="Hledat"><i data-lucide="search" class="!size-5"></i></button>
+</template>
+<div id="shell" class="flex min-h-dvh">
+  <div id="app" class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-h-0 flex-1">
+
+      <!-- ───────────── LIST ───────────── -->
+      <section id="list" class="flex w-full min-w-0 flex-col lg:w-[30rem] xl:w-[34rem] lg:shrink-0 lg:border-r lg:border-line" aria-labelledby="docs-h">
+        <div class="px-4 pt-4 md:px-6 md:pt-6 lg:px-5">
+          <div class="flex items-center gap-3">
+            <h1 id="docs-h" class="flex-1 text-heading font-semibold md:text-page lg:text-title">Dokumenty</h1>
+            <button class="btn btn-primary hide-empty"><i data-lucide="upload"></i><span>Nahrát<span class="hidden sm:inline"> dokument</span></span></button>
+          </div>
+          <div class="hide-empty mt-4 hidden md:block">
+            <label class="relative block"><span class="sr-only">Hledat v&nbsp;dokumentech</span>
+              <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"></i>
+              <input class="input pl-9" placeholder="Hledat podle názvu nebo textu…"></label>
+          </div>
+          <div class="hide-empty -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" role="group" aria-label="Filtry">
+            <button class="btn btn-secondary btn-sm shrink-0">Typ<i data-lucide="chevron-down"></i></button>
+            <button class="btn btn-secondary btn-sm shrink-0">Rok<i data-lucide="chevron-down"></i></button>
+            <button class="btn btn-secondary btn-sm shrink-0">Viditelnost<i data-lucide="chevron-down"></i></button>
+            <button class="btn btn-secondary btn-sm shrink-0 border-accent-line bg-accent-subtle text-accent-ink">Ke kontrole · 1<i data-lucide="x"></i></button>
+          </div>
+          <p class="hide-empty hide-loading mt-3 text-caption text-ink-muted">52&nbsp;dokumentů · 1 ke kontrole · 1 se zpracovává</p>
+        </div>
+
+        <!-- rows -->
+        <ul class="hide-empty hide-loading mt-2 flex-1 overflow-y-auto pb-24 md:pb-6" role="list">
+          <!-- processing -->
+          <li class="border-t border-line">
+            <a href="#" class="row-link edge-board block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="file-text" class="mt-0.5 size-5 shrink-0 text-ink-muted"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Smlouva o&nbsp;servisu výtahu – dodatek č.&nbsp;2</p>
+                  <p class="mt-0.5 text-caption text-ink-muted">Smlouva · 4&nbsp;strany · nahráno před 1&nbsp;min</p>
+                  <div class="mt-2 flex items-center gap-2" role="status">
+                    <span class="flex gap-0.5" aria-hidden="true"><span class="h-1 w-5 rounded-full bg-accent"></span><span class="h-1 w-5 rounded-full bg-accent"></span><span class="h-1 w-5 rounded-full bg-accent"></span><span class="h-1 w-5 rounded-full bg-line"></span><span class="h-1 w-5 rounded-full bg-line"></span><span class="h-1 w-5 rounded-full bg-line"></span></span>
+                    <span class="text-caption text-ink-muted">Indexace · krok 3 z&nbsp;6</span>
+                  </div>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="lock-keyhole"></i>Jen výbor</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <!-- selected: to review -->
+          <li class="border-t border-line">
+            <a href="#" aria-current="true" class="row-link block px-4 hover:bg-hover lg:bg-accent-subtle py-3 md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="file-text" class="mt-0.5 size-5 shrink-0 text-ink-muted lg:text-accent-ink"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Revize plynového zařízení – zpráva 11/2026</p>
+                  <p class="mt-0.5 text-caption text-ink-muted">Revizní zpráva · <time>12.&nbsp;11.&nbsp;2026</time> · 6&nbsp;stran</p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="users"></i>Všichni vlastníci</span><span class="badge badge-accent"><i data-lucide="list-checks"></i>Ke kontrole · 5 údajů</span><span class="badge badge-neutral">Nezveřejněno</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link edge-board block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="file-text" class="mt-0.5 size-5 shrink-0 text-ink-muted"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Zápis ze schůze výboru 3.&nbsp;11.&nbsp;2026</p>
+                  <p class="mt-0.5 text-caption text-ink-muted">Zápis výboru · <time>3.&nbsp;11.&nbsp;2026</time> · 3&nbsp;strany</p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="lock-keyhole"></i>Jen výbor</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link edge-unit block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="mail" class="mt-0.5 size-5 shrink-0 text-ink-muted"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Dopis vlastníkovi jednotky 12 – vyúčtování služeb 2025</p>
+                  <p class="mt-0.5 text-caption text-ink-muted">Dopis · <time>2.&nbsp;10.&nbsp;2026</time> · 1&nbsp;strana</p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="door-closed"></i>Jen jedn.&nbsp;12</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="file-text" class="mt-0.5 size-5 shrink-0 text-ink-muted"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Zápis z&nbsp;mimořádného shromáždění vlastníků jednotek konaného dne 14.&nbsp;června 2021 v&nbsp;zasedací místnosti Základní školy Lipová</p>
+                  <p class="mt-0.5 text-caption text-ink-muted">Zápis ze shromáždění · <time>14.&nbsp;6.&nbsp;2021</time> · 9&nbsp;stran</p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="users"></i>Všichni vlastníci</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="file-x" class="mt-0.5 size-5 shrink-0 text-danger"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">sken_smlouva_uklid_2019.pdf</p>
+                  <p class="mt-0.5 text-caption text-danger-ink">Text nejde přečíst: 2&nbsp;stránky jsou sken bez textové vrstvy.</p>
+                  <p class="mt-1.5 flex flex-wrap gap-2"><button class="btn btn-secondary btn-sm"><i data-lucide="scan-text"></i>Přepsat pomocí AI</button></p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="lock-keyhole"></i>Jen výbor</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="landmark" class="mt-0.5 size-5 shrink-0 text-ink-muted"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Občanský zákoník – §§&nbsp;1158–1222</p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="users"></i>Všichni vlastníci</span><span class="stamp">Úřední text</span><span class="text-caption text-ink-muted">staženo 8.&nbsp;12.&nbsp;2026 · 31&nbsp;stran</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-t border-line">
+            <a href="#" class="row-link block px-4 py-3 hover:bg-hover md:px-6 lg:px-5">
+              <div class="flex items-start gap-3">
+                <i data-lucide="file-text" class="mt-0.5 size-5 shrink-0 text-ink-muted"></i>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-sm font-medium">Stanovy SVJ – úplné znění od 14.&nbsp;6.&nbsp;2021</p>
+                  <p class="mt-0.5 text-caption text-ink-muted">Stanovy · <time>14.&nbsp;6.&nbsp;2021</time> · 18&nbsp;stran</p>
+                  <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span class="vis"><i data-lucide="users"></i>Všichni vlastníci</span></p>
+                </div>
+              </div>
+            </a>
+          </li>
+          <li class="border-y border-line px-4 py-4 text-center md:px-6 lg:px-5"><button class="btn btn-ghost btn-sm">Načíst dalších 20</button></li>
+        </ul>
+
+        <!-- loading skeleton (mirrors rows) -->
+        <ul class="only-loading mt-2 px-4 md:px-6 lg:px-5" aria-busy="true" aria-label="Načítání dokumentů">
+          <li class="flex gap-3 border-t border-line py-3"><span class="skeleton size-5"></span><span class="flex-1"><span class="skeleton block h-4 w-3/4"></span><span class="skeleton mt-2 block h-3 w-1/3"></span></span><span class="skeleton h-3 w-20"></span></li>
+          <li class="flex gap-3 border-t border-line py-3"><span class="skeleton size-5"></span><span class="flex-1"><span class="skeleton block h-4 w-2/3"></span><span class="skeleton mt-2 block h-3 w-1/4"></span></span><span class="skeleton h-3 w-16"></span></li>
+          <li class="flex gap-3 border-t border-line py-3"><span class="skeleton size-5"></span><span class="flex-1"><span class="skeleton block h-4 w-4/5"></span><span class="skeleton mt-2 block h-3 w-1/3"></span></span><span class="skeleton h-3 w-20"></span></li>
+          <li class="flex gap-3 border-t border-line py-3"><span class="skeleton size-5"></span><span class="flex-1"><span class="skeleton block h-4 w-1/2"></span><span class="skeleton mt-2 block h-3 w-1/4"></span></span><span class="skeleton h-3 w-16"></span></li>
+        </ul>
+
+        <!-- first-run empty state -->
+        <div class="only-empty px-4 pt-10 md:px-6 lg:px-5">
+          <div class="max-w-md">
+            <p class="text-title font-semibold">Zatím tu nejsou žádné dokumenty.</p>
+            <p class="mt-2 text-base text-ink-muted">Začněte stanovami a&nbsp;posledním zápisem ze shromáždění – z&nbsp;nich Paměť domu odpoví na většinu dotazů vlastníků.</p>
+            <ol class="mt-5 space-y-3 text-sm">
+              <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-caption font-semibold">1</span><span><span class="font-medium">Stanovy a&nbsp;domovní řád</span> – pravidla, na která se vlastníci ptají nejčastěji.</span></li>
+              <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-caption font-semibold">2</span><span><span class="font-medium">Zápisy ze shromáždění</span> – z&nbsp;nich vznikne rejstřík usnesení.</span></li>
+              <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-caption font-semibold">3</span><span><span class="font-medium">Revizní zprávy a&nbsp;smlouvy</span> – z&nbsp;nich vzniknou termíny.</span></li>
+            </ol>
+            <button class="btn btn-primary mt-6"><i data-lucide="upload"></i>Nahrát první dokument</button>
+            <p class="mt-3 text-caption text-ink-muted">PDF do 20&nbsp;MB a&nbsp;200&nbsp;stran. Každému dokumentu určíte, kdo ho uvidí.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───────────── DETAIL + REVIEW ───────────── -->
+      <section id="detail" class="flex min-w-0 flex-1 flex-col" aria-labelledby="doc-h">
+        <!-- phone back bar -->
+        <div class="flex h-12 items-center gap-1 border-b border-line px-1 lg:hidden">
+          <button class="btn btn-ghost h-11 px-2 text-sm"><i data-lucide="chevron-left" class="!size-5"></i>Dokumenty</button>
+        </div>
+        <div class="mx-auto w-full max-w-[46rem] flex-1 px-4 pb-40 pt-4 md:px-6 md:pt-6 lg:pb-16 xl:px-8">
+          <!-- header -->
+          <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+            <h2 id="doc-h" class="min-w-0 flex-1 basis-64 text-title font-semibold">Revize plynového zařízení – zpráva 11/2026</h2>
+            <div class="flex items-center gap-1">
+              <button class="btn btn-secondary btn-sm"><i data-lucide="book-open-text"></i>Otevřít PDF</button>
+              <button class="btn btn-ghost btn-sm btn-icon" aria-label="Další akce"><i data-lucide="ellipsis"></i></button>
+            </div>
+          </div>
+          <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted"><span>Revizní zpráva · <time>12.&nbsp;11.&nbsp;2026</time> · 6&nbsp;stran · nahrál Marek Hájek dnes 19:42</span><span class="stamp">Syntetický dokument</span></p>
+
+          <!-- visibility + publish -->
+          <dl class="mt-5 grid gap-px overflow-hidden rounded-container border border-line bg-line sm:grid-cols-2">
+            <div class="bg-canvas px-4 py-3">
+              <dt class="text-caption text-ink-muted">Kdo ho uvidí</dt>
+              <dd class="mt-1"><button class="btn btn-ghost btn-sm -ml-2.5 h-8 px-2.5 pointer-coarse:h-11"><i data-lucide="users"></i>Všichni vlastníci<i data-lucide="chevron-down" class="text-ink-muted"></i></button></dd>
+            </div>
+            <div class="bg-canvas px-4 py-3">
+              <dt class="text-caption text-ink-muted">Zveřejnění</dt>
+              <dd class="mt-1 flex items-center justify-between gap-3"><span class="text-sm">Nezveřejněno – vlastníci ho zatím nevidí</span><button class="btn btn-secondary btn-sm shrink-0">Zveřejnit…</button></dd>
+            </div>
+          </dl>
+
+          <!-- stages (phone: collapsed into one line once done) -->
+          <p class="mt-3 flex items-center gap-1.5 text-caption text-ink-muted lg:hidden"><i data-lucide="circle-check" class="size-3.5 text-success"></i>Zpracováno za 48&nbsp;s · 5 kroků hotovo · čeká na kontrolu</p>
+          <div class="mt-6 hidden lg:block">
+            <div class="flex items-baseline justify-between"><h3 class="text-sm font-semibold">Zpracování</h3><span class="text-caption text-ink-muted">hotovo za 48&nbsp;s</span></div>
+            <ol class="mt-3 grid grid-cols-6 gap-1" aria-label="Kroky zpracování">
+              <li class="flex flex-col gap-1.5"><span class="h-1 rounded-full bg-success"></span><span class="flex items-center gap-1 text-caption text-ink-muted"><i data-lucide="check" class="size-3.5 text-success"></i><span class="hidden sm:inline">Nahráno</span></span></li>
+              <li class="flex flex-col gap-1.5"><span class="h-1 rounded-full bg-success"></span><span class="flex items-center gap-1 text-caption text-ink-muted"><i data-lucide="check" class="size-3.5 text-success"></i><span class="hidden sm:inline">Čtení textu</span></span></li>
+              <li class="flex flex-col gap-1.5"><span class="h-1 rounded-full bg-success"></span><span class="flex items-center gap-1 text-caption text-ink-muted"><i data-lucide="check" class="size-3.5 text-success"></i><span class="hidden sm:inline">Rozpoznání</span></span></li>
+              <li class="flex flex-col gap-1.5"><span class="h-1 rounded-full bg-success"></span><span class="flex items-center gap-1 text-caption text-ink-muted"><i data-lucide="check" class="size-3.5 text-success"></i><span class="hidden sm:inline">Indexace</span></span></li>
+              <li class="flex flex-col gap-1.5"><span class="h-1 rounded-full bg-success"></span><span class="flex items-center gap-1 text-caption text-ink-muted"><i data-lucide="check" class="size-3.5 text-success"></i><span class="hidden sm:inline">Vytěžení</span></span></li>
+              <li class="flex flex-col gap-1.5" aria-current="step"><span class="h-1 rounded-full bg-accent"></span><span class="flex items-center gap-1 text-caption font-medium text-accent-ink"><i data-lucide="list-checks" class="size-3.5"></i><span class="hidden sm:inline">Ke kontrole</span></span></li>
+            </ol>
+            <p class="mt-2 text-caption text-ink-muted sm:hidden">Krok 6 z&nbsp;6: Ke kontrole</p>
+          </div>
+
+          <!-- review -->
+          <div class="mt-8 flex flex-wrap items-end gap-x-4 gap-y-2">
+            <div class="flex-1 basis-60">
+              <h3 class="text-title font-semibold">Vytěžené údaje</h3>
+              <p class="mt-0.5 text-sm text-ink-muted">Claude údaje vyčetl a&nbsp;Paměť domu ověřila citace v&nbsp;textu. Vlastníci je uvidí až po vašem potvrzení.</p>
+            </div>
+            <button class="btn btn-primary hidden lg:inline-flex"><i data-lucide="check-check"></i>Potvrdit 4 ověřené</button>
+          </div>
+          <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-muted"><span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-success"></span>4 ověřeno</span><span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-warning"></span>1 ověřeno citací</span><span class="inline-flex items-center gap-1"><span class="size-2 rounded-full border border-line-strong"></span>1 potvrzeno</span></p>
+
+          <dl class="mt-3 overflow-hidden rounded-container border border-line divide-y divide-line">
+            <!-- confirmed -->
+            <div class="grid gap-x-5 border-l-2 border-l-success px-4 py-3 sm:grid-cols-[9.5rem_1fr]">
+              <dt class="text-sm text-ink-muted">Zařízení</dt>
+              <dd class="mt-0.5 sm:mt-0">
+                <p class="text-sm font-medium">Domovní plynovod ve společných prostorách</p>
+                <p class="mt-1 flex items-center gap-1.5 text-caption text-ink-muted"><i data-lucide="circle-check" class="size-3.5 text-success"></i>Potvrdil Marek Hájek · <a href="#" class="text-accent-ink underline-offset-2 hover:underline">s.&nbsp;1</a></p>
+              </dd>
+            </div>
+            <!-- pending verified -->
+            <div class="provisional-row grid gap-x-5 px-4 py-3 sm:grid-cols-[9.5rem_1fr]">
+              <dt class="text-sm text-ink-muted">Datum revize</dt>
+              <dd class="mt-0.5 sm:mt-0">
+                <p class="flex flex-wrap items-center gap-2"><time class="text-sm font-semibold">12.&nbsp;11.&nbsp;2026</time><span class="badge badge-success"><i data-lucide="check"></i>Ověřeno</span></p>
+                <q class="quote mt-1.5 block text-sm">Revize provedena dne 12.&nbsp;11.&nbsp;2026 v&nbsp;rozsahu domovního plynovodu od hlavního uzávěru…</q>
+                <div class="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center"><a href="#" class="btn btn-ghost btn-sm -ml-2 self-start text-accent-ink"><i data-lucide="book-open-text"></i>s.&nbsp;1</a><div class="grid grid-cols-3 gap-2 sm:flex sm:gap-1"><button class="btn btn-secondary btn-sm"><i data-lucide="check"></i>Potvrdit</button><button class="btn btn-ghost btn-sm">Upravit</button><button class="btn btn-ghost btn-sm">Zamítnout</button></div></div>
+              </dd>
+            </div>
+            <div class="provisional-row grid gap-x-5 px-4 py-3 sm:grid-cols-[9.5rem_1fr]">
+              <dt class="text-sm text-ink-muted">Výsledek</dt>
+              <dd class="mt-0.5 sm:mt-0">
+                <p class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold">Schopné provozu se závadami</span><span class="badge badge-success"><i data-lucide="check"></i>Ověřeno</span></p>
+                <q class="quote mt-1.5 block text-sm">Plynové zařízení je schopné bezpečného provozu za předpokladu odstranění zjištěných závad v&nbsp;uvedeném termínu.</q>
+                <div class="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center"><a href="#" class="btn btn-ghost btn-sm -ml-2 self-start text-accent-ink"><i data-lucide="book-open-text"></i>s.&nbsp;5</a><div class="grid grid-cols-3 gap-2 sm:flex sm:gap-1"><button class="btn btn-secondary btn-sm"><i data-lucide="check"></i>Potvrdit</button><button class="btn btn-ghost btn-sm">Upravit</button><button class="btn btn-ghost btn-sm">Zamítnout</button></div></div>
+              </dd>
+            </div>
+            <div class="provisional-row grid gap-x-5 px-4 py-3 sm:grid-cols-[9.5rem_1fr]">
+              <dt class="text-sm text-ink-muted">Závady</dt>
+              <dd class="mt-0.5 sm:mt-0">
+                <p class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold">2</span><span class="badge badge-success"><i data-lucide="check"></i>Ověřeno</span></p>
+                <q class="quote mt-1.5 block text-sm">1) chybí ochranná trubka v&nbsp;místě prostupu stropem ve 3.&nbsp;NP; 2) nedostatečně upevněné potrubí u&nbsp;hlavního uzávěru.</q>
+                <div class="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center"><a href="#" class="btn btn-ghost btn-sm -ml-2 self-start text-accent-ink"><i data-lucide="book-open-text"></i>s.&nbsp;4</a><div class="grid grid-cols-3 gap-2 sm:flex sm:gap-1"><button class="btn btn-secondary btn-sm"><i data-lucide="check"></i>Potvrdit</button><button class="btn btn-ghost btn-sm">Upravit</button><button class="btn btn-ghost btn-sm">Zamítnout</button></div></div>
+              </dd>
+            </div>
+            <!-- verified by citation (focused row) -->
+            <div class="provisional-row grid gap-x-5 bg-warning-subtle/50 px-4 py-3 outline-2 -outline-offset-2 outline-focus sm:grid-cols-[9.5rem_1fr]" tabindex="-1">
+              <dt class="text-sm text-ink-muted">Termín odstranění závad</dt>
+              <dd class="mt-0.5 sm:mt-0">
+                <p class="flex flex-wrap items-center gap-2"><time class="text-sm font-semibold">31.&nbsp;1.&nbsp;2027</time><span class="badge badge-warning"><i data-lucide="quote"></i>Ověřeno citací</span></p>
+                <q class="quote mt-1.5 block text-sm">Zjištěné závady je nutné odstranit nejpozději do konce ledna 2027.</q>
+                <p class="mt-1 text-caption text-ink-muted">Datum je odvozené ze slov „do konce ledna 2027“. Citaci našel druhý průchod, ne přesná shoda textu.</p>
+                <div class="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center"><a href="#" class="btn btn-ghost btn-sm -ml-2 self-start text-accent-ink"><i data-lucide="book-open-text"></i>s.&nbsp;5</a><div class="grid grid-cols-3 gap-2 sm:flex sm:gap-1"><button class="btn btn-secondary btn-sm"><i data-lucide="check"></i>Potvrdit</button><button class="btn btn-ghost btn-sm">Upravit</button><button class="btn btn-ghost btn-sm">Zamítnout</button></div></div>
+              </dd>
+            </div>
+            <div class="provisional-row grid gap-x-5 px-4 py-3 sm:grid-cols-[9.5rem_1fr]">
+              <dt class="text-sm text-ink-muted">Příští revize</dt>
+              <dd class="mt-0.5 sm:mt-0">
+                <p class="flex flex-wrap items-center gap-2"><time class="text-sm font-semibold">12.&nbsp;11.&nbsp;2029</time><span class="badge badge-success"><i data-lucide="check"></i>Ověřeno</span></p>
+                <q class="quote mt-1.5 block text-sm">Termín příští pravidelné revize: 12.&nbsp;11.&nbsp;2029.</q>
+                <div class="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center"><a href="#" class="btn btn-ghost btn-sm -ml-2 self-start text-accent-ink"><i data-lucide="book-open-text"></i>s.&nbsp;6</a><div class="grid grid-cols-3 gap-2 sm:flex sm:gap-1"><button class="btn btn-secondary btn-sm"><i data-lucide="check"></i>Potvrdit</button><button class="btn btn-ghost btn-sm">Upravit</button><button class="btn btn-ghost btn-sm">Zamítnout</button></div></div>
+              </dd>
+            </div>
+          </dl>
+
+          <!-- what confirmation creates -->
+          <div class="mt-6">
+            <h3 class="text-sm font-semibold">Po potvrzení vzniknou termíny</h3>
+            <ul class="mt-2 divide-y divide-line border-y border-line">
+              <li class="flex items-center gap-3 py-2.5"><i data-lucide="calendar-clock" class="size-4 shrink-0 text-ink-muted"></i><span class="min-w-0 flex-1 text-sm">Odstranit 2 závady plynového zařízení</span><time class="text-sm tabular-nums">31.&nbsp;1.&nbsp;2027</time><span class="vis hidden sm:inline-flex"><i data-lucide="lock-keyhole"></i>Jen výbor</span></li>
+              <li class="flex items-center gap-3 py-2.5"><i data-lucide="calendar-clock" class="size-4 shrink-0 text-ink-muted"></i><span class="min-w-0 flex-1 text-sm">Pravidelná revize plynu</span><time class="text-sm tabular-nums">12.&nbsp;11.&nbsp;2029</time><span class="vis hidden sm:inline-flex"><i data-lucide="users"></i>Všichni vlastníci</span></li>
+            </ul>
+          </div>
+          <p class="mt-6 hidden text-caption text-ink-muted lg:flex lg:flex-wrap lg:gap-x-4 lg:gap-y-1"><span><span class="kbd">J</span> <span class="kbd">K</span> další / předchozí údaj</span><span><span class="kbd">C</span> potvrdit</span><span><span class="kbd">E</span> upravit</span><span><span class="kbd">X</span> zamítnout</span><span><span class="kbd">⇧</span> <span class="kbd">C</span> potvrdit ověřené</span></p>
+        </div>
+
+        <!-- phone sticky action -->
+        <div class="fixed inset-x-0 bottom-(--tabbar-height) md:bottom-0 md:left-(--rail-width) z-(--z-sticky) border-t border-line bg-canvas/95 px-4 py-2 backdrop-blur-sm lg:hidden">
+          <button class="btn btn-primary w-full"><i data-lucide="check-check"></i>Potvrdit 4 ověřené</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Upload sheet (phone) / dialog (desktop) -->
+<div class="upload-sheet fixed inset-0 z-(--z-overlay) flex-col justify-end lg:items-center lg:justify-center">
+  <div class="absolute inset-0 bg-scrim"></div>
+  <section role="dialog" aria-modal="true" aria-labelledby="up-h" class="relative flex max-h-[92dvh] flex-col rounded-t-sheet bg-raised shadow-modal lg:w-[32rem] lg:rounded-container">
+    <div class="flex justify-center pt-2 lg:hidden"><span class="h-1 w-9 rounded-full bg-line-strong" aria-hidden="true"></span></div>
+    <div class="flex items-center gap-2 px-4 pt-2 lg:px-6 lg:pt-5">
+      <h2 id="up-h" class="flex-1 text-title font-semibold">Nahrát dokument</h2>
+      <button class="btn btn-ghost btn-icon -mr-2" aria-label="Zavřít"><i data-lucide="x" class="!size-5"></i></button>
+    </div>
+    <div class="overflow-y-auto px-4 pb-4 pt-3 lg:px-6">
+      <div class="flex items-center gap-3 rounded-container border border-line bg-canvas px-3 py-3">
+        <i data-lucide="file-text" class="size-5 shrink-0 text-ink-muted"></i>
+        <div class="min-w-0 flex-1"><p class="line-clamp-2 text-sm font-medium">revize_plyn_2026-11.pdf</p><p class="text-caption text-ink-muted">2,4&nbsp;MB · 6&nbsp;stran · text čitelný</p></div>
+        <button class="btn btn-ghost btn-sm">Změnit</button>
+      </div>
+      <fieldset class="mt-5">
+        <legend class="text-sm font-semibold">Kdo dokument uvidí?</legend>
+        <p class="mt-0.5 text-caption text-ink-muted">Povinná volba. Vlastníci nic neuvidí, dokud dokument nezveřejníte.</p>
+        <div class="mt-3 space-y-2">
+          <label class="flex cursor-pointer gap-3 rounded-container border border-line px-3 py-3 has-checked:border-accent has-checked:bg-accent-subtle"><input type="radio" name="vis" class="mt-0.5 size-5 accent-(--color-accent)"><span><span class="flex items-center gap-1.5 text-sm font-medium"><i data-lucide="lock-keyhole" class="size-4"></i>Jen výbor</span><span class="block text-caption text-ink-muted">Zápisy výboru, dlužníci, spory, osobní údaje.</span></span></label>
+          <label class="flex cursor-pointer gap-3 rounded-container border border-line px-3 py-3 has-checked:border-accent has-checked:bg-accent-subtle"><input type="radio" name="vis" checked class="mt-0.5 size-5 accent-(--color-accent)"><span><span class="flex items-center gap-1.5 text-sm font-medium"><i data-lucide="users" class="size-4"></i>Všichni vlastníci</span><span class="block text-caption text-ink-muted">Stanovy, zápisy ze shromáždění, revize, oznámení.</span></span></label>
+          <label class="flex cursor-pointer gap-3 rounded-container border border-line px-3 py-3 has-checked:border-accent has-checked:bg-accent-subtle"><input type="radio" name="vis" class="mt-0.5 size-5 accent-(--color-accent)"><span><span class="flex items-center gap-1.5 text-sm font-medium"><i data-lucide="door-closed" class="size-4"></i>Jen jedna jednotka</span><span class="block text-caption text-ink-muted">Dopis vlastníkovi konkrétní jednotky.</span></span></label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="flex gap-2 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:justify-end lg:px-6 lg:pb-5">
+      <button class="btn btn-secondary flex-1 lg:flex-none">Zrušit</button>
+      <button class="btn btn-primary flex-1 lg:flex-none"><i data-lucide="upload"></i>Nahrát a zpracovat</button>
+    </div>
+  </section>
+</div>
+
+<script src="_chrome.js"></script>
+</body>
+</html>

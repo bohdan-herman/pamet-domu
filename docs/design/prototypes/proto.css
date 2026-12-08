@@ -1,0 +1,97 @@
+/*
+ * Prototype component layer — mirrors the component specs in
+ * docs/design/03-components.md so the engineer can lift class lists.
+ * Uses tokens from src/styles/tokens.css only (loaded first by _load.js).
+ * Prototypes only: in the app these become React components.
+ */
+
+@layer components {
+  /* ── Button ─────────────────────────────────────────── 03-components § 1 */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-control text-sm font-medium whitespace-nowrap select-none;
+    @apply pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-base;
+    touch-action: manipulation;
+  }
+  .btn svg { @apply size-4 shrink-0; }
+  .btn-sm { @apply h-8 px-2.5 pointer-coarse:h-11; }
+  .btn-primary { @apply bg-accent text-on-accent hover:bg-accent-hover; }
+  .btn-secondary { @apply bg-subtle text-ink border border-line hover:bg-hover; }
+  .btn-ghost { @apply text-ink hover:bg-hover; }
+  .btn-quiet { @apply text-ink-muted hover:bg-hover hover:text-ink; }
+  .btn-danger { @apply bg-danger text-on-danger; }
+  .btn-icon { @apply px-0 w-9 pointer-coarse:w-11; }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn, .navitem, .row-link { transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+  }
+
+  /* ── Badge (restricted: verification, doc status, request status, deadline) ─ § 13 */
+  .badge {
+    @apply inline-flex items-center gap-1 h-5 px-1.5 rounded-control text-caption font-medium whitespace-nowrap;
+  }
+  .badge svg { @apply size-3.5 shrink-0; }
+  .badge-success { @apply bg-success-subtle text-success-ink; }
+  .badge-warning { @apply bg-warning-subtle text-warning-ink; }
+  .badge-danger { @apply bg-danger-subtle text-danger-ink; }
+  .badge-neutral { @apply bg-subtle text-ink-muted; }
+  .badge-accent { @apply bg-accent-subtle text-accent-ink; }
+
+  /* ── Visibility mark ────────────────────────────────── 02-system § 8 */
+  .vis { @apply inline-flex items-center gap-1 text-caption text-ink-muted whitespace-nowrap; }
+  .vis svg { @apply size-3.5 shrink-0; }
+  .edge-board, .edge-unit { position: relative; }
+  .edge-board::before, .edge-unit::before {
+    content: ""; position: absolute; left: 0; top: var(--edge-inset, 0.625rem); bottom: var(--edge-inset, 0.625rem); width: 3px; border-radius: 2px;
+  }
+  .edge-board::before { background: var(--pattern-board); }
+  .edge-unit::before { background: var(--pattern-unit); }
+
+  /* ── Stamp (synthetic / official text) ─────────────── 02-system § 8.3 */
+  .stamp {
+    @apply inline-flex items-center h-5 px-1.5 text-caption font-semibold uppercase whitespace-nowrap text-stamp border border-current;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── Citation marker (inline) and source item ──────── 03-components § 22 */
+  .cite {
+    @apply relative inline-flex items-center justify-center gap-0.5 min-w-5 h-5 px-1 ml-1 rounded-control bg-accent-subtle text-accent-ink text-caption font-semibold align-[0.08em] hover:bg-accent-line/40;
+    font-variant-numeric: tabular-nums;
+  }
+  .cite::after { content: ""; position: absolute; inset: -4px -2px; } /* 28 px hit area inside the line box */
+  .cite svg { @apply size-3; }
+  .cite[data-vis="board"] { @apply bg-subtle text-ink; box-shadow: inset 0 -2px 0 0 var(--color-vis-hatch); }
+  .quote { @apply font-serif text-ink; font-optical-sizing: auto; }
+
+  /* ── Inputs ─────────────────────────────────────────── § 2 */
+  .input {
+    @apply h-9 w-full rounded-control border border-line-strong bg-raised px-3 text-sm text-ink placeholder:text-ink-muted;
+    @apply pointer-coarse:h-11 pointer-coarse:text-base;
+  }
+  .kbd { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-control border border-line px-1 text-caption text-ink-muted; }
+
+  /* ── Navigation ─────────────────────────────────────── § 19 */
+  .navitem {
+    @apply flex items-center gap-3 h-9 px-2.5 rounded-control text-sm font-medium text-ink-muted hover:bg-hover hover:text-ink;
+  }
+  .navitem svg { @apply size-5 shrink-0; }
+  .navitem[aria-current="page"] { @apply bg-accent-subtle text-accent-ink; }
+  .navcount { @apply ml-auto text-caption font-medium text-ink-muted; font-variant-numeric: tabular-nums; }
+  .navitem[aria-current="page"] .navcount { @apply text-accent-ink; }
+  .tabitem { @apply flex flex-1 flex-col items-center justify-center gap-0.5 min-h-14 text-caption font-medium text-ink-muted; }
+  .tabitem svg { @apply size-6; }
+  .tabitem[aria-current="page"] { @apply text-accent-ink; }
+
+  /* ── Skeleton ───────────────────────────────────────── § 16 */
+  .skeleton { @apply bg-subtle rounded-control; }
+  @media (prefers-reduced-motion: no-preference) { .skeleton { animation: var(--animate-skeleton); } }
+
+  /* ── PDF page in the viewer ─────────────────────────── § 22.6 */
+  .pdf-page { @apply bg-paper text-paper-ink; box-shadow: 0 0 0 1px var(--color-line), var(--shadow-overlay); }
+  [data-theme="dark"] .pdf-page { filter: brightness(0.86); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pdf-page { filter: brightness(0.86); } }
+  .hl { background: var(--color-highlight-paper); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0.05em 0.15em; margin: 0 -0.15em; border-radius: 2px; }
+  .hl-flash { outline: 1.5px solid var(--color-highlight-edge); outline-offset: 3px; border-radius: 3px; }
+
+  /* ── Provisional (AI-produced, not yet confirmed) ───── principle 5 */
+  .provisional { @apply border border-dashed border-line-strong; }
+  .provisional-row { border-left: 2px dashed var(--color-line-strong); }
+}
