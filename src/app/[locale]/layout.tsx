@@ -32,11 +32,10 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "Metadata" });
+  // Pages name themselves: "‹Screen› – Paměť domu" (04-screens, global rules).
   return {
-    title: t("title"),
+    title: { template: t("titleTemplate"), default: "Paměť domu" },
     description: t("description"),
-    // No app icon is designed yet; an empty icon stops the /favicon.ico 404.
-    icons: { icon: "data:," },
   };
 }
 

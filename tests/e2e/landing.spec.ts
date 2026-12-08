@@ -2,9 +2,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("landing", () => {
-  for (const [locale, heading, lang] of [
-    ["cs", "Co jsme si v domě odhlasovali – a kde to stojí.", "cs"],
-    ["en", "What our building decided—and where it's written.", "en"],
+  for (const [locale, heading, lang, title] of [
+    [
+      "cs",
+      "Co jsme si v domě odhlasovali – a kde to stojí.",
+      "cs",
+      /^Paměť domu\s– co dům odhlasoval a\skde to stojí$/,
+    ],
+    [
+      "en",
+      "What our building decided\u2060—and where it’s written.",
+      "en",
+      /^Paměť domu – what the building decided and where it’s written$/,
+    ],
   ] as const) {
     test(`/${locale} renders the localised page without CSP violations`, async ({ page }) => {
       const violations: string[] = [];
@@ -15,7 +25,8 @@ test.describe("landing", () => {
       await page.goto(`/${locale}`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await expect(page).toHaveTitle("Paměť domu");
+      await expect(page).toHaveTitle(title);
+      await expect(page.getByRole("link", { name: "Paměť domu" })).toHaveClass(/font-serif/);
       await page.waitForLoadState("networkidle");
       expect(violations).toEqual([]);
     });
@@ -55,11 +66,33 @@ test.describe("root redirect", () => {
 });
 
 test.describe("not found", () => {
-  test("unknown paths render the localised page with 404", async ({ page }) => {
-    const response = await page.goto("/cs/neexistuje");
+  test("unknown paths render the localised page with 404 inside the chrome", async ({ page }) => {
+    const response = await page.goto("/en/does-not-exist");
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Tuto stránku nelze zobrazit.",
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page can’t be shown.");
+    await expect(page).toHaveTitle("Page can’t be shown – Paměť domu");
+    await expect(page.getByRole("link", { name: "Back to the home page" })).toHaveAttribute(
+      "href",
+      "/en",
     );
+    await expect(page.getByRole("link", { name: "Paměť domu" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Čeština" })).toBeVisible();
+  });
+});
+
+test.describe("app icon", () => {
+  test("is served at the conventional paths and linked from pages", async ({ page, request }) => {
+    for (const [path, type] of [
+      ["/favicon.ico", "icon"],
+      ["/icon.svg", "image/svg+xml"],
+      ["/apple-icon.png", "image/png"],
+    ] as const) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()["content-type"]).toContain(type);
+    }
+    await page.goto("/cs");
+    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   });
 });

@@ -1,9 +1,14 @@
 {
+  "notFoundPageTitle": "Stránku nelze zobrazit",
   "notFoundTitle": "Tuto stránku nelze zobrazit.",
-  "notFoundBody": "Odkaz může být neplatný, nebo k ní nemáte přístup.",
+  "notFoundBody": "Odkaz může být neplatný, nebo k\u00a0ní nemáte přístup.",
   "notFoundAction": "Zpět na úvodní stránku",
-  "errorTitle": "Něco se pokazilo u nás, ne u vás.",
+  "errorPageTitle": "Chyba na naší straně",
+  "errorTitle": "Něco se pokazilo u\u00a0nás, ne u\u00a0vás.",
   "errorBody": "Zkuste to za chvíli znovu.",
   "errorAction": "Zkusit znovu",
-  "errorCodeLabel": "Kód pro podporu:"
+  "errorCodeLabel": "Kód pro podporu:",
+  "footerLegal": "Cituje dokumenty vašeho domu. Nejde o\u00a0právní radu.",
+  "footerSource": "Zdrojový kód na GitHubu",
+  "switchLanguage": "English"
 }

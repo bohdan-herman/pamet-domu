@@ -1,15 +1,11 @@
 {
   "Metadata": {
-    "title": "Paměť domu",
+    "titleTemplate": "%s – Paměť domu",
+    "landingTitle": "Paměť domu – what the building decided and where it’s written",
     "description": "The board uploads bylaws, minutes, contracts and inspections. Owners ask in plain language and get an answer that points to the exact page."
   },
   "Landing": {
-    "title": "What our building decided—and where it's written.",
-    "lede": "The board uploads bylaws, minutes, contracts and inspections. Owners ask in plain language and get an answer that points to the exact page—only from documents they're allowed to see."
-  },
-  "Footer": {
-    "legal": "Quotes your building's documents. Not legal advice.",
-    "source": "Source code on GitHub",
-    "switchLanguage": "Čeština"
+    "title": "What our building decided—and where it’s written.",
+    "lede": "The board uploads bylaws, minutes, contracts and inspections. Owners ask in plain language and get an answer that points to the exact page—only from documents they’re allowed to see."
   }
 }

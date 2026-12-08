@@ -1,9 +1,14 @@
 {
-  "notFoundTitle": "This page can't be shown.",
-  "notFoundBody": "The link may be invalid, or you don't have access to it.",
+  "notFoundPageTitle": "Page can’t be shown",
+  "notFoundTitle": "This page can’t be shown.",
+  "notFoundBody": "The link may be invalid, or you don’t have access to it.",
   "notFoundAction": "Back to the home page",
+  "errorPageTitle": "Error on our side",
   "errorTitle": "The error is on our side, not yours.",
   "errorBody": "Please try again in a moment.",
   "errorAction": "Try again",
-  "errorCodeLabel": "Support code:"
+  "errorCodeLabel": "Support code:",
+  "footerLegal": "Quotes your building’s documents. Not legal advice.",
+  "footerSource": "Source code on GitHub",
+  "switchLanguage": "Čeština"
 }
