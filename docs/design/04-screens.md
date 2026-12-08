@@ -111,13 +111,34 @@ appears: "Pro jistotu ověříme, že nejste robot." Password reset is not in th
 MVP: "Zapomenuté heslo? Napište předsedovi výboru – heslo vám zatím
 neobnovíme e-mailem."
 
-**Invite redeem** (`/invite/[code]`, opened from the QR on the noticeboard):
-"Pozvánka do domu U Tří lip · jednotka 12 · platí do 7. 1. 2027" → sign up or
-sign in → "Jste v domě U Tří lip jako vlastník jednotky 12." Code entry field
+**Sign-up** also asks for *Jméno a příjmení* (hint "Uvidí ho výbor vašeho
+domu."): the members table needs a name (accepted in the M1 review).
+
+**Invite redeem** (`/invite#CODE`, opened from the QR on the noticeboard; the
+code lives in the URL fragment, is moved into an HttpOnly cookie and leaves
+the address bar — accepted in the M1 review). While a fragment is being
+read, show "Načítáme pozvánku…" instead of the empty code form.
+Building names usually start with "Dům" or "SVJ", so the name is never put
+after "do domu" / "v domě" (M1 review, M-2):
+
+```
+Pozvánka                                   (caption, ink-muted)
+Dům U Tří lip                              (H1 = the building's own name)
+Vlastník jednotky 12 · platí do 7. 1. 2027
+```
+→ sign up or sign in → home with the status line "Vítejte. Jste vlastníkem
+jednotky 12." / "Welcome. You're the owner of unit 12." under the H1 (the H1
+already names the building; board: "Jste členem výboru."). Signed in, the
+page says which account joins: "Připojíte se jako Jana Vlčková
+(jana@example.cz). Nejste to vy? Odhlásit se". Code entry field
 (C§2 invite variant). States: expired ("Platnost pozvánky skončila 7. 1. 2027.
 Požádejte výbor o novou."), used up ("Pozvánka už byla použita."), wrong
 code (generic: "Kód nesedí. Zkontrolujte ho na pozvánce."), rate-limited
-(after 10/min: "Příliš mnoho pokusů. Zkuste to za minutu.").
+(after 10/min: "Příliš mnoho pokusů. Zkuste to za minutu."). A wrong code is
+a *field* error: the code field stays, prefilled, with the message under it
+and [Pokračovat]; expired / used / revoked are a `danger-subtle` alert (C§17)
+with the next step ("Požádejte výbor o novou.") and a secondary [Zadat jiný
+kód] button aligned to the text edge.
 
 ## 3. Building home (`/b/:id`) — prototype `home.html`
 
@@ -155,7 +176,7 @@ D (board)                                                    P (owner)
 
 | State | Treatment |
 |---|---|
-| First-run empty (board, new building) | "Dům je založený. Teď nahrajte stanovy a pozvěte vlastníky." two numbered steps with [Nahrát dokument] [Vytvořit pozvánky] |
+| First-run empty (board, new building) | "Dům je založený. Teď nahrajte stanovy a pozvěte vlastníky." two numbered steps with [Nahrát dokument] [Vytvořit pozvánky]. *Until upload exists (M1–M2):* steps 1 Jednotky, 2 Pozvánky, 3 "Nahrajte stanovy a poslední zápis. Tento krok zatím není k dispozici." (muted, no button). A finished step shows a check and its result ("48 jednotek", "3 pozvánky, 1 použitá") and its button becomes a quiet "Upravit"; the primary button sits on the first unfinished step. |
 | First-run empty (owner, nothing published) | "Výbor zatím nezveřejnil žádné dokumenty. Až to udělá, zeptáte se tu na pravidla domu." + [Napsat výboru] |
 | No deadlines | "Na příštích 30 dní nic nečeká." + link "Všechny termíny" |
 | Loading | skeleton: tile, ask box, 4 deadline rows, 2 decision rows |
@@ -544,7 +565,20 @@ požadavek]". Idempotent: double tap does not create two requests.
   `K7MP-2QXR-9FTA` (tabular, large), link, "Vytisknout na nástěnku" (print
   stylesheet: A5, QR + building + unit + expiry + 3 steps). States: expired,
   used, revoked; list of active invites.
-- P: tables become lists; invite sheet full height with print hidden.
+- *M1 review additions:* the page title is "Nastavení" and the sections are
+  tabs under it (no H1 that repeats the selected tab); owners, who have one
+  section, get no tab bar. The unit picker may stay a native `<select>` until
+  the combobox (C§3) exists; role comes first, and for *Vlastník* the empty
+  option reads "Vyberte jednotku" and is required. Revoking an invite asks
+  "Zrušit pozvánku pro jednotku 40? Kód z nástěnky přestane platit."
+  [Zrušit pozvánku] [Ponechat]. Role change and removal confirm with a toast
+  (C§9) — "Tomáš Beneš je teď vlastník." / "Bohuslava Přibyslavská-Žďárská
+  už nemá přístup." Member status is text, not a badge (C§13): "Aktivní" /
+  "Bez přístupu" (never a gendered adjective such as "Odebraný").
+- P: tables become lists; invite sheet full height with print hidden. On
+  phones the invites list shows per row: unit (title), "Vlastník · platí do
+  22. 12. 2026 · použito 0/1" (meta) and the state as text ("Platná",
+  "Vypršela 2. 12. 2026"); revoke moves into the row's `ellipsis` menu.
 
 ## 15. Connected assistants (`/settings/connections`) and OAuth consent (US-16)
 
@@ -579,7 +613,14 @@ požadavek]". Idempotent: double tap does not create two requests.
 | Server error | **Něco se pokazilo u nás, ne u vás.** Zkuste to za chvíli znovu. Kód pro podporu: req_7f3a2c | [Zkusit znovu] |
 | Offline (no cache) | **Jste offline.** Paměť domu potřebuje připojení k internetu. | [Zkusit znovu] |
 | Demo expired | **Tato demo kopie už vypršela.** Kopie se po 24 hodinách mažou. | [Spustit nové demo] |
-| No building | **Zatím nejste v žádném domě.** Založte dům, nebo zadejte kód z pozvánky. | [Založit dům] [Zadat kód] |
+| No building | **Zatím nejste v žádném domě.** Založte dům, nebo zadejte kód z pozvánky. | [Založit dům] [Zadat kód]; the header carries the account menu (C§19) so the visitor can see who is signed in and sign out |
+
+Every page in the site chrome (landing, auth, invite, system pages, the
+buildings list) has a header action (added in the M1 review): signed out —
+"Přihlásit se"; signed in — the account menu (initials, C§12) with name,
+e-mail, "Všechny domy" and "Odhlásit se". The wordmark inside the app goes
+to `/b` (the buildings list), not to the landing. Sign-out lands on the
+sign-in page with the status line "Odhlásili jste se." / "You've signed out."
 
 (The server-error line is the only place we allow "něco se pokazilo", and only
 together with "u nás, ne u vás" and a code — ban 12 forbids it as the whole

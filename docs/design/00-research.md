@@ -50,7 +50,7 @@ standards bodies and the Czech language institute.
 <https://utopia.fyi/blog/designing-with-fluid-type-scales/>
 - What we take: interpolate a type scale between two viewport anchors with
   `clamp()`.
-- Where: only the landing page (`--text-fluid-hero`, `--text-fluid-lede`);
+- Where: only the landing page (`text-hero`, `text-intro` in `tokens.css`);
   the app uses fixed sizes so tables and forms do not reflow as the window
   resizes.
 
