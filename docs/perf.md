@@ -3,6 +3,56 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M1 — 2026-12-08, local Worker (wrangler dev) + Docker Postgres 17
+
+The M1 migrations are not on Neon yet (they are applied from `main` after CI,
+by a separate step), so the preview checks below are **pending**: members
+page render on preview, scrypt CPU per sign-up / sign-in on Workers.
+
+### JavaScript per route (gzip, first-party, fresh cache)
+
+Budget = framework floor (140 KB) + feature JS (architecture § 12, amended
+in M1); enforced per route by `tests/e2e/budgets.spec.ts`.
+
+| Route | Initial JS | Feature JS | Budget | What the feature JS is |
+|---|---|---|---|---|
+| `/cs` landing | 142.8 KB | ≈ 3 | floor + 5 | links, the error boundary with the site chrome |
+| `/cs/sign-in`, `/cs/sign-up` | 146.9 KB | ≈ 7 | floor + 20 | forms (`useActionState`), password toggle, Turnstile loader; Cloudflare's own script is third-party and not counted |
+| `/cs/invite` | 145.9 KB | ≈ 6 | floor + 15 | code form |
+| `/b/:id` home | 144.0 KB | ≈ 4 | floor + 10 | navigation links |
+| `…/settings/units` | 145.9 KB | ≈ 6 | floor + 15 | bulk-add form |
+| `…/settings/invites` | 172.4 KB | ≈ 32 | floor + 40 | Base UI Dialog (sheet), invite form |
+| `…/settings/members` | 197.3 KB | ≈ 57 | floor + 60 | Base UI Menu (floating-ui) + AlertDialog |
+
+ADR 0012 verification: Dialog costs ≈ 25 KB and Menu + AlertDialog ≈ 50 KB
+gzip on first use. Both sit on board-only settings pages; owner-facing pages
+stay within floor + 10 KB. Loading the overlays on first interaction is the
+lever if a budget gets tight. All client chunks together: 264 KB
+(size-limit guard 280 KB). Worker upload: 17.3 MiB, **4.28 MiB gzip**
+(budget 5 MiB; Better Auth added ≈ 0.4 MiB).
+
+### withUser() overhead
+
+`pnpm measure:with-user` on one warm `app_user` connection: the signed
+context costs three statements (`BEGIN`, `set_config`, `COMMIT`) around the
+query — Prisma's interactive transaction cannot fold `BEGIN` and
+`set_config` into one round trip.
+
+| Database (client location) | bare query p50 / p95 | inside `withUser()` p50 / p95 | overhead p50 |
+|---|---|---|---|
+| Docker, local | 0.18 / 0.28 ms | 0.70 / 1.10 ms | 0.5 ms |
+| Neon `preview` pooler, from Prague (≈ 12 ms RTT) | 11.7 / 13.8 ms | 47.1 / 52.5 ms | 35 ms = 3 RTT |
+
+From the Worker, placed in `aws:eu-central-1` next to Neon, a round trip is
+≈ 1–2 ms (M0 health check), so the expected overhead there is ≈ 3–6 ms.
+
+### Members page server render
+
+Local Worker (`wrangler dev`, Docker), 40 sequential requests with a
+session: **p50 35 ms, p95 43 ms** (session lookup on `auth_svc` + guard
+transaction + page transaction). Target ≤ 300 ms p95 on preview: to be
+measured after the M1 deploy.
+
 ## M0 baseline — 2026-12-08, preview Worker `pamet-domu-preview`
 
 Setup: Workers Paid (verified read-only on the account: subscription

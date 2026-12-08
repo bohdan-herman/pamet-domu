@@ -722,7 +722,7 @@ embedding (Workers AI free allocation).
 | LCP | ≤ 2.5 s p75, mobile, 4G throttled, on `/b/:id`, `/ask`, `/inbox` | Lighthouse CI on preview; web-vitals beacon to logs |
 | INP | ≤ 200 ms p75 | web-vitals beacon |
 | CLS | ≤ 0.1 | Lighthouse CI |
-| JS budget (gzip, initial route JS) | ≤ 130 KB `/ask`, ≤ 150 KB `/b/:id`, ≤ 170 KB `/documents`; pdf.js (~400 KB) only on the viewer, lazy | `next build` output + size-limit in CI |
+| JS budget (gzip, initial first-party route JS) | **framework floor + feature JS** (amended in M1): floor 140 KB (Next.js 16.5 + React 19.3, measured); feature JS ≤ 10 KB `/b/:id`, ≤ 40 KB `/ask`, ≤ 30 KB `/documents`, ≤ 20 KB sign-in/up, ≤ 60 KB members and ≤ 40 KB invites (Base UI overlays, board only); pdf.js (~400 KB) only on the viewer, lazy; third-party Turnstile not counted | per route in `tests/e2e/budgets.spec.ts` (CI e2e); all client chunks ≤ 280 KB by size-limit |
 | Chat first token | p95 ≤ 3.5 s (retrieval ≤ 300 ms of it) | server timing logs; k6 with stubbed model |
 | Retrieval SQL | p95 ≤ 150 ms at 5 K chunks per building | `tests/load/retrieval` + `EXPLAIN ANALYZE` snapshot |
 | Non-AI API / server actions | p95 ≤ 300 ms at the edge (Hyperdrive, Frankfurt placement) | k6 |
@@ -734,9 +734,13 @@ embedding (Workers AI free allocation).
 | Accessibility | WCAG 2.2 AA; keyboard-complete; screen-reader-announced streaming | axe in Playwright + manual pass |
 
 *As built (M0, 2026-12-08):* Next.js 16.5 + React 19.3 alone load **139 KB
-gzip** on a page without interactive components, so the `/ask` budget of
-130 KB is below the framework floor; proposal in [`perf.md`](perf.md) (budget
-as floor + feature JS). Lighthouse mobile on `/cs`: LCP 0.92–0.95 s, CLS 0.
+gzip** on a page without interactive components, so the original `/ask`
+budget of 130 KB was below the framework floor. Lighthouse mobile on `/cs`:
+LCP 0.92–0.95 s, CLS 0.
+
+*Amended in M1 (2026-12-08, accepted by the orchestrator):* JS budgets are
+the framework floor plus the route's own feature JS; numbers per route in
+[`perf.md`](perf.md).
 
 Free-tier arithmetic for the demo: 100 K requests/day Workers Free, 100 K
 queries/day Hyperdrive Free, 10 K queue operations/day (~550 documents/day at

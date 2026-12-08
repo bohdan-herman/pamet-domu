@@ -35,6 +35,7 @@
     "check:context-isolation": "node scripts/check-context-isolation.ts",
     "check:queue": "node scripts/check-queue.ts",
     "check:hyperdrive": "node scripts/check-hyperdrive.ts",
+    "measure:with-user": "node scripts/measure-with-user.ts",
     "check:contrast": "node docs/design/tools/check-contrast.mjs --strict",
     "postinstall": "prisma generate",
     "prepare": "git config core.hooksPath .githooks"
