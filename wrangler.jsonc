@@ -21,7 +21,7 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true },
   "upload_source_maps": true,
   // worker.ts is bundled by wrangler (esbuild), which resolves "server-only" to its
   // throwing client entry; see src/worker/server-only.ts.
@@ -92,7 +92,7 @@
       "workers_dev": true,
       "preview_urls": true,
       "triggers": { "crons": [] }, // jobs run via the protected admin route in CI
-      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true },
       "vars": {
         "NEXT_PUBLIC_APP_URL": "https://pamet-domu-preview.bohdan-herman.workers.dev",
         "BETTER_AUTH_URL": "https://pamet-domu-preview.bohdan-herman.workers.dev",
@@ -149,7 +149,7 @@
       "workers_dev": true, // TODO(user): or a custom domain route if the user has one
       "preview_urls": false,
       "triggers": { "crons": ["*/10 * * * *"] }, // the ONE cron of slot 2 (ADR 0011)
-      "observability": { "enabled": true, "head_sampling_rate": 0.2 },
+      "observability": { "enabled": true, "head_sampling_rate": 0.2, "redact_query_string": true },
       "vars": {
         "NEXT_PUBLIC_APP_URL": "https://pamet-domu.bohdan-herman.workers.dev",
         "BETTER_AUTH_URL": "https://pamet-domu.bohdan-herman.workers.dev",

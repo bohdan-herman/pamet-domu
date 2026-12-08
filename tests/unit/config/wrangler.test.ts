@@ -13,7 +13,7 @@ type WorkerConfig = {
   name: string;
   vars: Record<string, string>;
   triggers: { crons: string[] };
-  observability: { enabled: boolean };
+  observability: { enabled: boolean; redact_query_string: boolean };
   queues: { producers: { queue: string }[]; consumers: Consumer[] };
   ratelimits: { name: string; namespace_id: string }[];
   hyperdrive?: unknown[];
@@ -55,14 +55,18 @@ describe("wrangler.jsonc", () => {
     expect(wrangler.env.production.triggers.crons).toEqual(["*/10 * * * *"]);
   });
 
-  it.each(envs)("%s: observability on, a DLQ behind every consumer", (_, env) => {
-    expect(env.observability.enabled).toBe(true);
-    expect(env.queues.consumers.length).toBeGreaterThan(0);
-    for (const consumer of env.queues.consumers) {
-      expect(consumer.dead_letter_queue).toBe(`${consumer.queue}-dlq`);
-      expect(consumer.max_retries).toBeGreaterThan(0);
-    }
-  });
+  it.each(envs)(
+    "%s: observability on without query strings, a DLQ behind every consumer",
+    (_, env) => {
+      expect(env.observability.enabled).toBe(true);
+      expect(env.observability.redact_query_string).toBe(true); // they may carry user input
+      expect(env.queues.consumers.length).toBeGreaterThan(0);
+      for (const consumer of env.queues.consumers) {
+        expect(consumer.dead_letter_queue).toBe(`${consumer.queue}-dlq`);
+        expect(consumer.max_retries).toBeGreaterThan(0);
+      }
+    },
+  );
 
   it("keeps rate-limit namespace ids unique and inside slot 2's 2xxx range", () => {
     const ids = envs.flatMap(([, env]) => env.ratelimits.map((r) => r.namespace_id));
