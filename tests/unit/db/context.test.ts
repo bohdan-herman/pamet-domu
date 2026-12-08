@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { signContext } from "@/server/db/context";
 import { hmacSha256Hex } from "@/server/platform/crypto";
 
-const KEY = "0123456789abcdef".repeat(4);
+const KEY = "a".repeat(64);
 const decode = (part: string) =>
   JSON.parse(Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
 

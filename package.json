@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3002",
-    "build": "next build",
+    "build": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts && next build",
     "build:worker": "opennextjs-cloudflare build && node scripts/check-bundle-env.ts",
     "preview": "pnpm build:worker && pnpm preview:serve",
     "preview:serve": "opennextjs-cloudflare preview --port 8792 --inspector-port 9232",

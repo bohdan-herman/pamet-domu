@@ -1,0 +1,3 @@
+# Known false positive: a fixed HMAC test key in a unit test (commit 2cdc73d,
+# since replaced by a low-entropy literal). Not a secret.
+2cdc73ddae866ec29a63a8f91232a066883c9195:tests/unit/db/context.test.ts:generic-api-key:5
