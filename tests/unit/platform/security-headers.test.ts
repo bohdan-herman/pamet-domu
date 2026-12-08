@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   contentSecurityPolicy,
   createNonce,
+  cspNonce,
   securityHeaders,
 } from "@/server/platform/security-headers";
 
@@ -10,6 +11,18 @@ describe("createNonce", () => {
     const nonces = new Set(Array.from({ length: 50 }, createNonce));
     expect(nonces.size).toBe(50);
     for (const nonce of nonces) expect(nonce).toMatch(/^[A-Za-z0-9_-]{22}$/);
+  });
+});
+
+describe("cspNonce", () => {
+  it("reads the nonce back from the policy", () => {
+    const nonce = createNonce();
+    expect(cspNonce(contentSecurityPolicy(nonce, { https: true }))).toBe(nonce);
+  });
+
+  it("is undefined without a policy or a nonce", () => {
+    expect(cspNonce(null)).toBeUndefined();
+    expect(cspNonce("default-src 'self'")).toBeUndefined();
   });
 });
 

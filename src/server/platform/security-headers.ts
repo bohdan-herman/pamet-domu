@@ -30,6 +30,15 @@ export function contentSecurityPolicy(nonce: string, options: { https: boolean }
 }
 
 /** Headers for every response the Worker renders (asserted in tests/e2e). */
+/**
+ * The nonce in a CSP header value, for the rare inline script a page renders
+ * itself (Next.js reads its own nonce from the same request header). None
+ * under `next dev`, where worker.ts adds no CSP.
+ */
+export function cspNonce(csp: string | null): string | undefined {
+  return csp?.match(/'nonce-([A-Za-z0-9_-]+)'/)?.[1];
+}
+
 export function securityHeaders(options: { https: boolean }): Record<string, string> {
   return {
     ...(options.https

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
+import { useFocusFirstInvalid } from "@/components/ui/use-focus-invalid";
 import { IDLE } from "@/lib/form-state";
 import { createBuildingAction } from "../actions";
 
@@ -18,6 +19,8 @@ export function CreateBuildingForm({
   >;
 }) {
   const [state, action] = useActionState(createBuildingAction, IDLE);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstInvalid(form, state);
   const error = (field: string) => (state.status === "error" ? state.fields?.[field] : undefined);
   const kept = (field: string) => (state.status === "error" ? state.values?.[field] : undefined);
   const optional = (label: string) => (
@@ -26,7 +29,7 @@ export function CreateBuildingForm({
     </>
   );
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form ref={form} action={action} noValidate className="flex max-w-md flex-col gap-5">
       <input type="hidden" name="locale" value={locale} />
       <TextField
         name="name"

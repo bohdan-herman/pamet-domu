@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { FormAlert } from "@/components/ui/form-alert";
 import { PasswordInput } from "@/components/ui/password-input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { TurnstileWidget } from "@/components/ui/turnstile";
+import { useFocusFirstInvalid } from "@/components/ui/use-focus-invalid";
 import { IDLE } from "@/lib/form-state";
 import { signIn, signUp, type AuthFormState } from "../actions";
 
@@ -89,8 +90,10 @@ export function SignUpForm({
   passwordMinLength,
 }: AuthFormProps) {
   const [state, action] = useActionState(signUp, IDLE);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstInvalid(form, state);
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form ref={form} action={action} noValidate className="flex flex-col gap-5">
       <Hidden locale={locale} next={next} />
       <TextField
         name="name"
@@ -137,12 +140,14 @@ export function SignUpForm({
 
 export function SignInForm({ locale, next, labels, turnstileSiteKey }: AuthFormProps) {
   const [state, action] = useActionState(signIn, IDLE);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstInvalid(form, state);
   // Once the server asks for Turnstile, the widget stays for this visit.
   const [captcha, setCaptcha] = useState(false);
   if (!captcha && state.status === "error" && "captcha" in state) setCaptcha(true);
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form ref={form} action={action} noValidate className="flex flex-col gap-5">
       <Hidden locale={locale} next={next} />
       <TextField
         name="email"

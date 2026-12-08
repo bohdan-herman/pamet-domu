@@ -65,6 +65,7 @@ export function TurnstileWidget({
           language: locale,
           "response-field": false,
           "refresh-expired": "auto",
+          size: "flexible", // as wide as the fields (design review M1, m-11)
           callback: (value: string) => setToken(value),
           "expired-callback": () => setToken(""),
           "error-callback": () => setToken(""),

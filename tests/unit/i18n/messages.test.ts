@@ -32,6 +32,11 @@ describe("messages", () => {
     expect(bad).toEqual([]);
   });
 
+  it("en: em dashes close up to the words around them (design review M1, m-8)", () => {
+    const bad = strings("en").filter(([, text]) => / —|— /.test(text));
+    expect(bad).toEqual([]);
+  });
+
   it("en: no straight apostrophes or quotes", () => {
     const bad = strings("en").filter(([, text]) => /['"]/.test(text));
     expect(bad).toEqual([]);
