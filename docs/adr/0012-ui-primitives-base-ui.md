@@ -60,3 +60,18 @@ dialogs)**, not in M0, so no unused dependency ships.
 
 - https://base-ui.com/llms.txt
 - [`../design/adr-draft-ui-primitives.md`](../design/adr-draft-ui-primitives.md)
+
+## As built — M1 (2026-12-08)
+
+- `@base-ui/react` 1.9.0: Dialog (invite sheet), Menu + AlertDialog
+  (member row actions). Cost on first use, gzip: Dialog ≈ 25 KB, Menu +
+  AlertDialog ≈ 50 KB (floating-ui) — both on board-only settings pages,
+  inside the amended budgets (`docs/perf.md`).
+- CSP: Dialog, AlertDialog and Menu inject no `<style>`; positioning goes
+  through the CSSOM, which our CSP allows. The e2e suite saw no violation.
+  Only ScrollArea and Select render a `<style>` element (they need
+  `CSPProvider` with the request nonce when first used).
+- Sheets: below 1024 px the dialogs render as bottom sheets with CSS; drag,
+  detents and the Drawer component come with the composer in M3.
+- The invite form uses a native `<select>` for the unit (C§3 allows it in
+  forms); Base UI Select waits for a place that needs search.

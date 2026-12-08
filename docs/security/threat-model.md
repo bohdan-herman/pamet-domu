@@ -208,3 +208,20 @@ flowchart LR
 | Output handling | renderer drops images/HTML/foreign links | `tests/unit` |
 | OAuth / MCP conformance | 401 + metadata, PKCE, audience, scopes, MCP Inspector | `tests/integration`, M6 |
 | Load and abuse | rate limits return 429, budgets return `over_budget` under concurrency | `tests/load`, `tests/integration` |
+
+## As built — M1 (2026-12-08, engineer)
+
+- **Invite codes** travel in the URL fragment of the QR link and then in an
+  HttpOnly cookie, never in a path or query string, so they cannot land in
+  Workers Logs or `Referer` headers (TB1 S, invite guessing).
+- **Turnstile after failed sign-ins** is implemented per account: the fourth
+  sign-in attempt within a minute for one e-mail needs a token (`RL_SIGNIN`),
+  on top of `RL_AUTH` (10/min per IP). A slow distributed guess below
+  3/min/account stays possible; a lockout needs state and an e-mail channel
+  (later, with D4).
+- **Residual:** sign-up reveals whether an e-mail has an account (Better
+  Auth's `USER_ALREADY_EXISTS`); capped by `RL_AUTH` and Turnstile, and an
+  account sees nothing without an invite.
+- **Preview** runs Turnstile `off` until the user creates the widget; rate
+  limits still apply. Production config requires it (`TURNSTILE_MODE`
+  enforced, keys validated at startup).

@@ -5,13 +5,13 @@ Maps each requirement area to the code or test that satisfies it. Status:
 engineer; the threat model ([`threat-model.md`](threat-model.md)) says *why*,
 this file says *where*. Updated at the end of every milestone.
 
-Last update: M0 (2026-12-08).
+Last update: M1 (2026-12-08).
 
 ## V1 Encoding and sanitisation / V2 Validation
 
 | Requirement | Status | Where |
 |---|---|---|
-| Validate every input at the boundary | partial | zod: `src/server/platform/env.ts` (bindings), `src/server/queue/messages.ts` (queue), admin route bodies; forms and actions from M1 |
+| Validate every input at the boundary | done | zod: every server action (`src/features/*/schemas.ts`, `actions.ts`), `src/server/platform/env.ts` (bindings, fail closed), `src/server/queue/messages.ts`, admin route bodies, session user (`src/server/auth/session.ts`), redirect targets (`SafeNext`) |
 | Parameterised queries only | done | Prisma tagged `$queryRaw`/`$executeRaw`; ESLint `no-restricted-properties` bans `$queryRawUnsafe`/`$executeRawUnsafe` (`eslint.config.mjs`) |
 | Output encoding | done | React escaping; no `dangerouslySetInnerHTML` anywhere |
 
@@ -23,7 +23,7 @@ Last update: M0 (2026-12-08).
 | `frame-ancestors 'none'`, `X-Frame-Options: DENY` | done | same |
 | HSTS (2 years, subdomains) on HTTPS | done | same; asserted against the deployed preview |
 | `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` | done | same |
-| CSRF: server actions' Origin check + `SameSite=Lax`; JSON route handlers check `Origin` and `Content-Type` | partial | `rejectCrossSiteJson()` in `src/server/platform/http.ts` + tests; used by every cookie-authenticated JSON handler from M1 (none exist in M0) |
+| CSRF: server actions' Origin check + `SameSite=Lax`; JSON route handlers check `Origin` and `Content-Type` | done | all M1 mutations are server actions (Next.js Origin check) with a `SameSite=Lax` session cookie (`tests/e2e/auth.spec.ts`); `rejectCrossSiteJson()` ready for cookie-authenticated JSON handlers (none yet) |
 
 ## V4 API
 
@@ -36,7 +36,13 @@ Last update: M0 (2026-12-08).
 
 | Requirement | Status | Where |
 |---|---|---|
-| Better Auth cookie sessions, Turnstile, rate limits | planned | M1.4 |
+| Cookie sessions validated against the database on every request; `HttpOnly`, `SameSite=Lax`, `Secure` on https | done | `src/server/auth/better-auth.ts` (no cookie cache), `session.ts`; `tests/integration/better-auth.test.ts`, `tests/e2e/auth.spec.ts` |
+| Sign-out invalidates the session server-side | done | `signOut` action → session row deleted; e2e replays the old cookie and is refused |
+| Password policy 10–128 characters, no composition rules; scrypt hashing | done | `PASSWORD_MIN/MAX_LENGTH`, Better Auth scrypt (N=16384, r=16); CPU on Workers measured after the M1 deploy |
+| Generic authentication errors (no account enumeration on sign-in) | done | wrong password and unknown e-mail give the same error (`tests/integration/better-auth.test.ts`); sign-up enumeration accepted, capped by `RL_AUTH` + Turnstile (threat model § 7) |
+| Anti-automation: Turnstile on sign-up and after repeated sign-ins; rate limits per IP and per account | done | `verifyTurnstile()` (unit tests with a fake siteverify, e2e with Cloudflare's test keys), `RL_AUTH` 10/min/IP, `RL_SIGNIN` 3/min/account; preview runs Turnstile `off` until the widget exists (manual task) |
+| Better Auth HTTP routes not exposed | done | no `/api/auth/*` route in M1; only server actions call `auth.api` |
+| Invite codes: 60-bit random, stored as SHA-256, expiry ≤ 30 days, ≤ 5 uses, revocable, rate-limited, never in a URL path or log | done | `src/lib/invite-code.ts`, `app.redeem_invite` / `app.invite_preview`, `src/features/members/invite-cookie.ts`; `tests/db/buildings.test.ts`, `tests/unit/lib/invite-code.test.ts`, e2e |
 
 ## V8 Authorisation
 
@@ -46,7 +52,10 @@ Last update: M0 (2026-12-08).
 | Signed per-transaction context; forged, spliced, expired and key-less contexts fail loudly | done | `app.current_context()`; `src/server/db/context.ts`; `tests/db/context.test.ts` |
 | Context never leaks between pooled transactions (T4) | done | `tests/integration/context-isolation.test.ts` (Docker, reused connections); `pnpm check:context-isolation` on preview (Neon pooler and Hyperdrive) — results in `docs/perf.md` |
 | Hyperdrive query cache disabled (T12) | done | `pnpm check:hyperdrive` (CI production deploy gate); verified on the spike config |
-| RLS on every table, policy matrix (T1–T3) | planned | M1.1–M1.3 |
+| RLS enabled and forced on every table; policy matrix over every table, operation and actor (T1–T3) | done | migrations `20261208150100_identity`, `20261208150200_buildings_and_members`; `tests/db/policy-matrix.ts`, `tests/db/catalog.test.ts`, `tests/db/buildings.test.ts` |
+| Application guards on every page and action; forbidden answers `not_found` | done | `src/server/auth/guards.ts`, `pages.ts`; `tests/integration/members.test.ts` (forged viewer gets nothing), `tests/e2e/members.spec.ts` (404 for every URL of another building) |
+| Updates cannot move rows across tenants | done | column-level `UPDATE` grants and composite `(building_id, …)` foreign keys; `tests/db/buildings.test.ts` |
+| Revocation takes effect on the next request (T10, web) | done | membership loaded live per request + RLS helpers count active memberships only; integration and e2e tests |
 | Prisma only in the data layer | done | ESLint `no-restricted-imports` (`eslint.config.mjs`) |
 
 ## V11 Cryptography
@@ -80,4 +89,4 @@ Last update: M0 (2026-12-08).
 | Requirement | Status | Where |
 |---|---|---|
 | Structured JSON logs with `requestId` per request; support code shown on the error page | done | `edge.ts` (request id overwritten, never trusted from the client), `src/app/[locale]/error.tsx` (digest) |
-| Audit log for security events | planned | M1.1 (`audit_log`) |
+| Audit log for security events | done | append-only `audit_log` (no update/delete grant): building creation, units added, invite create/revoke/redeem, role change, removal; ids and enums only (`src/server/dal/audit.ts`, `app.audit`) |

@@ -18,8 +18,8 @@
 | Queues | `pamet-domu-ingest[-preview]` + `-dlq` | Free | `wrangler queues create` |
 | AI Gateway | `pamet-domu` (authenticated; payload logging off by header) | Free | **TODO(user)** in the dashboard (AI → AI Gateway), create a gateway token |
 | Workers AI | binding `AI` | Free allocation | nothing to create |
-| Rate Limiting | `RL_*` namespaces `2001–2005`, `2101–2105`, `2201–2205` | verify on Free (not stated in docs); fallback: DB counters | config only |
-| Turnstile | widget `pamet-domu` with hostnames `pamet-domu-preview.bohdan-herman.workers.dev` and `pamet-domu.bohdan-herman.workers.dev` | Free | **TODO(user)** in the dashboard |
+| Rate Limiting | `RL_*` namespaces `2001–2006`, `2101–2106`, `2201–2206` (`RL_SIGNIN` = …6, M1) | verify on Free (not stated in docs); fallback: DB counters | config only |
+| Turnstile | widget `pamet-domu` (managed) with hostnames `pamet-domu-preview.bohdan-herman.workers.dev` and `pamet-domu.bohdan-herman.workers.dev`; site key and secret go in as Worker **secrets** `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`; then `TURNSTILE_MODE: "enforce"` for preview in `wrangler.jsonc` | Free | **TODO(user)** in the dashboard; until then preview runs `TURNSTILE_MODE=off` (rate limits still apply) |
 | Cron Trigger | `*/10 * * * *` on production only | 1 of the account's 5 (Free) | config only |
 | Anthropic | workspace `pamet-domu` with a monthly spend limit, API key | prepaid credits | **TODO(user)** in the Anthropic Console |
 
@@ -154,3 +154,12 @@ pnpm check:hyperdrive                                                  # caching
 CI deploys preview on every push to `main` once the repository has the
 secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
 `DATABASE_URL_OWNER_PREVIEW`; until then the job skips with a notice.
+
+## 9. As built — M1 (2026-12-08)
+
+| Resource | Change |
+|---|---|
+| Worker `pamet-domu-preview` | **code unchanged (still M0)**: the M1 migrations must reach the Neon `preview` branch first (from `main` after green CI), then the deploy. New config waiting in `wrangler.jsonc`: `RL_SIGNIN` (namespace 2106), `TURNSTILE_MODE=off` |
+| Preview secrets | added `BETTER_AUTH_SECRET` (generated) and `DATABASE_URL_AUTH` (Neon pooled, `auth_svc`, password from M0); values only in `.dev.vars.preview`. `wrangler secret bulk` re-deployed the M0 code with them (health check still `db: up`) |
+| Neon branch `preview` | **not migrated in M1** — still at the M0 foundation migration |
+| Turnstile widget | still **TODO(user)** |

@@ -146,3 +146,44 @@ Draft SQL: [`db/rls.sql`](../../db/rls.sql).
   key (`tests/db/catalog.test.ts`).
 - `pnpm db:bootstrap-roles` and `pnpm db:set-context-key` exist; the Neon
   preview branch is bootstrapped with generated passwords and its own key.
+
+## As built — M1 (2026-12-08)
+
+- Migration `20261208150200_buildings_and_members` adds the membership
+  helpers from the draft, the policies of the seven identity/building tables
+  and their grants. Differences from `db/rls.sql`, all tightening:
+  - **Least privilege by use:** only the operations M1 performs are granted
+    (e.g. `units`: select + insert; `unit_owners`: select + delete). Later
+    milestones grant more together with the feature that needs it.
+  - **Column grants** on `UPDATE`: the board can change a membership's
+    `role` / `status` / `revoked_at` and an invite's `revoked_at`, never move
+    a row to another building or user or re-arm an invite.
+  - **Composite foreign keys** `(building_id, unit_id)` and
+    `(building_id, membership_id)`: a unit or membership can never be linked
+    across buildings, whatever the policy says.
+  - `app.audit()` accepts user contexts only for buildings the caller runs
+    (board); the domain functions write through an internal
+    `app_private.write_audit()` that no runtime role may execute.
+  - `app.invite_preview(code)` lets a code holder without an account see one
+    invite (building, unit, role, expiry, state) under a signed job context.
+  - The last-board-member trigger locks the building row, so two concurrent
+    demotions cannot both pass.
+  - Prisma's `_prisma_migrations` is under forced RLS too (no policy; only
+    the RLS-bypassing owner touches it), so T2 holds for every table.
+- **T1** `tests/db/policy-matrix.ts` (+ `.test.ts`): 12 tables × 4
+  operations × 9 actors (board, owner, another owner, revoked member, board
+  of another building, outsider, job, no context, auth_svc), each cell in
+  its own rolled-back transaction; fails if a table has no entry.
+- **T2** `tests/db/catalog.test.ts`: forced RLS everywhere, no policy or
+  table grant for PUBLIC, app_user kept out of `auth_*` and auth_svc inside
+  it, security-definer functions with `search_path=''` owned by a role that
+  bypasses RLS (verified on Neon: `neondb_owner` has `BYPASSRLS`), nothing in
+  `app_private` executable by the runtime roles.
+- **T3** unchanged from M0; anonymous and job actors in the matrix prove
+  "missing context → zero rows" on real tables.
+- **T10 (web)** `tests/integration/members.test.ts` and the e2e journey: a
+  removed member's next statement returns nothing, even with the stale
+  viewer of her previous request.
+- Layer 1 is `src/server/auth/guards.ts`; `withUser()` costs three
+  statements, not one (Prisma's interactive transaction sends `BEGIN`
+  separately): see `docs/perf.md`.

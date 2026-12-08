@@ -90,3 +90,27 @@ enforce scope-like rules in our MCP layer. Switching requires re-pointing
 - https://neon.com/docs/auth/about
 - https://neon.com/docs/auth/guides/plugins/oauth-provider
 - https://developers.cloudflare.com/turnstile/plans/
+
+## As built — M1 (2026-12-08)
+
+- `better-auth` 1.7.30 through `better-auth/minimal` (no Kysely) and the
+  Prisma adapter over its own `auth_svc` client, one instance per request.
+  `advanced.database.generateId: "uuid"` lets Postgres generate the ids
+  (verified). Password hashing is the library default, scrypt N=16384 r=16
+  via `node:crypto` (workerd export condition); its CPU on Workers is
+  measured on preview after the M1 deploy.
+- Sessions: database-backed, no cookie cache, cookie prefix `pd`, HttpOnly,
+  SameSite=Lax, Secure on https; 30 days, refreshed daily.
+- Better Auth's HTTP routes are **not mounted** in M1. Sign-up, sign-in and
+  sign-out are server actions that validate with zod, rate-limit and check
+  Turnstile before calling `auth.api`, so there is no second, unguarded
+  door. `/api/auth/*` arrives with the OAuth server (M1.7 spike / M6) behind
+  an allowlist.
+- Turnstile: always on sign-up; on sign-in once an account had three
+  attempts in a minute (`RL_SIGNIN`, keyed by a hash of the e-mail);
+  `RL_AUTH` caps every auth form per IP at 10/min. `TURNSTILE_MODE=off`
+  only on preview until the real widget exists.
+- Sign-up asks for a name, because the board's member list needs one.
+- Invites: the QR link is `/invite#CODE`; the fragment never reaches the
+  server, the page moves the code into an HttpOnly cookie for the sign-up
+  round trip, so no code is ever in a path, query string or log.

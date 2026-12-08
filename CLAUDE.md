@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) built and deployed to preview; M1 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) deployed to preview; M1 (identity, buildings, members, invites, RLS policy matrix) built and tested locally — its migrations reach Neon only from `main` after green CI; M2 next.
 
 ## Stack
 
@@ -34,15 +34,19 @@ pnpm test:db                 # DB + integration against Docker (pamet_domu_test,
 pnpm test:e2e                # build:worker + Playwright (desktop + phone) on :8792
 pnpm size && pnpm check:worker-size   # client JS guard, Worker upload ≤ 5 MiB gzip
 pnpm db:migrate              # prisma migrate deploy; DATABASE_URL_OWNER or local Docker
+pnpm db:drift                # migrated database vs schema.prisma must be empty (CI)
+# Neon migrations: only from main after green CI, by a separate step (not from feature work)
 pnpm db:owner preview pnpm db:migrate # run as the Neon owner of a branch (.env.owner); production needs approval
+pnpm measure:with-user 200   # read-only cost of the signed-context transaction (local; preview: node --env-file=.dev.vars.preview scripts/measure-with-user.ts)
 pnpm deploy:preview          # build + wrangler deploy --env preview
 pnpm check:context-isolation | check:queue | check:hyperdrive   # operator checks (docs/infra/cloudflare.md § 8)
 ```
 
 Local files (git-ignored): `.dev.vars` (local Worker secrets, from
-`.dev.vars.example`), `.dev.vars.preview` (preview Worker secrets),
-`.env.owner` (Neon owner URLs). **Never put secrets in `.env`**: OpenNext
-copies `.env` values into the Worker bundle.
+`.dev.vars.example`: both database URLs, the context key, `BETTER_AUTH_SECRET`,
+Cloudflare's Turnstile *test* secret), `.dev.vars.preview` (preview Worker
+secrets), `.env.owner` (Neon owner URLs). **Never put secrets in `.env`**:
+OpenNext copies `.env` values into the Worker bundle.
 
 ## Docs map
 
@@ -56,8 +60,9 @@ copies `.env` values into the Worker bundle.
 | `docs/security/threat-model.md` | STRIDE, abuse cases, OWASP LLM Top 10 → roadmap tasks |
 | `docs/03-roadmap.md` | milestones M0–M8 with task ids (`M3.2`) |
 | `docs/infra/cloudflare.md` | resources, limits, secrets, deploy flow |
-| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0: platform foundation) |
-| `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS, moved into migrations in M1 |
+| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit) |
+| `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS; M1 took the identity/building part, later milestones take the rest |
+| `tests/db/policy-matrix.ts` | the declarative policy matrix (T1): every table × operation → allowed actors |
 | `docs/design/**` | design system and screens (design-director) |
 
 ## Ownership
@@ -69,9 +74,11 @@ copies `.env` values into the Worker bundle.
 
 ## Non-negotiable rules
 
-1. **Two layers of authorization.** App guards in `src/server/dal` *and* RLS.
-   Every DAL function runs inside `withUser(viewer)` or `withJob(name)`, which
-   sets the HMAC-signed `app.ctx`. No query outside a context.
+1. **Two layers of authorization.** App guards (`src/server/auth/guards.ts`:
+   `requireUser` / `requireMember` / `requireBoard`, membership loaded live)
+   *and* RLS. Every DAL function runs inside `withUser(viewer)` or
+   `withJob(name)`, which sets the HMAC-signed `app.ctx`. No query outside a
+   context; ESLint lets only `src/server/db` and the auth modules open a client.
 2. **New table ⇒** `building_id`, RLS enabled **and forced**, policies in the
    same migration, an entry in the policy matrix (`tests/db`). CI fails otherwise.
 3. The Worker never connects as the Neon owner. `app_user` for domain data,
@@ -96,7 +103,13 @@ copies `.env` values into the Worker bundle.
 
 - Repo language English; UI strings in `src/i18n/messages/{cs,en}.json`.
 - Feature folders in `src/features/*` (components, `actions.ts`, `schemas.ts`);
-  server-only code in `src/server/*` with the `server-only` import.
+  server-only code in `src/server/*` with the `server-only` import; pure
+  helpers shared with the client in `src/lib` (typeset, format, invite codes).
+- Server actions: zod → rate limit / Turnstile where public → guard → DAL;
+  they return `FormState` with a server-localised message and keep typed
+  values (never passwords). Rendered copy goes through `typeset(locale, …)`.
+- Invite codes never appear in a path or query string (QR link uses the
+  URL fragment, then an HttpOnly cookie).
 - zod at every boundary; one error shape `{ ok:false, code, message }`;
   forbidden ⇒ `not_found`.
 - DB: snake_case via `@map`, UUID ids, `timestamptz`, money in minor units,

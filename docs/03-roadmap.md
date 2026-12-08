@@ -87,29 +87,29 @@ CPU per route recorded.
 change roles — with every table already under forced RLS and the signed
 context, proven by the policy matrix.
 
-- [ ] **M1.1** Migrations: ~~extensions~~, `cs_simple`, ~~roles `app_user` /
+- [x] **M1.1** Migrations: ~~extensions~~, `cs_simple`, ~~roles `app_user` /
   `auth_svc` (NOLOGIN), schemas `app` / `app_private`~~ (done in M0), core tables (`auth_*`,
   `profiles`, `buildings`, `units`, `memberships`, `unit_owners`, `invites`,
   `audit_log`), RLS enabled + forced, policies, grants, `updated_at` and
   last-board-member triggers, profile-on-signup trigger; scripts
   `db:bootstrap-roles`, `db:set-context-key`.
-- [ ] **M1.2** Signed context: HMAC signing in the Worker, `app.current_context()`,
+- [x] **M1.2** Signed context: HMAC signing in the Worker, `app.current_context()`,
   `withUser` / `withJob` in every DAL function; forgery and expiry tests (T3).
-- [ ] **M1.3** Policy-matrix harness (T1) generated from a declarative table;
+- [x] **M1.3** Policy-matrix harness (T1) generated from a declarative table;
   catalog checks (T2: forced RLS everywhere, `app_user` owns nothing, no
   `BYPASSRLS`; owner role bypasses RLS for definer functions).
-- [ ] **M1.4** Better Auth on `auth_svc`: email + password, UUID ids, cookie
+- [x] **M1.4** Better Auth on `auth_svc`: email + password, UUID ids, cookie
   sessions; Turnstile on sign-up and after failed sign-ins; `RL_AUTH`. Password
   hashing per **D1** (scrypt on Paid; WebCrypto PBKDF2 fallback on Free).
-- [ ] **M1.5** Buildings, units (bulk add with shares), members list, invites
+- [x] **M1.5** Buildings, units (bulk add with shares), members list, invites
   with one-time codes and QR, redeem flow (`app.redeem_invite`), role change,
   revoke; audit entries for each.
-- [ ] **M1.6** `getViewer()` + guards (`requireMember`, `requireBoard`); one
+- [x] **M1.6** `getViewer()` + guards (`requireMember`, `requireBoard`); one
   error shape; `not_found` for forbidden.
 - [ ] **M1.7** **Spike (≤ 2 h) — MCP OAuth:** Better Auth `@better-auth/mcp` +
   `jwt()` + CIMD on preview; MCP Inspector completes OAuth and calls a stub
   `whoami` tool through the SDK v2 handler; note any 2025-spec gaps.
-- [ ] **M1.8** Revocation (T10, web): revoked member's next request sees nothing.
+- [x] **M1.8** Revocation (T10, web): revoked member's next request sees nothing.
 
 **Acceptance:** US-01, US-02, US-03; a second user cannot see the first
 user's building by any URL; policy matrix covers 100 % of tables.
@@ -120,6 +120,23 @@ second browser → role change).
 S/I/E (forgery, auth tables, owner bypass), AC12, AC16.
 **Performance checks:** a members page server render ≤ 300 ms p95 on preview;
 `withUser` overhead measured (one round trip).
+
+*As built (2026-12-08):* migrations `20261208150000_cs_simple_text_search`,
+`20261208150100_identity`, `20261208150200_buildings_and_members`; policy
+matrix over all 12 tables × 4 operations × 9 actors (`tests/db`), catalog
+checks (T2), integration tests for Better Auth, the data layer and
+revocation (T10), e2e for the whole US-01–03 journey on desktop and phone.
+Deviations: the invite link is `/invite#CODE` (fragment + HttpOnly cookie)
+instead of `/invite/[code]`, so codes never reach a path or a log; sign-up
+asks for a name (the member list needs one); Better Auth's HTTP routes are
+not mounted yet (server actions call `auth.api`). Turnstile is enforced
+locally and in production; preview runs `TURNSTILE_MODE=off` until the user
+creates the widget. Open: **M1.7** (needs a deployed preview with OAuth
+tables, which now arrive only through `main` + CI; moved to after the M1
+deploy or to M6 prep), and the preview performance checks (members render,
+scrypt CPU) — measured after the M1 migrations reach Neon. `withUser()`
+costs three statements (`BEGIN`, `set_config`, `COMMIT`), not one: 0.5 ms
+locally, ≈ 3–6 ms expected at Frankfurt placement ([`perf.md`](perf.md)).
 
 ---
 

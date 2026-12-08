@@ -73,3 +73,20 @@ Option 1.
   "forced RLS on every table" check must either enable RLS on it or exclude
   it explicitly.
 - The drift check (`prisma migrate diff`) arrives with the first models in M1.
+
+## As built — M1 (2026-12-08)
+
+- Migrations `20261208150000_cs_simple_text_search`,
+  `20261208150100_identity`, `20261208150200_buildings_and_members`, each
+  table with its RLS, policies and grants in the same file. `updated_at` has
+  a database default and a `BEFORE UPDATE` trigger, so raw SQL in
+  security-definer functions keeps it right.
+- Drift check: `pnpm db:drift` (`prisma migrate diff --from-config-datasource
+  --to-schema … --exit-code`) runs in CI after `migrate deploy`; Prisma 7
+  ignores the hand-written policies, functions and triggers, so the diff is
+  empty when the models match.
+- Process (user decision, M1): migrations reach Neon only from `main` after
+  green CI, applied by a separate step; feature work verifies against Docker.
+  After the M1 migrations, no role or key step is needed on an environment
+  that already ran `db:bootstrap-roles` and `db:set-context-key` (preview did
+  in M0).
