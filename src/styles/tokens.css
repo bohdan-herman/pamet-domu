@@ -41,6 +41,8 @@
   --ease-*: initial;
   --font-*: initial;
   --animate-*: initial;
+  --tracking-*: initial;  /* tracking travels with each --text-* size (M0 review, m-1) */
+  --leading-*: initial;   /* likewise; the four overrides below are the only named ones */
 
   /* ───────────────────────── colour: neutrals ("paper") ─────────────────────────
      Warm paper neutrals (hue 85, chroma ≤ 0.012) with ink-blue accent: the
@@ -135,7 +137,7 @@
   --text-page: 1.75rem;               /* 28 px — page titles on desktop */
   --text-page--line-height: 2.125rem;
   --text-page--letter-spacing: -0.015em;
-  --text-display: 2rem;               /* 32 px — app maximum; marketing uses --text-fluid-* */
+  --text-display: 2rem;               /* 32 px — app maximum; marketing uses text-hero / text-intro */
   --text-display--line-height: 2.375rem;
   --text-display--letter-spacing: -0.02em;
 
@@ -150,6 +152,15 @@
   --text-intro: clamp(1.125rem, 1.03rem + 0.4vw, 1.375rem);
   --text-intro--line-height: 1.5;
   --text-intro--letter-spacing: 0em;
+
+  /* Named line-height overrides — only these exist (M1 review): `leading-none`
+     for single-line glyph boxes (date tile, count dot), `leading-tight` /
+     `leading-snug` for two-line labels in dense chrome, `leading-relaxed`
+     for serif quotations (document text reads looser than UI text). */
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-relaxed: 1.625;
 
   /* ───────────────────────── space and layout ─────────────────────────
      4 px base: p-1 = 4 px … p-24 = 96 px (Tailwind --spacing). */
@@ -227,11 +238,6 @@
      icon + label; the pattern is a second, colour-free cue. */
   --pattern-board: repeating-linear-gradient(135deg, var(--color-vis-hatch) 0 1.5px, transparent 1.5px 5px);
   --pattern-unit: radial-gradient(circle at 50% 50%, var(--color-vis-hatch) 1.1px, transparent 1.4px) 0 0 / 4px 4px;
-
-  /* Deprecated (M0 review, m-1): use the `text-hero` / `text-intro` utilities
-     from @theme. Kept only until the landing switches; then delete both. */
-  --text-fluid-hero: clamp(2rem, 1.47rem + 2.25vw, 3.5rem);
-  --text-fluid-lede: clamp(1.125rem, 1.03rem + 0.4vw, 1.375rem);
 }
 
 [data-theme="light"] { color-scheme: light; }
