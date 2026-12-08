@@ -5,3 +5,9 @@ allowBuilds:
   esbuild: true
   prisma: true
   workerd: true
+
+overrides:
+  # GHSA-7589-6fvf-x4pw (ReDoS, high) in effect <= 3.22.0, pulled in by the
+  # Prisma CLI's @prisma/config (pinned to 3.20.0). Dev tooling only; remove
+  # once Prisma ships a patched pin.
+  effect: 3.22.6
