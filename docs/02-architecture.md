@@ -764,7 +764,7 @@ close and runs on preview for 5 minutes.
 |---|---|---|---|---|
 | local | `next dev` with `initOpenNextCloudflareForDev()`; `wrangler dev` for queue/cron | Docker `pgvector/pgvector:pg17` | Miniflare R2 | Workers AI via remote binding or a deterministic fake embedder (tests); Claude mocked in tests |
 | preview | Worker `pamet-domu-preview` (`env.preview`), deployed on push to `main`; PR builds as preview URLs | Neon branch `preview`, **pooled** URL as secrets (no Hyperdrive) | bucket `pamet-domu-docs-preview` | no Cron Trigger (account cap); jobs run via a protected `wrangler` command |
-| production | Worker `pamet-domu` (`env.production`), deployed manually from a tag | Neon branch `main` via Hyperdrive | bucket `pamet-domu-docs` | the one Cron Trigger lives here |
+| production | Worker `pamet-domu` (`env.production`), deployed manually from a tag | Neon branch `production` (Neon's default branch) via Hyperdrive | bucket `pamet-domu-docs` | the one Cron Trigger lives here |
 
 ### Environment variables and bindings
 

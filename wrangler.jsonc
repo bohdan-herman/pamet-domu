@@ -160,8 +160,8 @@
       },
       // Hyperdrive: both configs created with --caching-disabled (ADR 0003/0004).
       "hyperdrive": [
-        { "binding": "HYPERDRIVE_APP", "id": "TODO(user)" }, // role app_user, Neon DIRECT url, branch main
-        { "binding": "HYPERDRIVE_AUTH", "id": "TODO(user)" } // role auth_svc, Neon DIRECT url, branch main
+        { "binding": "HYPERDRIVE_APP", "id": "TODO(user)" }, // role app_user, Neon DIRECT url, branch production
+        { "binding": "HYPERDRIVE_AUTH", "id": "TODO(user)" } // role auth_svc, Neon DIRECT url, branch production
       ],
       "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs" }],
       "queues": {

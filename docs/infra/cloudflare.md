@@ -11,7 +11,7 @@
 | Resource | Name (preview / production) | Plan needed | Created by |
 |---|---|---|---|
 | Worker | `pamet-domu-preview` / `pamet-domu` | Workers Paid (D1, ADR 0002) | `wrangler deploy --env …` (engineer, after approval) |
-| Neon project | `pamet-domu` in `aws-eu-central-1`, Postgres 17; branches `main` (prod) and `preview` | Neon Free | **TODO(user)** in the Neon console |
+| Neon project | `pamet-domu` in `aws-eu-central-1`, Postgres 17; branches `production` (Neon's default branch) and `preview` | Neon Free | **TODO(user)** in the Neon console |
 | Hyperdrive | `pamet-domu-app`, `pamet-domu-auth` (production only, caching disabled) | Free | `wrangler hyperdrive create` (needs the Neon direct URLs) |
 | R2 bucket | `pamet-domu-docs-preview` / `pamet-domu-docs` (private; optional EU jurisdiction — D2) | R2 enabled on the account | **TODO(user)** enable R2; then `wrangler r2 bucket create` |
 | R2 API token | one per bucket, *Object Read & Write*, bucket-scoped | — | **TODO(user)** in the dashboard (R2 → Manage API tokens) |
