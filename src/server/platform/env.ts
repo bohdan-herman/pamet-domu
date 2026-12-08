@@ -13,13 +13,25 @@ const postgresUrl = z.string().regex(/^postgres(ql)?:\/\//);
 
 const binding = <T>(isValid: (value: object) => boolean) =>
   z.custom<T>((value) => typeof value === "object" && value !== null && isValid(value));
+const hyperdrive = binding<Hyperdrive>((v) => "connectionString" in v);
+const rateLimiter = binding<RateLimit>((v) => "limit" in v);
 
 const EnvSchema = z
   .object({
     DB_CONTEXT_HMAC_KEY: hexKey,
-    // Preview and local: a direct or pooled URL as app_user. Production: Hyperdrive.
-    DATABASE_URL_APP: postgresUrl.optional(),
-    HYPERDRIVE_APP: binding<Hyperdrive>((v) => "connectionString" in v).optional(),
+    // Preview and local: direct or pooled URLs. Production: Hyperdrive.
+    DATABASE_URL_APP: postgresUrl.optional(), // role app_user (domain data, RLS)
+    HYPERDRIVE_APP: hyperdrive.optional(),
+    DATABASE_URL_AUTH: postgresUrl.optional(), // role auth_svc (Better Auth only)
+    HYPERDRIVE_AUTH: hyperdrive.optional(),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
+    // "off" only until the Turnstile widget exists (preview); RL_AUTH still applies.
+    TURNSTILE_MODE: z.enum(["enforce", "off"]),
+    TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+    TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+    RL_AUTH: rateLimiter, // per client IP: sign-up, sign-in, invites
+    RL_SIGNIN: rateLimiter, // per account: sign-ins without a Turnstile token
     // Enables the protected admin diagnostics routes (preview and local only).
     ADMIN_JOBS_TOKEN: hexKey.optional(),
     INGEST_QUEUE: binding<Queue<QueueMessage>>((v) => "send" in v),
@@ -28,7 +40,17 @@ const EnvSchema = z
   .refine((env) => env.DATABASE_URL_APP !== undefined || env.HYPERDRIVE_APP !== undefined, {
     message: "DATABASE_URL_APP or HYPERDRIVE_APP is required",
     path: ["DATABASE_URL_APP"],
-  });
+  })
+  .refine((env) => env.DATABASE_URL_AUTH !== undefined || env.HYPERDRIVE_AUTH !== undefined, {
+    message: "DATABASE_URL_AUTH or HYPERDRIVE_AUTH is required",
+    path: ["DATABASE_URL_AUTH"],
+  })
+  .refine(
+    (env) =>
+      env.TURNSTILE_MODE === "off" ||
+      (env.TURNSTILE_SITE_KEY !== undefined && env.TURNSTILE_SECRET_KEY !== undefined),
+    { message: "Turnstile keys are required when enforced", path: ["TURNSTILE_SECRET_KEY"] },
+  );
 
 export type Env = z.infer<typeof EnvSchema>;
 
@@ -52,9 +74,32 @@ export function getEnv(): Env {
   return parseEnv(getCloudflareContext().env);
 }
 
+type Connection = { url: string; via: "hyperdrive" | "direct" };
+
+const connection = (hd: Hyperdrive | undefined, url: string | undefined): Connection =>
+  hd ? { url: hd.connectionString, via: "hyperdrive" } : { url: url ?? "", via: "direct" };
+
 /** The app_user connection: Hyperdrive when bound (production), else the URL secret. */
-export function appDatabase(env: Env): { url: string; via: "hyperdrive" | "direct" } {
-  if (env.HYPERDRIVE_APP) return { url: env.HYPERDRIVE_APP.connectionString, via: "hyperdrive" };
+export function appDatabase(env: Env): Connection {
   // The schema refinement guarantees one of the two is present.
-  return { url: env.DATABASE_URL_APP ?? "", via: "direct" };
+  return connection(env.HYPERDRIVE_APP, env.DATABASE_URL_APP);
+}
+
+/** The auth_svc connection, used by Better Auth only (ADR 0004 § 8). */
+export function authDatabase(env: Env): Connection {
+  return connection(env.HYPERDRIVE_AUTH, env.DATABASE_URL_AUTH);
+}
+
+export type TurnstileConfig =
+  { mode: "off" } | { mode: "enforce"; siteKey: string; secretKey: string };
+
+export function turnstileConfig(env: Env): TurnstileConfig {
+  if (env.TURNSTILE_MODE === "off") return { mode: "off" };
+  // The schema refinement guarantees both keys when enforced; an empty
+  // secret would still fail closed at siteverify.
+  return {
+    mode: "enforce",
+    siteKey: env.TURNSTILE_SITE_KEY ?? "",
+    secretKey: env.TURNSTILE_SECRET_KEY ?? "",
+  };
 }

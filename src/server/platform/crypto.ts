@@ -17,6 +17,11 @@ export async function hmacSha256Hex(key: string, message: string): Promise<strin
   return toHex(await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(message)));
 }
 
+/** SHA-256 of a UTF-8 string, as lowercase hex (same as pgcrypto's digest()). */
+export async function sha256Hex(text: string): Promise<string> {
+  return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(text)));
+}
+
 /** Compares two secrets in time independent of where they differ (hashes equalise length). */
 export async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const [hashA, hashB] = await Promise.all([

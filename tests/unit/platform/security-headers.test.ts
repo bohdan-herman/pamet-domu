@@ -34,6 +34,10 @@ describe("contentSecurityPolicy", () => {
     expect(directives.get("default-src")).toBe("'self'");
   });
 
+  it("frames only Cloudflare's Turnstile challenge", () => {
+    expect(directives.get("frame-src")).toBe("https://challenges.cloudflare.com");
+  });
+
   it("upgrades insecure requests only on https", () => {
     expect(directives.has("upgrade-insecure-requests")).toBe(true);
     expect(contentSecurityPolicy("n", { https: false })).not.toContain("upgrade-insecure-requests");

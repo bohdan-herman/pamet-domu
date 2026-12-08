@@ -19,6 +19,8 @@ export function contentSecurityPolicy(nonce: string, options: { https: boolean }
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "connect-src 'self'",
+    // Turnstile renders its challenge in an iframe (sign-up, sign-in).
+    "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

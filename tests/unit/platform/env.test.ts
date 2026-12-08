@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { appDatabase, EnvError, parseEnv } from "@/server/platform/env";
+import {
+  appDatabase,
+  authDatabase,
+  EnvError,
+  parseEnv,
+  turnstileConfig,
+} from "@/server/platform/env";
 
 const KEY = "a".repeat(64);
 const queue = { send: async () => undefined };
+const limiter = { limit: async () => ({ success: true }) };
 const valid = {
   DB_CONTEXT_HMAC_KEY: KEY,
   DATABASE_URL_APP: "postgresql://app_user:pw@db.example/neondb",
+  DATABASE_URL_AUTH: "postgresql://auth_svc:pw@db.example/neondb",
+  BETTER_AUTH_SECRET: "s".repeat(32),
+  BETTER_AUTH_URL: "https://pamet-domu-preview.example.dev",
+  TURNSTILE_MODE: "enforce",
+  TURNSTILE_SITE_KEY: "site",
+  TURNSTILE_SECRET_KEY: "secret",
+  RL_AUTH: limiter,
+  RL_SIGNIN: limiter,
   INGEST_QUEUE: queue,
   UNRELATED_VAR: "ignored",
 };
@@ -15,13 +30,19 @@ describe("parseEnv", () => {
     const env = parseEnv(valid);
     expect(env.DB_CONTEXT_HMAC_KEY).toBe(KEY);
     expect(env.INGEST_QUEUE).toBe(queue);
+    expect(env.RL_AUTH).toBe(limiter);
     expect(env).not.toHaveProperty("UNRELATED_VAR");
   });
 
-  it("accepts Hyperdrive instead of a URL (production)", () => {
-    const { DATABASE_URL_APP, ...rest } = valid;
-    const env = parseEnv({ ...rest, HYPERDRIVE_APP: { connectionString: "postgres://hd" } });
-    expect(appDatabase(env)).toEqual({ url: "postgres://hd", via: "hyperdrive" });
+  it("accepts Hyperdrive instead of URLs (production)", () => {
+    const { DATABASE_URL_APP, DATABASE_URL_AUTH, ...rest } = valid;
+    const env = parseEnv({
+      ...rest,
+      HYPERDRIVE_APP: { connectionString: "postgres://hd-app" },
+      HYPERDRIVE_AUTH: { connectionString: "postgres://hd-auth" },
+    });
+    expect(appDatabase(env)).toEqual({ url: "postgres://hd-app", via: "hyperdrive" });
+    expect(authDatabase(env)).toEqual({ url: "postgres://hd-auth", via: "hyperdrive" });
   });
 
   it("prefers Hyperdrive over a URL", () => {
@@ -29,13 +50,17 @@ describe("parseEnv", () => {
     expect(appDatabase(env).via).toBe("hyperdrive");
   });
 
-  it("uses the URL when no Hyperdrive is bound", () => {
-    expect(appDatabase(parseEnv(valid))).toEqual({ url: valid.DATABASE_URL_APP, via: "direct" });
+  it("uses the URLs when no Hyperdrive is bound", () => {
+    const env = parseEnv(valid);
+    expect(appDatabase(env)).toEqual({ url: valid.DATABASE_URL_APP, via: "direct" });
+    expect(authDatabase(env)).toEqual({ url: valid.DATABASE_URL_AUTH, via: "direct" });
   });
 
-  it("fails closed without any database connection", () => {
-    const { DATABASE_URL_APP, ...rest } = valid;
-    expect(() => parseEnv(rest)).toThrow(EnvError);
+  it("fails closed without either database connection", () => {
+    const { DATABASE_URL_APP, ...noApp } = valid;
+    const { DATABASE_URL_AUTH, ...noAuth } = valid;
+    expect(() => parseEnv(noApp)).toThrow(/DATABASE_URL_APP/);
+    expect(() => parseEnv(noAuth)).toThrow(/DATABASE_URL_AUTH/);
   });
 
   it("names invalid keys but never their values", () => {
@@ -50,8 +75,28 @@ describe("parseEnv", () => {
     }
   });
 
-  it("rejects a missing queue binding and non-Postgres URLs", () => {
+  it("rejects missing bindings, short auth secrets and non-Postgres URLs", () => {
     expect(() => parseEnv({ ...valid, INGEST_QUEUE: undefined })).toThrow(/INGEST_QUEUE/);
+    expect(() => parseEnv({ ...valid, RL_SIGNIN: undefined })).toThrow(/RL_SIGNIN/);
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
     expect(() => parseEnv({ ...valid, DATABASE_URL_APP: "mysql://x" })).toThrow(/DATABASE_URL_APP/);
+  });
+});
+
+describe("turnstileConfig", () => {
+  it("enforces with both keys and refuses to enforce without them", () => {
+    expect(turnstileConfig(parseEnv(valid))).toEqual({
+      mode: "enforce",
+      siteKey: "site",
+      secretKey: "secret",
+    });
+    const { TURNSTILE_SECRET_KEY, ...noSecret } = valid;
+    expect(() => parseEnv(noSecret)).toThrow(/TURNSTILE_SECRET_KEY/);
+  });
+
+  it("is off only when the mode says so explicitly", () => {
+    const { TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, ...rest } = valid;
+    expect(turnstileConfig(parseEnv({ ...rest, TURNSTILE_MODE: "off" }))).toEqual({ mode: "off" });
+    expect(() => parseEnv({ ...rest, TURNSTILE_MODE: undefined })).toThrow(/TURNSTILE_MODE/);
   });
 });

@@ -52,7 +52,10 @@
     "AI_BUILDING_MONTHLY_LIMIT_USD": "2",
     "AI_OWNER_DAILY_LIMIT_USD": "0.30",
     "AI_BOARD_DAILY_LIMIT_USD": "1",
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA", // Cloudflare's documented always-pass test key
+    // Cloudflare's documented always-pass test site key; the matching test
+    // secret (1x0000000000000000000000000000000AA) goes in .dev.vars.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_MODE": "enforce",
     "DEMO_ENABLED": "true",
     "DEMO_MAX_ACTIVE_COPIES": "5",
     "OPS_ADMIN_USER_IDS": ""
@@ -74,10 +77,15 @@
   },
   // M2: "ai": { "binding": "AI" }, // Workers AI (bge-m3); remote-only, tests use a fake embedder
   // Rate limiting: namespace ids must be unique per ACCOUNT — slot 2 uses 2xxx.
+  // RL_AUTH is per client IP; locally every browser of the parallel e2e suite
+  // shares 127.0.0.1, so its local limit is higher (preview/production: 10).
+  // RL_SIGNIN counts sign-ins without a Turnstile token per account: the
+  // fourth in a minute needs Turnstile (04-screens § 2).
   "ratelimits": [
     { "name": "RL_CHAT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_MCP", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
-    { "name": "RL_AUTH", "namespace_id": "2003", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "2003", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_SIGNIN", "namespace_id": "2006", "simple": { "limit": 3, "period": 60 } },
     { "name": "RL_UPLOAD", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } },
     { "name": "RL_DEMO", "namespace_id": "2005", "simple": { "limit": 3, "period": 60 } }
   ],
@@ -110,7 +118,9 @@
         "AI_BUILDING_MONTHLY_LIMIT_USD": "2",
         "AI_OWNER_DAILY_LIMIT_USD": "0.30",
         "AI_BOARD_DAILY_LIMIT_USD": "1",
-        "TURNSTILE_SITE_KEY": "TODO(user)",
+        // "off" until the user creates the Turnstile widget; then the secrets
+        // TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY and "enforce" here.
+        "TURNSTILE_MODE": "off",
         "DEMO_ENABLED": "true",
         "DEMO_MAX_ACTIVE_COPIES": "10",
         "OPS_ADMIN_USER_IDS": "TODO(user)"
@@ -135,12 +145,13 @@
         { "name": "RL_CHAT", "namespace_id": "2101", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_MCP", "namespace_id": "2102", "simple": { "limit": 60, "period": 60 } },
         { "name": "RL_AUTH", "namespace_id": "2103", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_SIGNIN", "namespace_id": "2106", "simple": { "limit": 3, "period": 60 } },
         { "name": "RL_UPLOAD", "namespace_id": "2104", "simple": { "limit": 20, "period": 60 } },
         { "name": "RL_DEMO", "namespace_id": "2105", "simple": { "limit": 3, "period": 60 } }
       ]
       // secrets (preview): BETTER_AUTH_SECRET, DB_CONTEXT_HMAC_KEY, DATABASE_URL_APP,
       //   DATABASE_URL_AUTH, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY,
-      //   AI_GATEWAY_TOKEN, TURNSTILE_SECRET_KEY, ADMIN_JOBS_TOKEN
+      //   AI_GATEWAY_TOKEN, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, ADMIN_JOBS_TOKEN
     },
 
     // ──────────────────────────── production ────────────────────────────
@@ -167,7 +178,7 @@
         "AI_BUILDING_MONTHLY_LIMIT_USD": "5",
         "AI_OWNER_DAILY_LIMIT_USD": "0.30",
         "AI_BOARD_DAILY_LIMIT_USD": "1",
-        "TURNSTILE_SITE_KEY": "TODO(user)",
+        "TURNSTILE_MODE": "enforce", // needs the secrets TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY
         "DEMO_ENABLED": "true",
         "DEMO_MAX_ACTIVE_COPIES": "40",
         "OPS_ADMIN_USER_IDS": "TODO(user)"
@@ -198,12 +209,13 @@
         { "name": "RL_CHAT", "namespace_id": "2201", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_MCP", "namespace_id": "2202", "simple": { "limit": 60, "period": 60 } },
         { "name": "RL_AUTH", "namespace_id": "2203", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_SIGNIN", "namespace_id": "2206", "simple": { "limit": 3, "period": 60 } },
         { "name": "RL_UPLOAD", "namespace_id": "2204", "simple": { "limit": 20, "period": 60 } },
         { "name": "RL_DEMO", "namespace_id": "2205", "simple": { "limit": 3, "period": 60 } }
       ]
       // secrets (production): BETTER_AUTH_SECRET, DB_CONTEXT_HMAC_KEY,
       //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY,
-      //   AI_GATEWAY_TOKEN, TURNSTILE_SECRET_KEY
+      //   AI_GATEWAY_TOKEN, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY
     }
   }
 }

@@ -15,7 +15,7 @@ type WorkerConfig = {
   triggers: { crons: string[] };
   observability: { enabled: boolean; redact_query_string: boolean };
   queues: { producers: { queue: string }[]; consumers: Consumer[] };
-  ratelimits: { name: string; namespace_id: string }[];
+  ratelimits: { name: string; namespace_id: string; simple: { limit: number; period: number } }[];
   hyperdrive?: unknown[];
 };
 type Wrangler = WorkerConfig & {
@@ -80,6 +80,24 @@ describe("wrangler.jsonc", () => {
         /SECRET|TOKEN|PASSWORD|DATABASE_URL|_KEY$/.test(name) && name !== "TURNSTILE_SITE_KEY",
     );
     expect(secretLike).toEqual([]);
+  });
+
+  it.each(envs)(
+    "%s: auth rate limits bound (RL_AUTH per IP, RL_SIGNIN per account)",
+    (name, env) => {
+      const limit = (binding: string) => env.ratelimits.find((r) => r.name === binding)?.simple;
+      expect(limit("RL_SIGNIN")).toEqual({ limit: 3, period: 60 });
+      // Locally the parallel e2e browsers share one IP; deployed it is 10 a minute.
+      expect(limit("RL_AUTH")).toEqual({ limit: name === "local" ? 300 : 10, period: 60 });
+    },
+  );
+
+  it("enforces Turnstile in production and locally; preview waits for the widget", () => {
+    expect(wrangler.vars.TURNSTILE_MODE).toBe("enforce");
+    expect(wrangler.vars.TURNSTILE_SITE_KEY).toBe("1x00000000000000000000AA"); // Cloudflare test key
+    expect(wrangler.env.production.vars.TURNSTILE_MODE).toBe("enforce");
+    expect(wrangler.env.production.vars.TURNSTILE_SITE_KEY).toBeUndefined(); // a secret there
+    expect(wrangler.env.preview.vars.TURNSTILE_MODE).toBe("off");
   });
 
   it("connects preview through the Neon pooler, not Hyperdrive (shared config cap)", () => {
