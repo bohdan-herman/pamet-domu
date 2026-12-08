@@ -84,6 +84,104 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
     },
     allow: AUTH_ONLY,
   },
+  // ─── OAuth server for MCP (Better Auth oauth-provider + jwt, auth_svc only) ───
+  auth_oauth_clients: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_clients where id = $1", w.oauth.client),
+      insert: () =>
+        s("insert into auth_oauth_clients (client_id, redirect_uris) values ($1, '{}')", randomUUID()),
+      update: (w) => s("update auth_oauth_clients set name = name where id = $1", w.oauth.client),
+      delete: (w) => s("delete from auth_oauth_clients where id = $1", w.oauth.client),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_oauth_resources: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_resources where id = $1", w.oauth.resource),
+      insert: () =>
+        s("insert into auth_oauth_resources (identifier, name) values ($1, 'x')", `https://${randomUUID()}.test.invalid/mcp`),
+      update: (w) => s("update auth_oauth_resources set name = name where id = $1", w.oauth.resource),
+      delete: (w) => s("delete from auth_oauth_resources where id = $1", w.oauth.resource),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_oauth_client_resources: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_client_resources where id = $1", w.oauth.clientResource),
+      insert: (w) =>
+        s(
+          "insert into auth_oauth_client_resources (client_id, resource_id) select client_id, $2 from auth_oauth_clients where id = $1",
+          w.oauth.client,
+          `https://test.invalid/mcp/${w.oauth.resource}`,
+        ),
+      update: (w) =>
+        s("update auth_oauth_client_resources set metadata = metadata where id = $1", w.oauth.clientResource),
+      delete: (w) => s("delete from auth_oauth_client_resources where id = $1", w.oauth.clientResource),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_oauth_refresh_tokens: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_refresh_tokens where id = $1", w.oauth.refreshToken),
+      insert: (w) =>
+        s(
+          "insert into auth_oauth_refresh_tokens (token, client_id, user_id, expires_at, created_at, scopes) values ($1, $2, $3, now(), now(), '{}')",
+          randomHex(),
+          w.oauth.clientId,
+          w.users.owner,
+        ),
+      update: (w) => s("update auth_oauth_refresh_tokens set revoked = revoked where id = $1", w.oauth.refreshToken),
+      delete: (w) => s("delete from auth_oauth_refresh_tokens where id = $1", w.oauth.refreshToken),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_oauth_access_tokens: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_access_tokens where id = $1", w.oauth.accessToken),
+      insert: (w) =>
+        s(
+          "insert into auth_oauth_access_tokens (token, client_id, expires_at, created_at, scopes) values ($1, $2, now(), now(), '{}')",
+          randomHex(),
+          w.oauth.clientId,
+        ),
+      update: (w) => s("update auth_oauth_access_tokens set revoked = revoked where id = $1", w.oauth.accessToken),
+      delete: (w) => s("delete from auth_oauth_access_tokens where id = $1", w.oauth.accessToken),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_oauth_consents: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_consents where id = $1", w.oauth.consent),
+      insert: (w) =>
+        s(
+          "insert into auth_oauth_consents (client_id, user_id, scopes, created_at, updated_at) values ($1, $2, '{}', now(), now())",
+          w.oauth.clientId,
+          w.users.owner,
+        ),
+      update: (w) => s("update auth_oauth_consents set scopes = scopes where id = $1", w.oauth.consent),
+      delete: (w) => s("delete from auth_oauth_consents where id = $1", w.oauth.consent),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_oauth_client_assertions: {
+    statements: {
+      select: (w) => s("select id from auth_oauth_client_assertions where id = $1", w.oauth.assertion),
+      insert: () => s("insert into auth_oauth_client_assertions (id, expires_at) values ($1, now())", randomUUID()),
+      update: (w) =>
+        s("update auth_oauth_client_assertions set expires_at = expires_at where id = $1", w.oauth.assertion),
+      delete: (w) => s("delete from auth_oauth_client_assertions where id = $1", w.oauth.assertion),
+    },
+    allow: AUTH_ONLY,
+  },
+  auth_jwks: {
+    statements: {
+      select: (w) => s("select id from auth_jwks where id = $1", w.oauth.jwk),
+      insert: () => s("insert into auth_jwks (public_key, private_key, created_at) values ('{}', 'x', now())"),
+      update: (w) => s("update auth_jwks set alg = alg where id = $1", w.oauth.jwk),
+      delete: (w) => s("delete from auth_jwks where id = $1", w.oauth.jwk),
+    },
+    allow: AUTH_ONLY,
+  },
   _prisma_migrations: {
     statements: {
       select: () => s("select id from _prisma_migrations limit 1"),

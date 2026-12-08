@@ -33,6 +33,18 @@ export interface World {
   session: string; // auth_sessions row of `owner`
   account: string; // auth_accounts row of `owner`
   verification: string;
+  /** OAuth server rows (auth_oauth_*, auth_jwks), all owned by Better Auth. */
+  oauth: {
+    clientId: string; // auth_oauth_clients.client_id
+    client: string;
+    resource: string;
+    clientResource: string;
+    refreshToken: string;
+    accessToken: string;
+    consent: string;
+    assertion: string;
+    jwk: string;
+  };
 }
 
 export const randomHex = (bytes = 32) => randomBytes(bytes).toString("hex");
@@ -60,6 +72,17 @@ export async function createWorld(): Promise<World> {
     session: randomUUID(),
     account: randomUUID(),
     verification: randomUUID(),
+    oauth: {
+      clientId: `client-${randomHex(8)}`,
+      client: randomUUID(),
+      resource: randomUUID(),
+      clientResource: randomUUID(),
+      refreshToken: randomUUID(),
+      accessToken: randomUUID(),
+      consent: randomUUID(),
+      assertion: randomUUID(),
+      jwk: randomUUID(),
+    },
   } satisfies World;
 
   await withClient(testDb().ownerUrl, async (c) => {
@@ -131,6 +154,43 @@ export async function createWorld(): Promise<World> {
       `insert into auth_verifications (id, identifier, value, expires_at)
        values ($1, $2, 'v', now() + interval '1 day')`,
       [w.verification, randomUUID()],
+    );
+    const o = w.oauth;
+    const resourceUrl = `https://test.invalid/mcp/${o.resource}`;
+    await c.query(
+      `insert into auth_oauth_clients (id, client_id, redirect_uris, user_id) values ($1, $2, $3, $4)`,
+      [o.client, o.clientId, ["https://client.test.invalid/callback"], users.owner],
+    );
+    await c.query(
+      `insert into auth_oauth_resources (id, identifier, name, allowed_scopes) values ($1, $2, 'MCP', $3)`,
+      [o.resource, resourceUrl, ["buildings:read"]],
+    );
+    await c.query(
+      `insert into auth_oauth_client_resources (id, client_id, resource_id) values ($1, $2, $3)`,
+      [o.clientResource, o.clientId, resourceUrl],
+    );
+    await c.query(
+      `insert into auth_oauth_refresh_tokens (id, token, client_id, user_id, expires_at, created_at, scopes)
+       values ($1, $2, $3, $4, now() + interval '1 day', now(), $5)`,
+      [o.refreshToken, randomHex(), o.clientId, users.owner, ["buildings:read"]],
+    );
+    await c.query(
+      `insert into auth_oauth_access_tokens (id, token, client_id, user_id, refresh_id, expires_at, created_at, scopes)
+       values ($1, $2, $3, $4, $5, now() + interval '1 hour', now(), $6)`,
+      [o.accessToken, randomHex(), o.clientId, users.owner, o.refreshToken, ["buildings:read"]],
+    );
+    await c.query(
+      `insert into auth_oauth_consents (id, client_id, user_id, reference_id, scopes, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, now(), now())`,
+      [o.consent, o.clientId, users.owner, w.buildingA, ["buildings:read"]],
+    );
+    await c.query(
+      `insert into auth_oauth_client_assertions (id, expires_at) values ($1, now() + interval '5 minutes')`,
+      [o.assertion],
+    );
+    await c.query(
+      `insert into auth_jwks (id, public_key, private_key, created_at) values ($1, '{}', 'encrypted', now())`,
+      [o.jwk],
     );
     await c.query("commit");
   });
