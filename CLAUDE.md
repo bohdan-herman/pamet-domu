@@ -104,6 +104,6 @@ pnpm build && pnpm preview   # TODO(M0) OpenNext build + wrangler dev
 
 ## Decisions confirmed at the architecture gate (2026-12-08)
 
-All recommendations accepted. Still open: D1 Workers Paid — decide after the
-M0 measurements (start on Free); D3 extraction on Sonnet only if the M4 eval
-holds; D4 e-mail provider — later. R2 buckets use the EU jurisdiction (D2).
+All recommendations accepted. D1: Workers Paid for the account. D2: R2
+buckets in the EU jurisdiction. Still open: D3 extraction on Sonnet only if
+the M4 eval holds; D4 e-mail provider — later.

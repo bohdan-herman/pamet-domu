@@ -10,7 +10,7 @@
 
 | Resource | Name (preview / production) | Plan needed | Created by |
 |---|---|---|---|
-| Worker | `pamet-domu-preview` / `pamet-domu` | Free or Paid (D1, ADR 0002) | `wrangler deploy --env …` (engineer, after approval) |
+| Worker | `pamet-domu-preview` / `pamet-domu` | Workers Paid (D1, ADR 0002) | `wrangler deploy --env …` (engineer, after approval) |
 | Neon project | `pamet-domu` in `aws-eu-central-1`, Postgres 17; branches `main` (prod) and `preview` | Neon Free | **TODO(user)** in the Neon console |
 | Hyperdrive | `pamet-domu-app`, `pamet-domu-auth` (production only, caching disabled) | Free | `wrangler hyperdrive create` (needs the Neon direct URLs) |
 | R2 bucket | `pamet-domu-docs-preview` / `pamet-domu-docs` (private; optional EU jurisdiction — D2) | R2 enabled on the account | **TODO(user)** enable R2; then `wrangler r2 bucket create` |
@@ -117,11 +117,11 @@ only), `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL_OWNER_PREVIEW`,
 3. Tag `v*` → manual approval (GitHub environment) → `prisma migrate deploy`
    on `main` → `wrangler deploy --env production`.
 
-## 7. Decisions for the user (infra)
+## 7. Infra decisions (confirmed 2026-12-08)
 
-- **D1 — Workers Paid ($5/month for the whole account)**: recommended after the
-  M0 CPU measurement; Free path documented in ADR 0002.
-- **D2 — R2 EU jurisdiction** for the document buckets: recommended (data
+- **D1 — Workers Paid ($5/month for the whole account)**: approved; the Free
+  path stays documented in ADR 0002.
+- **D2 — R2 EU jurisdiction** for the document buckets: approved (data
   residency story; check the R2 pricing page for any difference when creating
   it). Must be chosen at bucket creation and cannot be changed later.
 - **Custom domain**: optional; `workers.dev` is enough for the demo. With a

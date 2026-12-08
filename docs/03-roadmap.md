@@ -6,9 +6,10 @@
 > done when every box is ticked, its tests pass in CI, its performance checks
 > pass, and the threat-model items it closes are re-read.
 >
-> Decisions pending with the user (see the architecture report): **D1** Workers
-> Paid, **D2** R2 EU jurisdiction, **D3** model routing, **D4** e-mail provider.
-> Tasks that depend on them are marked *(D1)* etc.
+> Decisions confirmed at the architecture gate (2026-12-08): **D1** Workers
+> Paid for the account, **D2** R2 EU jurisdiction, **D3** model routing
+> (extraction on Sonnet only if the M4 eval holds); **D4** e-mail provider —
+> later. Tasks that depend on them are marked *(D1)* etc.
 
 ## Definition of done (every milestone)
 
@@ -55,8 +56,8 @@ three spikes that could invalidate the architecture.
   (CSP with nonces, HSTS, `frame-ancestors 'none'`, `nosniff`,
   `Referrer-Policy`); same-origin check for JSON route handlers.
 - [ ] **M0.9** **Measure CPU** per route (SSR page, health, a dummy 20-page
-  `unpdf` parse in the consumer) from Workers observability → report for
-  decision **D1**.
+  `unpdf` parse in the consumer) from Workers observability → size
+  `limits.cpu_ms` (**D1**: Workers Paid).
 - [ ] **M0.10** `src/server/platform/env.ts` (zod-validated bindings and
   vars), JSON logger with `requestId`, `userHash`, timings, and a PII denylist.
 

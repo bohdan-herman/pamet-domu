@@ -1,6 +1,6 @@
 # 0002 — Workers plan: recommend Workers Paid ($5/month), keep a Free-plan path
 
-- Status: accepted (2026-12-08) — start on Workers Free; moving to Workers Paid ($5/month) is decided by the author after the M0 measurements
+- Status: accepted (2026-12-08) — Workers Paid approved by the author for the whole Cloudflare account
 - Date: 2026-12-08
 
 ## Context
@@ -33,12 +33,13 @@ Paid subscription covers all of them.
 2. **Workers Free** with workarounds for each hot spot.
 3. Move CPU-heavy work off Workers (e.g. a container or another cloud).
 
-## Decision (recommended, pending the user)
+## Decision
 
-Option 1, **after measuring**: M0 deploys a skeleton to Free and records CPU
-time per route from Workers observability. If any user-facing route or the
-consumer exceeds ~7 ms p99, the user is asked to switch the account to Paid.
-The design keeps a working Free path so the decision is reversible:
+Option 1. The author approved Workers Paid on 2026-12-08: one $5/month
+subscription for the whole Cloudflare account, shared with the author's other
+projects, active before M1. M0 still records CPU time per route from Workers
+observability to size `limits.cpu_ms`. The design keeps a working Free path so
+the decision stays reversible:
 
 | Hot spot | Paid path | Free path |
 |---|---|---|

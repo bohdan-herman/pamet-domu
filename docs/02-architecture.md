@@ -823,7 +823,7 @@ Bedrock, cost tracked by the same ledger). Better Auth stays as is.
 |---|---|---|
 | Prisma interactive transactions through Hyperdrive + `adapter-pg` (not documented) | spike test: `set_config` + read in one `$transaction`, 100 parallel requests, assert no context bleed; fallback: Prisma batch transaction (array form) or `pg` directly for RLS-bound reads | M0 |
 | `queue()` export next to OpenNext `fetch` | spike deploy; fallback: separate consumer Worker | M0 |
-| Free-plan CPU (SSR, password hashing, PDF parsing) | measure CPU per route on preview; decision gate for Workers Paid | M0 |
+| CPU per invocation (SSR, password hashing, PDF parsing) | Workers Paid approved; measure CPU per route on preview and size `limits.cpu_ms` | M0 |
 | Claude.ai connector on 2025 auth specs vs a 2026-07-28 server | Better Auth MCP metadata + MCP Inspector + real connector test; fallback: Cloudflare `agents` `createMcpHandler` with `legacy: "stateless"` | M1 spike, M6 |
 | Text-layer quality of Czech PDFs (ligatures, hyphenation) | verifier normalisation tests on seed PDFs; AI transcription fallback | M2 |
 | `bge-m3` quality on Czech legal text | retrieval eval (recall@8 on 60 questions) vs FTS-only baseline | M3 |

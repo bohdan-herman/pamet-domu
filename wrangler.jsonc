@@ -19,7 +19,7 @@
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "upload_source_maps": true,
   "placement": { "region": "aws:eu-central-1" }, // run next to Neon (Frankfurt)
-  // "limits": { "cpu_ms": 60000 }, // only on Workers Paid — decision D1 (ADR 0002)
+  // "limits": { "cpu_ms": 60000 }, // Workers Paid (D1, ADR 0002); size it in M0.9
   "triggers": { "crons": [] },
 
   // Local: Postgres in Docker; DATABASE_URL_APP / DATABASE_URL_AUTH come from .dev.vars.
