@@ -35,8 +35,11 @@ Option 1.
   never enter the repository or a migration.
 - **Context key**: `pnpm db:set-context-key` writes `app_private.settings`
   from `DB_CONTEXT_HMAC_KEY`; never in a migration.
-- `prisma migrate deploy` runs in CI with the **direct** owner URL from
-  GitHub secrets (`DATABASE_URL_OWNER_*`), before the Worker deploy.
+- `prisma migrate deploy` never runs in CI against Neon. After a migration is
+  merged into `main` with green CI, it is applied out of band from a clean
+  checkout of that commit with the **direct** owner URL (taken from the Neon
+  CLI, never stored in GitHub); `production` only after a Neon backup branch.
+  CI's deploy jobs deploy code only.
 - Drift check in CI: `prisma migrate diff` against a fresh database must be
   empty.
 - Seed data is not a migration: `pnpm db:seed` (local, preview) and the demo
@@ -82,7 +85,8 @@ Option 1.
   a database default and a `BEFORE UPDATE` trigger, so raw SQL in
   security-definer functions keeps it right.
 - Drift check: `pnpm db:drift` (`prisma migrate diff --from-config-datasource
-  --to-schema … --exit-code`) runs in CI after `migrate deploy`; Prisma 7
+  --to-schema … --exit-code`) runs in CI against the CI database and after
+  each out-of-band `migrate deploy`; Prisma 7
   ignores the hand-written policies, functions and triggers, so the diff is
   empty when the models match.
 - Process (user decision, M1): migrations reach Neon only from `main` after

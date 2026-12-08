@@ -105,18 +105,19 @@ R2 CORS (`infra/r2-cors.*.json`, created in M2):
 
 GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (scoped: Workers Scripts edit,
 Workers R2 edit, Queues edit, Hyperdrive read, account-level for this account
-only), `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL_OWNER_PREVIEW`,
-`DATABASE_URL_OWNER_PRODUCTION` (direct URLs, used only by the migrate job),
-`ADMIN_JOBS_TOKEN`.
+only), `CLOUDFLARE_ACCOUNT_ID`, `ADMIN_JOBS_TOKEN`. No database owner URL is
+stored in GitHub: CI never migrates Neon (ADR 0005).
 
 ## 6. Deploy flow
 
 1. PR → CI (lint, typecheck, tests, build) → `wrangler versions upload --env
    preview` → preview URL comment.
-2. Merge to `main` → `prisma migrate deploy` on the preview branch → `wrangler
-   deploy --env preview` → smoke e2e + MCP Inspector against preview.
-3. Tag `v*` → manual approval (GitHub environment) → `prisma migrate deploy`
-   on `main` → `wrangler deploy --env production`.
+2. Merge to `main` with green CI → migrations applied to the Neon `preview`
+   branch out of band (ADR 0005) → `wrangler deploy --env preview` → smoke e2e
+   + MCP Inspector against preview.
+3. Author's yes → Neon backup branch → migrations applied to `production` out
+   of band → manual approval (GitHub environment) → `wrangler deploy --env
+   production`.
 
 ## 7. Infra decisions (confirmed 2026-12-08)
 
@@ -152,8 +153,8 @@ pnpm check:hyperdrive                                                  # caching
 ```
 
 CI deploys preview on every push to `main` once the repository has the
-secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
-`DATABASE_URL_OWNER_PREVIEW`; until then the job skips with a notice.
+secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until then the job
+skips with a notice. It does not migrate Neon (ADR 0005).
 
 ## 9. As built — M1 (2026-12-08)
 

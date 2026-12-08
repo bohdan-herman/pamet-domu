@@ -786,7 +786,7 @@ close and runs on preview for 5 minutes.
 | `DB_CONTEXT_HMAC_KEY` | secret | `wrangler secret put`, `.dev.vars`; also stored in `app_private.settings` by `pnpm db:set-context-key` | **yes** |
 | `HYPERDRIVE_APP`, `HYPERDRIVE_AUTH` | binding | wrangler `hyperdrive` (production) | id not secret; credentials inside Hyperdrive |
 | `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | secret | preview only (`wrangler secret put --env preview`), `.dev.vars` locally | **yes** |
-| `DATABASE_URL_OWNER` | secret | **never in the Worker**; `.env.owner` locally (not `.env`: OpenNext embeds `.env` values in the Worker bundle — M0 finding) and GitHub Actions secrets for `prisma migrate deploy` | **yes** |
+| `DATABASE_URL_OWNER` | secret | **never in the Worker**; `.env.owner` locally (not `.env`: OpenNext embeds `.env` values in the Worker bundle — M0 finding) and the Neon CLI for out-of-band `prisma migrate deploy` (ADR 0005); never in GitHub | **yes** |
 | `DOCS_BUCKET` | binding | wrangler `r2_buckets` | no |
 | `R2_ACCOUNT_ID`, `R2_BUCKET` | var | wrangler `vars` | no |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | `wrangler secret put` (bucket-scoped R2 API token, used only to presign) | **yes** |

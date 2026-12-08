@@ -122,23 +122,22 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      DATABASE_URL_OWNER: ${{ secrets.DATABASE_URL_OWNER_PREVIEW }}
+    # CI never migrates Neon. Migrations merged into `main` with green CI are
+    # applied to the Neon branch out of band (`prisma migrate deploy` from a
+    # clean checkout), before or right after this deploy (ADR 0005).
     steps:
       - name: Check deploy secrets
         id: gate
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$DATABASE_URL_OWNER" ]; then
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Preview deploy skipped: add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and DATABASE_URL_OWNER_PREVIEW to the repository secrets."
+            echo "::notice::Preview deploy skipped: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to the repository secrets."
           fi
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: steps.gate.outputs.enabled == 'true'
         uses: ./.github/actions/setup
-      - if: steps.gate.outputs.enabled == 'true'
-        name: Migrate the Neon preview branch
-        run: pnpm db:migrate
       - if: steps.gate.outputs.enabled == 'true'
         name: Build and deploy the preview Worker
         run: pnpm deploy:preview
