@@ -49,7 +49,7 @@ test("a board member sets up a building and an owner joins by invite", async ({
   expect(link.endsWith(`/cs/invite#${code}`)).toBe(true);
   await expectAccessible(page);
   await sheet.getByRole("button", { name: "Zavřít" }).first().click();
-  await expect(page.getByRole("cell", { name: "Platná" })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("Platná"); // its own column on desktop, the meta line on phones
 
   // a second browser: the owner opens the QR link, signs up and joins
   const ownerContext = await browser.newContext();
