@@ -19,7 +19,7 @@
 | AI Gateway | `pamet-domu` (authenticated; payload logging off by header) | Free | **TODO(user)** in the dashboard (AI → AI Gateway), create a gateway token |
 | Workers AI | binding `AI` | Free allocation | nothing to create |
 | Rate Limiting | `RL_*` namespaces `2001–2005`, `2101–2105`, `2201–2205` | verify on Free (not stated in docs); fallback: DB counters | config only |
-| Turnstile | widget `pamet-domu` with both workers.dev hostnames | Free | **TODO(user)** in the dashboard |
+| Turnstile | widget `pamet-domu` with hostnames `pamet-domu-preview.bohdan-herman.workers.dev` and `pamet-domu.bohdan-herman.workers.dev` | Free | **TODO(user)** in the dashboard |
 | Cron Trigger | `*/10 * * * *` on production only | 1 of the account's 5 (Free) | config only |
 | Anthropic | workspace `pamet-domu` with a monthly spend limit, API key | prepaid credits | **TODO(user)** in the Anthropic Console |
 
@@ -84,7 +84,7 @@ npx wrangler secret put BETTER_AUTH_SECRET --env preview      # … and every se
 R2 CORS (`infra/r2-cors.*.json`, created in M2):
 
 ```json
-[{ "AllowedOrigins": ["https://pamet-domu-preview.<subdomain>.workers.dev"],
+[{ "AllowedOrigins": ["https://pamet-domu-preview.bohdan-herman.workers.dev"],
    "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"],
    "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 600 }]
 ```

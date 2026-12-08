@@ -81,9 +81,9 @@
       "triggers": { "crons": [] }, // jobs run via the protected admin route in CI
       "observability": { "enabled": true, "head_sampling_rate": 1 },
       "vars": {
-        "NEXT_PUBLIC_APP_URL": "https://pamet-domu-preview.TODO(user)-subdomain.workers.dev",
-        "BETTER_AUTH_URL": "https://pamet-domu-preview.TODO(user)-subdomain.workers.dev",
-        "MCP_RESOURCE_URL": "https://pamet-domu-preview.TODO(user)-subdomain.workers.dev/mcp",
+        "NEXT_PUBLIC_APP_URL": "https://pamet-domu-preview.bohdan-herman.workers.dev",
+        "BETTER_AUTH_URL": "https://pamet-domu-preview.bohdan-herman.workers.dev",
+        "MCP_RESOURCE_URL": "https://pamet-domu-preview.bohdan-herman.workers.dev/mcp",
         "R2_BUCKET": "pamet-domu-docs-preview",
         "R2_ACCOUNT_ID": "TODO(user)",
         "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/TODO(user)-account-id/pamet-domu/anthropic",
@@ -137,9 +137,9 @@
       "triggers": { "crons": ["*/10 * * * *"] }, // the ONE cron of slot 2 (ADR 0011)
       "observability": { "enabled": true, "head_sampling_rate": 0.2 },
       "vars": {
-        "NEXT_PUBLIC_APP_URL": "https://pamet-domu.TODO(user)-subdomain.workers.dev",
-        "BETTER_AUTH_URL": "https://pamet-domu.TODO(user)-subdomain.workers.dev",
-        "MCP_RESOURCE_URL": "https://pamet-domu.TODO(user)-subdomain.workers.dev/mcp",
+        "NEXT_PUBLIC_APP_URL": "https://pamet-domu.bohdan-herman.workers.dev",
+        "BETTER_AUTH_URL": "https://pamet-domu.bohdan-herman.workers.dev",
+        "MCP_RESOURCE_URL": "https://pamet-domu.bohdan-herman.workers.dev/mcp",
         "R2_BUCKET": "pamet-domu-docs",
         "R2_ACCOUNT_ID": "TODO(user)",
         "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/TODO(user)-account-id/pamet-domu/anthropic",
