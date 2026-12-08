@@ -29,40 +29,49 @@
 real stack (OpenNext, custom worker entry, Prisma 7 + `pg`, Neon), CI, and the
 three spikes that could invalidate the architecture.
 
-- [ ] **M0.1** Repo tooling: pnpm, TypeScript strict, ESLint (incl.
+- [x] **M0.1** Repo tooling: pnpm, TypeScript strict, ESLint (incl.
   `no-restricted-imports`: Prisma only in `src/server/dal`, `server-only`
   guard; ban `$queryRawUnsafe`), Prettier, Vitest, Playwright, lint-staged;
   `.gitignore` for `.env*`, `.dev.vars`, `src/generated`.
-- [ ] **M0.2** Next.js 16 + React 19 + Tailwind 4 + next-intl (`/cs`, `/en`,
+- [x] **M0.2** Next.js 16 + React 19 + Tailwind 4 + next-intl (`/cs`, `/en`,
   root redirect by `Accept-Language`); empty `src/styles/tokens.css` hook for
   the design-director.
-- [ ] **M0.3** `@opennextjs/cloudflare`, `open-next.config.ts`, `worker.ts`
+- [x] **M0.3** `@opennextjs/cloudflare`, `open-next.config.ts`, `worker.ts`
   (fetch + `queue` + `scheduled` stubs), `wrangler.jsonc` from the draft,
   placement hint `aws:eu-central-1`.
-- [ ] **M0.4** Prisma `^7` pinned, `prisma.config.ts`, `@prisma/adapter-pg`,
+- [x] **M0.4** Prisma `^7` pinned, `prisma.config.ts`, `@prisma/adapter-pg`,
   client per request; Docker `pgvector/pgvector:pg17`; `withUser()` /
   `withJob()` skeleton in `src/server/db/rls.ts`.
-- [ ] **M0.5** **Spike — RLS context through the pool:** interactive
+- [x] **M0.5** **Spike — RLS context through the pool:** interactive
   `$transaction` with `set_config('app.ctx', …, true)` over Neon pooled URL
   and over Hyperdrive; 200 parallel requests for two users never see each
   other's context; Hyperdrive caching disabled and asserted (T4, T12).
-- [ ] **M0.6** **Spike — queue beside OpenNext:** produce and consume a
+- [x] **M0.6** **Spike — queue beside OpenNext:** produce and consume a
   message in the same Worker; DLQ wired. Fallback decided if it fails
   (separate jobs Worker, ADR 0001).
 - [ ] **M0.7** GitHub Actions: lint, typecheck, unit, DB tests (Postgres
   service), build, size-limit, `pnpm audit`, gitleaks, Dependabot; deploy job
   for preview with a scoped Cloudflare token; production environment protected.
-- [ ] **M0.8** Deploy to preview; `/api/health` with DB ping; security headers
+  *(Workflows done; open until CI is green on GitHub, the user has added the
+  scoped token and secrets, and the `production` environment requires review.)*
+- [x] **M0.8** Deploy to preview; `/api/health` with DB ping; security headers
   (CSP with nonces, HSTS, `frame-ancestors 'none'`, `nosniff`,
   `Referrer-Policy`); same-origin check for JSON route handlers.
-- [ ] **M0.9** **Measure CPU** per route (SSR page, health, a dummy 20-page
+- [x] **M0.9** **Measure CPU** per route (SSR page, health, a dummy 20-page
   `unpdf` parse in the consumer) from Workers observability → size
   `limits.cpu_ms` (**D1**: Workers Paid).
-- [ ] **M0.10** `src/server/platform/env.ts` (zod-validated bindings and
+- [x] **M0.10** `src/server/platform/env.ts` (zod-validated bindings and
   vars), JSON logger with `requestId`, `userHash`, timings, and a PII denylist.
 
 **Acceptance:** preview URL serves `/cs` and `/en`; `/api/health` returns
 `db: up`; CI green on a PR; spike results written into ADR 0001/0003.
+
+*As built (2026-12-08):* both spikes passed (ADR 0001, 0003); numbers in
+[`perf.md`](perf.md). Pulled forward from M1 because the health check and the
+spike need them: the foundation migration (extensions, roles, schemas,
+`app.current_context()`), `db:bootstrap-roles`, `db:set-context-key` and the
+database half of T3. Not in M0 on purpose: Base UI (ADR 0012, installed with
+its first use in M1).
 **Tests:** unit (env validation, logger redaction); integration (T4, T12);
 smoke e2e (home renders).
 **Closes threats:** TB1-CSRF/XSS headers (M0.8), TB2 context bleed and cache
@@ -78,8 +87,8 @@ CPU per route recorded.
 change roles — with every table already under forced RLS and the signed
 context, proven by the policy matrix.
 
-- [ ] **M1.1** Migrations: extensions, `cs_simple`, roles `app_user` /
-  `auth_svc` (NOLOGIN), schemas `app` / `app_private`, core tables (`auth_*`,
+- [ ] **M1.1** Migrations: ~~extensions~~, `cs_simple`, ~~roles `app_user` /
+  `auth_svc` (NOLOGIN), schemas `app` / `app_private`~~ (done in M0), core tables (`auth_*`,
   `profiles`, `buildings`, `units`, `memberships`, `unit_owners`, `invites`,
   `audit_log`), RLS enabled + forced, policies, grants, `updated_at` and
   last-board-member triggers, profile-on-signup trigger; scripts

@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture approved 2026-12-08; design next (no code yet).
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) built and deployed to preview; M1 next.
 
 ## Stack
 
@@ -20,17 +20,29 @@ Portfolio project, slot 2 (AI-native). Status: architecture approved 2026-12-08;
 
 ## Commands
 
-Filled in by the engineer as they become real (M0).
+pnpm 12 through corepack (`corepack enable pnpm`); Node ≥ 24.11; Docker for Postgres.
 
 ```bash
-pnpm dev               # TODO(M0) next dev with Cloudflare bindings
-pnpm test              # TODO(M0) unit
-pnpm test:db           # TODO(M1) policy matrix against Docker Postgres
-pnpm test:e2e          # TODO(M0) Playwright
-pnpm db:migrate        # TODO(M1) prisma migrate deploy (owner URL, never in the Worker)
-pnpm db:seed           # TODO(M2) seed corpus into local/preview
-pnpm build && pnpm preview   # TODO(M0) OpenNext build + wrangler dev
+pnpm install                 # also runs prisma generate and installs the git hook
+pnpm db:setup:local          # Docker Postgres :55432, migrate, role passwords, context key from .dev.vars
+pnpm dev                     # next dev on :3002 with local Cloudflare bindings (no CSP: that lives in worker.ts)
+pnpm build:worker            # OpenNext build + check that no .env value is embedded
+pnpm preview                 # build:worker + wrangler dev on :8792 (inspector :9232) — the real Worker
+pnpm typecheck && pnpm lint && pnpm format:check
+pnpm test                    # unit (Vitest)
+pnpm test:db                 # DB + integration against Docker (pamet_domu_test, migrated by the suite)
+pnpm test:e2e                # build:worker + Playwright (desktop + phone) on :8792
+pnpm size && pnpm check:worker-size   # client JS guard, Worker upload ≤ 5 MiB gzip
+pnpm db:migrate              # prisma migrate deploy; DATABASE_URL_OWNER or local Docker
+pnpm db:owner preview pnpm db:migrate # run as the Neon owner of a branch (.env.owner); production needs approval
+pnpm deploy:preview          # build + wrangler deploy --env preview
+pnpm check:context-isolation | check:queue | check:hyperdrive   # operator checks (docs/infra/cloudflare.md § 8)
 ```
+
+Local files (git-ignored): `.dev.vars` (local Worker secrets, from
+`.dev.vars.example`), `.dev.vars.preview` (preview Worker secrets),
+`.env.owner` (Neon owner URLs). **Never put secrets in `.env`**: OpenNext
+copies `.env` values into the Worker bundle.
 
 ## Docs map
 
@@ -38,11 +50,14 @@ pnpm build && pnpm preview   # TODO(M0) OpenNext build + wrangler dev
 |---|---|
 | `docs/01-brief.md` | problem, personas, user stories (US-xx), MVP, non-goals, seed corpus, demo script |
 | `docs/02-architecture.md` | containers, flows, API contracts, NFRs, env vars, AWS mapping |
-| `docs/adr/*.md` | decisions 0001–0011 (hosting, plan, data, **RLS**, migrations, auth, storage, AI, retrieval, MCP, jobs) |
+| `docs/perf.md` | measured CPU, Lighthouse, JS per route, spike latencies |
+| `docs/security/checklist.md` | OWASP ASVS 5.0 L2 → code and tests |
+| `docs/adr/*.md` | decisions 0001–0012 (hosting, plan, data, **RLS**, migrations, auth, storage, AI, retrieval, MCP, jobs, UI primitives) |
 | `docs/security/threat-model.md` | STRIDE, abuse cases, OWASP LLM Top 10 → roadmap tasks |
 | `docs/03-roadmap.md` | milestones M0–M8 with task ids (`M3.2`) |
 | `docs/infra/cloudflare.md` | resources, limits, secrets, deploy flow |
-| `prisma/schema.prisma`, `db/rls.sql` | schema and the RLS draft (split into migrations in M1) |
+| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0: platform foundation) |
+| `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS, moved into migrations in M1 |
 | `docs/design/**` | design system and screens (design-director) |
 
 ## Ownership
