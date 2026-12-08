@@ -139,6 +139,18 @@
   --text-display--line-height: 2.375rem;
   --text-display--letter-spacing: -0.02em;
 
+  /* Marketing pages only (landing): fluid between 375 px and 1440 px (Utopia) [S5].
+     `text-hero` 32 → 56 px, `text-intro` 18 → 22 px. Line height and tracking
+     travel with the size, so no Tailwind default `leading-*` / `tracking-*` is
+     needed. 1.15 was checked with Czech capitals with carons under descenders
+     (Ř Č Ž Š below "typy"): no collisions (reviews/M0.md, m-1). */
+  --text-hero: clamp(2rem, 1.47rem + 2.25vw, 3.5rem);
+  --text-hero--line-height: 1.15;
+  --text-hero--letter-spacing: -0.02em;
+  --text-intro: clamp(1.125rem, 1.03rem + 0.4vw, 1.375rem);
+  --text-intro--line-height: 1.5;
+  --text-intro--letter-spacing: 0em;
+
   /* ───────────────────────── space and layout ─────────────────────────
      4 px base: p-1 = 4 px … p-24 = 96 px (Tailwind --spacing). */
   --spacing: 0.25rem;
@@ -216,7 +228,8 @@
   --pattern-board: repeating-linear-gradient(135deg, var(--color-vis-hatch) 0 1.5px, transparent 1.5px 5px);
   --pattern-unit: radial-gradient(circle at 50% 50%, var(--color-vis-hatch) 1.1px, transparent 1.4px) 0 0 / 4px 4px;
 
-  /* Marketing pages only: fluid type between 375 px and 1440 px (Utopia) [S5]. */
+  /* Deprecated (M0 review, m-1): use the `text-hero` / `text-intro` utilities
+     from @theme. Kept only until the landing switches; then delete both. */
   --text-fluid-hero: clamp(2rem, 1.47rem + 2.25vw, 3.5rem);
   --text-fluid-lede: clamp(1.125rem, 1.03rem + 0.4vw, 1.375rem);
 }
