@@ -1,0 +1,25 @@
+# Generated and vendored
+node_modules/
+.next/
+.open-next/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+src/generated/
+pnpm-lock.yaml
+next-env.d.ts
+cloudflare-env.d.ts
+
+# Owned by the architect and the design-director; formatted by hand
+docs/
+db/
+*.md
+src/styles/tokens.css
+wrangler.jsonc
+
+# SQL is reviewed as written
+prisma/migrations/
+
+# Local-only agent kit and notes (not in git)
+.claude/
