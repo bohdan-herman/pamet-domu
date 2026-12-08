@@ -1,0 +1,193 @@
+// Paměť domu — DRAFT Wrangler configuration (ARCHITECT stage, 2026-12-08).
+// Read with docs/infra/cloudflare.md. Every `TODO(user)` needs the user's
+// Cloudflare account (ids, secrets). Secrets are NEVER in this file:
+//   wrangler secret put <NAME> --env <preview|production>
+//
+// Layout: the top level is for local development (`wrangler dev`, `next dev`
+// via initOpenNextCloudflareForDev). Bindings are not inherited by
+// environments, so `env.preview` and `env.production` repeat them on purpose.
+// `triggers` IS inherited: it is set explicitly everywhere so that only
+// production owns a Cron Trigger (Workers Free allows 5 per account, shared by
+// three projects).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pamet-domu-local",
+  "main": "worker.ts", // custom entry: OpenNext fetch + queue() + scheduled() (ADR 0001)
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "upload_source_maps": true,
+  "placement": { "region": "aws:eu-central-1" }, // run next to Neon (Frankfurt)
+  // "limits": { "cpu_ms": 60000 }, // only on Workers Paid — decision D1 (ADR 0002)
+  "triggers": { "crons": [] },
+
+  // Local: Postgres in Docker; DATABASE_URL_APP / DATABASE_URL_AUTH come from .dev.vars.
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "http://localhost:3000",
+    "BETTER_AUTH_URL": "http://localhost:3000",
+    "MCP_RESOURCE_URL": "http://localhost:3000/mcp",
+    "R2_BUCKET": "pamet-domu-docs-local",
+    "R2_ACCOUNT_ID": "TODO(user)",
+    "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/TODO(user)-account-id/pamet-domu/anthropic",
+    "AI_MODEL_CHAT": "claude-opus-5-5",
+    "AI_MODEL_DRAFT": "claude-opus-5-5",
+    "AI_MODEL_EXTRACT": "claude-opus-5-5", // D3: claude-sonnet-5-5 if the M4 eval holds
+    "AI_MODEL_RECHECK": "claude-opus-5-5", // D3: claude-sonnet-5-5
+    "AI_MODEL_CLASSIFY": "claude-opus-5-5", // D3: claude-haiku-5-5
+    "AI_MODEL_TRANSCRIBE": "claude-opus-5-5", // D3: claude-haiku-5-5
+    "AI_GLOBAL_MONTHLY_LIMIT_USD": "5",
+    "AI_BUILDING_MONTHLY_LIMIT_USD": "2",
+    "AI_OWNER_DAILY_LIMIT_USD": "0.30",
+    "AI_BOARD_DAILY_LIMIT_USD": "1",
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA", // Cloudflare's documented always-pass test key
+    "DEMO_ENABLED": "true",
+    "DEMO_MAX_ACTIVE_COPIES": "5",
+    "OPS_ADMIN_USER_IDS": ""
+  },
+  "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs-local" }],
+  "queues": {
+    "producers": [{ "binding": "INGEST_QUEUE", "queue": "pamet-domu-ingest-local" }],
+    "consumers": [
+      {
+        "queue": "pamet-domu-ingest-local",
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "max_concurrency": 5,
+        "dead_letter_queue": "pamet-domu-ingest-local-dlq"
+      }
+    ]
+  },
+  "ai": { "binding": "AI" }, // Workers AI (bge-m3); tests use a fake embedder
+  // Rate limiting: namespace ids must be unique per ACCOUNT — slot 2 uses 2xxx.
+  "ratelimits": [
+    { "name": "RL_CHAT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_MCP", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "2003", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_UPLOAD", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_DEMO", "namespace_id": "2005", "simple": { "limit": 3, "period": 60 } }
+  ],
+
+  "env": {
+    // ───────────────────────────── preview ─────────────────────────────
+    // Deployed from main and as PR preview URLs. Neon branch "preview" through
+    // its POOLED connection strings (secrets DATABASE_URL_APP / _AUTH), no
+    // Hyperdrive — saves Hyperdrive configs on the shared account.
+    "preview": {
+      "name": "pamet-domu-preview",
+      "workers_dev": true,
+      "preview_urls": true,
+      "triggers": { "crons": [] }, // jobs run via the protected admin route in CI
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "vars": {
+        "NEXT_PUBLIC_APP_URL": "https://pamet-domu-preview.TODO(user)-subdomain.workers.dev",
+        "BETTER_AUTH_URL": "https://pamet-domu-preview.TODO(user)-subdomain.workers.dev",
+        "MCP_RESOURCE_URL": "https://pamet-domu-preview.TODO(user)-subdomain.workers.dev/mcp",
+        "R2_BUCKET": "pamet-domu-docs-preview",
+        "R2_ACCOUNT_ID": "TODO(user)",
+        "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/TODO(user)-account-id/pamet-domu/anthropic",
+        "AI_MODEL_CHAT": "claude-opus-5-5",
+        "AI_MODEL_DRAFT": "claude-opus-5-5",
+        "AI_MODEL_EXTRACT": "claude-opus-5-5",
+        "AI_MODEL_RECHECK": "claude-opus-5-5",
+        "AI_MODEL_CLASSIFY": "claude-opus-5-5",
+        "AI_MODEL_TRANSCRIBE": "claude-opus-5-5",
+        "AI_GLOBAL_MONTHLY_LIMIT_USD": "5",
+        "AI_BUILDING_MONTHLY_LIMIT_USD": "2",
+        "AI_OWNER_DAILY_LIMIT_USD": "0.30",
+        "AI_BOARD_DAILY_LIMIT_USD": "1",
+        "TURNSTILE_SITE_KEY": "TODO(user)",
+        "DEMO_ENABLED": "true",
+        "DEMO_MAX_ACTIVE_COPIES": "10",
+        "OPS_ADMIN_USER_IDS": "TODO(user)"
+      },
+      "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs-preview" }],
+      "queues": {
+        "producers": [{ "binding": "INGEST_QUEUE", "queue": "pamet-domu-ingest-preview" }],
+        "consumers": [
+          {
+            "queue": "pamet-domu-ingest-preview",
+            "max_batch_size": 5,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "max_concurrency": 5,
+            "dead_letter_queue": "pamet-domu-ingest-preview-dlq"
+          }
+        ]
+      },
+      "ai": { "binding": "AI" },
+      "ratelimits": [
+        { "name": "RL_CHAT", "namespace_id": "2101", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_MCP", "namespace_id": "2102", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_AUTH", "namespace_id": "2103", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_UPLOAD", "namespace_id": "2104", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_DEMO", "namespace_id": "2105", "simple": { "limit": 3, "period": 60 } }
+      ]
+      // secrets (preview): BETTER_AUTH_SECRET, DB_CONTEXT_HMAC_KEY, DATABASE_URL_APP,
+      //   DATABASE_URL_AUTH, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY,
+      //   AI_GATEWAY_TOKEN, TURNSTILE_SECRET_KEY, ADMIN_JOBS_TOKEN
+    },
+
+    // ──────────────────────────── production ────────────────────────────
+    "production": {
+      "name": "pamet-domu",
+      "workers_dev": true, // TODO(user): or a custom domain route if the user has one
+      "preview_urls": false,
+      "triggers": { "crons": ["*/10 * * * *"] }, // the ONE cron of slot 2 (ADR 0011)
+      "observability": { "enabled": true, "head_sampling_rate": 0.2 },
+      "vars": {
+        "NEXT_PUBLIC_APP_URL": "https://pamet-domu.TODO(user)-subdomain.workers.dev",
+        "BETTER_AUTH_URL": "https://pamet-domu.TODO(user)-subdomain.workers.dev",
+        "MCP_RESOURCE_URL": "https://pamet-domu.TODO(user)-subdomain.workers.dev/mcp",
+        "R2_BUCKET": "pamet-domu-docs",
+        "R2_ACCOUNT_ID": "TODO(user)",
+        "AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/TODO(user)-account-id/pamet-domu/anthropic",
+        "AI_MODEL_CHAT": "claude-opus-5-5",
+        "AI_MODEL_DRAFT": "claude-opus-5-5",
+        "AI_MODEL_EXTRACT": "claude-opus-5-5",
+        "AI_MODEL_RECHECK": "claude-opus-5-5",
+        "AI_MODEL_CLASSIFY": "claude-opus-5-5",
+        "AI_MODEL_TRANSCRIBE": "claude-opus-5-5",
+        "AI_GLOBAL_MONTHLY_LIMIT_USD": "20",
+        "AI_BUILDING_MONTHLY_LIMIT_USD": "5",
+        "AI_OWNER_DAILY_LIMIT_USD": "0.30",
+        "AI_BOARD_DAILY_LIMIT_USD": "1",
+        "TURNSTILE_SITE_KEY": "TODO(user)",
+        "DEMO_ENABLED": "true",
+        "DEMO_MAX_ACTIVE_COPIES": "40",
+        "OPS_ADMIN_USER_IDS": "TODO(user)"
+      },
+      // Hyperdrive: both configs created with --caching-disabled (ADR 0003/0004).
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE_APP", "id": "TODO(user)" }, // role app_user, Neon DIRECT url, branch main
+        { "binding": "HYPERDRIVE_AUTH", "id": "TODO(user)" } // role auth_svc, Neon DIRECT url, branch main
+      ],
+      "r2_buckets": [{ "binding": "DOCS_BUCKET", "bucket_name": "pamet-domu-docs" }],
+      "queues": {
+        "producers": [{ "binding": "INGEST_QUEUE", "queue": "pamet-domu-ingest" }],
+        "consumers": [
+          {
+            "queue": "pamet-domu-ingest",
+            "max_batch_size": 5,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "max_concurrency": 5,
+            "dead_letter_queue": "pamet-domu-ingest-dlq"
+          }
+        ]
+      },
+      "ai": { "binding": "AI" },
+      "ratelimits": [
+        { "name": "RL_CHAT", "namespace_id": "2201", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_MCP", "namespace_id": "2202", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_AUTH", "namespace_id": "2203", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_UPLOAD", "namespace_id": "2204", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_DEMO", "namespace_id": "2205", "simple": { "limit": 3, "period": 60 } }
+      ]
+      // secrets (production): BETTER_AUTH_SECRET, DB_CONTEXT_HMAC_KEY,
+      //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY,
+      //   AI_GATEWAY_TOKEN, TURNSTILE_SECRET_KEY
+    }
+  }
+}

@@ -1,0 +1,361 @@
+# Paměť domu — roadmap
+
+> Stage: ARCHITECT · Date: 2026-12-08. Milestones are vertical slices, riskiest
+> first, each sized for one engineer session. Task ids (`M3.2`) are referenced
+> by the [threat model](security/threat-model.md) and by tests. A milestone is
+> done when every box is ticked, its tests pass in CI, its performance checks
+> pass, and the threat-model items it closes are re-read.
+>
+> Decisions pending with the user (see the architecture report): **D1** Workers
+> Paid, **D2** R2 EU jurisdiction, **D3** model routing, **D4** e-mail provider.
+> Tasks that depend on them are marked *(D1)* etc.
+
+## Definition of done (every milestone)
+
+- Typecheck, lint, unit, DB and e2e tests green in CI; no skipped tests.
+- New tables have RLS enabled + forced and an entry in the policy matrix.
+- UI: Czech and English strings, keyboard-complete, designed empty / loading /
+  error states (from `docs/design/**` once it exists).
+- No secrets, personal data or document text in logs.
+- Docs updated (architecture, ADR, CLAUDE.md commands) when reality differs.
+- Commit history in small, honest commits.
+
+---
+
+## M0 — Walking skeleton and platform spikes
+
+**Goal:** a deployed Hello World on a Cloudflare preview that already uses the
+real stack (OpenNext, custom worker entry, Prisma 7 + `pg`, Neon), CI, and the
+three spikes that could invalidate the architecture.
+
+- [ ] **M0.1** Repo tooling: pnpm, TypeScript strict, ESLint (incl.
+  `no-restricted-imports`: Prisma only in `src/server/dal`, `server-only`
+  guard; ban `$queryRawUnsafe`), Prettier, Vitest, Playwright, lint-staged;
+  `.gitignore` for `.env*`, `.dev.vars`, `src/generated`.
+- [ ] **M0.2** Next.js 16 + React 19 + Tailwind 4 + next-intl (`/cs`, `/en`,
+  root redirect by `Accept-Language`); empty `src/styles/tokens.css` hook for
+  the design-director.
+- [ ] **M0.3** `@opennextjs/cloudflare`, `open-next.config.ts`, `worker.ts`
+  (fetch + `queue` + `scheduled` stubs), `wrangler.jsonc` from the draft,
+  placement hint `aws:eu-central-1`.
+- [ ] **M0.4** Prisma `^7` pinned, `prisma.config.ts`, `@prisma/adapter-pg`,
+  client per request; Docker `pgvector/pgvector:pg17`; `withUser()` /
+  `withJob()` skeleton in `src/server/db/rls.ts`.
+- [ ] **M0.5** **Spike — RLS context through the pool:** interactive
+  `$transaction` with `set_config('app.ctx', …, true)` over Neon pooled URL
+  and over Hyperdrive; 200 parallel requests for two users never see each
+  other's context; Hyperdrive caching disabled and asserted (T4, T12).
+- [ ] **M0.6** **Spike — queue beside OpenNext:** produce and consume a
+  message in the same Worker; DLQ wired. Fallback decided if it fails
+  (separate jobs Worker, ADR 0001).
+- [ ] **M0.7** GitHub Actions: lint, typecheck, unit, DB tests (Postgres
+  service), build, size-limit, `pnpm audit`, gitleaks, Dependabot; deploy job
+  for preview with a scoped Cloudflare token; production environment protected.
+- [ ] **M0.8** Deploy to preview; `/api/health` with DB ping; security headers
+  (CSP with nonces, HSTS, `frame-ancestors 'none'`, `nosniff`,
+  `Referrer-Policy`); same-origin check for JSON route handlers.
+- [ ] **M0.9** **Measure CPU** per route (SSR page, health, a dummy 20-page
+  `unpdf` parse in the consumer) from Workers observability → report for
+  decision **D1**.
+- [ ] **M0.10** `src/server/platform/env.ts` (zod-validated bindings and
+  vars), JSON logger with `requestId`, `userHash`, timings, and a PII denylist.
+
+**Acceptance:** preview URL serves `/cs` and `/en`; `/api/health` returns
+`db: up`; CI green on a PR; spike results written into ADR 0001/0003.
+**Tests:** unit (env validation, logger redaction); integration (T4, T12);
+smoke e2e (home renders).
+**Closes threats:** TB1-CSRF/XSS headers (M0.8), TB2 context bleed and cache
+(M0.5), TB7 secrets and supply chain (M0.1, M0.7).
+**Performance checks:** baseline Lighthouse on `/cs` (LCP ≤ 2.5 s mobile);
+CPU per route recorded.
+
+---
+
+## M1 — Identity, buildings and the RLS foundation (signature, part 1)
+
+**Goal:** people can sign up, create a building, invite owners to units and
+change roles — with every table already under forced RLS and the signed
+context, proven by the policy matrix.
+
+- [ ] **M1.1** Migrations: extensions, `cs_simple`, roles `app_user` /
+  `auth_svc` (NOLOGIN), schemas `app` / `app_private`, core tables (`auth_*`,
+  `profiles`, `buildings`, `units`, `memberships`, `unit_owners`, `invites`,
+  `audit_log`), RLS enabled + forced, policies, grants, `updated_at` and
+  last-board-member triggers, profile-on-signup trigger; scripts
+  `db:bootstrap-roles`, `db:set-context-key`.
+- [ ] **M1.2** Signed context: HMAC signing in the Worker, `app.current_context()`,
+  `withUser` / `withJob` in every DAL function; forgery and expiry tests (T3).
+- [ ] **M1.3** Policy-matrix harness (T1) generated from a declarative table;
+  catalog checks (T2: forced RLS everywhere, `app_user` owns nothing, no
+  `BYPASSRLS`; owner role bypasses RLS for definer functions).
+- [ ] **M1.4** Better Auth on `auth_svc`: email + password, UUID ids, cookie
+  sessions; Turnstile on sign-up and after failed sign-ins; `RL_AUTH`. Password
+  hashing per **D1** (scrypt on Paid; WebCrypto PBKDF2 fallback on Free).
+- [ ] **M1.5** Buildings, units (bulk add with shares), members list, invites
+  with one-time codes and QR, redeem flow (`app.redeem_invite`), role change,
+  revoke; audit entries for each.
+- [ ] **M1.6** `getViewer()` + guards (`requireMember`, `requireBoard`); one
+  error shape; `not_found` for forbidden.
+- [ ] **M1.7** **Spike (≤ 2 h) — MCP OAuth:** Better Auth `@better-auth/mcp` +
+  `jwt()` + CIMD on preview; MCP Inspector completes OAuth and calls a stub
+  `whoami` tool through the SDK v2 handler; note any 2025-spec gaps.
+- [ ] **M1.8** Revocation (T10, web): revoked member's next request sees nothing.
+
+**Acceptance:** US-01, US-02, US-03; a second user cannot see the first
+user's building by any URL; policy matrix covers 100 % of tables.
+**Tests:** DB (T1–T3), integration (T4 rerun, T10), unit (signing, guards,
+invite code format), e2e (sign up → create building → invite → redeem on a
+second browser → role change).
+**Closes threats:** TB1 S (credential stuffing, invite guessing), TB1 E, TB2
+S/I/E (forgery, auth tables, owner bypass), AC12, AC16.
+**Performance checks:** a members page server render ≤ 300 ms p95 on preview;
+`withUser` overhead measured (one round trip).
+
+---
+
+## M2 — Document drive and ingestion pipeline
+
+**Goal:** the board uploads PDFs with a visibility, watches them get read,
+classified, chunked and embedded; members browse only what they may see.
+
+- [ ] **M2.1** Tables + RLS: `documents`, `document_pages`, `chunks`,
+  `ingest_steps`; visibility copy/propagate triggers; generated `tsv`; partial
+  and unique indexes.
+- [ ] **M2.2** R2: bucket CORS; presigned PUT via `aws4fetch` (one key, one
+  content type, 10 min); `confirmUpload` (size, `%PDF-`); keys without
+  personal data; `RL_UPLOAD`; limits 20 MB / 200 pages.
+- [ ] **M2.3** Queue consumer: step state machine, idempotent claims in
+  `ingest_steps`, retries, DLQ, reclaim of stuck steps; server-side SHA-256.
+- [ ] **M2.4** Text layer: `unpdf` per page *(D1)*; AI transcription fallback
+  with `claude-haiku-5-5` *(D3)* behind a flag; per-step time budget.
+- [ ] **M2.5** AI client via AI Gateway (authenticated, payload logging off),
+  `ai_calls` ledger, `app.reserve_ai_budget` / `app.settle_ai_call`, refusal
+  handling; classification step with structured output.
+- [ ] **M2.6** Structure-aware chunking; embeddings with Workers AI `bge-m3`
+  into `halfvec(1024)`; deterministic fake embedder for tests.
+- [ ] **M2.7** Injection heuristic at ingestion → `suspicious_content` flag
+  (shown in review later).
+- [ ] **M2.8** Drive UI: list (filters, keyset pagination), upload dialog with
+  visibility, publish toggle, status polling, retry, empty states; file route
+  with RLS + Range; pdf.js viewer (lazy) with page jump.
+- [ ] **M2.9** Seed corpus v1: `seed-corpus/bible.md`, 10 synthetic documents
+  + official legal texts, HTML → PDF render script with watermark,
+  `manifest.json`; `pnpm db:seed`.
+- [ ] **M2.10** Canary tests for drive, file stream, status endpoint (T6).
+
+**Acceptance:** US-04, US-05, US-06; a 10-page text PDF reaches `review` p95
+≤ 90 s on preview; duplicate upload detected; owner cannot list, open or
+stream a board-only document.
+**Tests:** unit (chunker, key builder, magic bytes), DB (policies for new
+tables, trigger propagation), integration (consumer idempotency: deliver the
+same message twice), e2e (upload → status → publish → owner sees it), T6.
+**Closes threats:** TB1 I (IDOR), TB2 T (child visibility), TB3 all, TB4 S/I/D
+(gateway, logs, budget), AC3, AC8, AC15, AC5 (flag).
+**Performance checks:** `/documents` JS ≤ 170 KB gzip; viewer chunk lazy;
+list p95 ≤ 300 ms at 500 documents.
+
+---
+
+## M3 — Permission-aware retrieval and streaming chat (signature, part 2)
+
+**Goal:** an owner asks in Czech, gets a streamed answer cited only from
+passages they may see; the guarantee is proven by the canary suite.
+
+- [ ] **M3.1** Hybrid retrieval SQL in the DAL (exact vector scan + FTS + RRF,
+  superseded weighting, relevance floor); `EXPLAIN ANALYZE` snapshot test.
+- [ ] **M3.2** `POST /api/chat` (SSE): Viewer → `RL_CHAT` → budget reserve →
+  embed → tx1 retrieval → Claude stream with `search_result` blocks and
+  citations → tx2 persist → settle; `not_found` without a model call;
+  idempotency key.
+- [ ] **M3.3** Citation mapping (chunk → document, page, offsets) → chips →
+  viewer highlight; `citations_revoked` handling.
+- [ ] **M3.4** Restricted Markdown renderer (no HTML, no images, same-origin
+  links only) with unit tests incl. exfiltration payloads.
+- [ ] **M3.5** System prompt v1 (versioned), not-legal-advice line, language
+  following, superseded labelling; refusal handling with the fallback beta.
+- [ ] **M3.6** Permission lens panel (board + demo): retrieved passages with
+  visibility labels.
+- [ ] **M3.7** Budget meter (own daily allowance) and usage page (own; board:
+  building month).
+- [ ] **M3.8** Security: canary chat suite (T5), unit letters (T9), property
+  test (T11); injection eval v1 (15 prompts, live, manual budget ≤ $1).
+- [ ] **M3.9** Retrieval eval (recall@8, MRR vs FTS-only) and QA eval v1 (60
+  owner questions) — live, manual budget ≤ $5; results in `docs/evals.md`.
+- [ ] **M3.10** "Ask the board" creates a minimal `requests` row (table + RLS
+  here; inbox UI in M5).
+
+**Acceptance:** US-10, US-11, US-12; first token p95 ≤ 3.5 s on preview; 0
+canary leaks; demo question about AC units answered with ≥ 2 correct citations.
+**Tests:** unit (citation mapping, renderer, prompt assembly), DB (retrieval
+under each role), integration (SSE contract with mocked Claude), security
+(T5, T9, T11), e2e (ask → chip → highlighted page; not-found → request).
+**Closes threats:** TB6 T/I, LLM01, LLM02, LLM05, LLM08, AC1, AC2, AC6, AC7,
+AC17 (part).
+**Performance checks:** retrieval p95 ≤ 150 ms at 5 K chunks (seeded synthetic
+load); `/ask` JS ≤ 130 KB gzip; INP ≤ 200 ms while streaming.
+
+---
+
+## M4 — Verified extraction, registers, deadlines, review
+
+**Goal:** documents turn into resolutions, contracts, inspections and
+deadlines, each field with a verified quote, confirmed by the board.
+
+- [ ] **M4.1** Family schemas (zod → JSON Schema): assembly minutes →
+  resolutions; contracts → terms; inspection reports → results, defects,
+  next due; bylaws/house rules → articles.
+- [ ] **M4.2** Pass 1 extraction step (structured output, quote + page per
+  field, `stop_reason` checks, zod validation).
+- [ ] **M4.3** Verifier: normalisation with offset map, locate/relocate,
+  value-in-quote parsers for Czech numbers, money, dates, shares — property
+  tests with fast-check.
+- [ ] **M4.4** Pass 2 re-check with citations on custom content (cached
+  prefix), `verified_by_citation`.
+- [ ] **M4.5** Tables + RLS: `extracted_fields`, `resolutions`, `contracts`,
+  `inspections`, `obligations`; derive step (next due dates, defect deadlines,
+  contract notice dates).
+- [ ] **M4.6** Review queue (board): quotes, badges, confirm / edit / reject,
+  bulk-confirm verified, supersession proposals, suspicious-content badge.
+- [ ] **M4.7** Registers: resolutions log (topic filter, superseded chain),
+  contracts (board), inspections calendar; deadlines page and "due soon" on
+  the building home; owners see confirmed owner-visible items only.
+- [ ] **M4.8** Batch API path for bulk import (≥ 5 documents), polled by cron;
+  results keyed by `ai_calls.id`.
+- [ ] **M4.9** Extraction eval (~150 labelled fields): verified share, value
+  accuracy, cost per document per model → data for **D3**.
+- [ ] **M4.10** Seed corpus v2: the full ~50 documents, every one labelled.
+
+**Acceptance:** US-07, US-08, US-09; ≥ 90 % verified fields and ≥ 95 % value
+accuracy on the eval; a gas inspection with defects creates a deadline.
+**Tests:** unit (verifier, parsers, derive rules), DB (register policies:
+contracts board-only), integration (pipeline end to end with recorded model
+responses), e2e (upload inspection → review → deadline).
+**Closes threats:** LLM04, LLM05, LLM09, AC5, AC17, TB6 T (poisoning).
+**Performance checks:** review page p95 ≤ 300 ms with 200 pending fields;
+extraction cost per 6-page document recorded per model.
+
+---
+
+## M5 — Inbox: requests and announcements
+
+**Goal:** owners' questions reach the board as an inbox; the board answers
+with AI-drafted, cited replies it must confirm.
+
+- [ ] **M5.1** Tables + RLS: `request_messages`, `request_reads`,
+  `announcements` (requests from M3.10 extended).
+- [ ] **M5.2** Inbox UI: list with unread state, status and category filters,
+  thread view, mobile layout; announcements tab.
+- [ ] **M5.3** Escalation from chat carries the question and a link, never
+  the private conversation.
+- [ ] **M5.4** Draft reply (board): retrieval as the board viewer, request text
+  wrapped as data, cited draft, edit-before-send, `ai_drafted` flag.
+- [ ] **M5.5** Canary T7 (injected request text cannot pull board-only
+  content into an owner-visible reply without a human).
+- [ ] **M5.6** Building home: due soon, latest decisions, unread requests,
+  ask box.
+
+**Acceptance:** US-13, US-14, US-15; unread counts correct for author and
+board; owners never see other owners' requests.
+**Tests:** DB (request policies), security (T7), e2e (owner escalates → board
+drafts → edits → sends → owner sees reply, unread clears).
+**Closes threats:** AC4, LLM01 (indirect via requests), LLM06 (drafts).
+**Performance checks:** `/inbox` LCP ≤ 2.5 s mobile; list p95 ≤ 300 ms at
+1,000 requests.
+
+---
+
+## M6 — MCP server and OAuth for Claude and ChatGPT
+
+**Goal:** a member connects Claude.ai (and ChatGPT where the plan allows) and
+gets exactly the app's permissions.
+
+- [ ] **M6.1** Better Auth `@better-auth/mcp` + `jwt()` + `@better-auth/cimd`;
+  DCR fallback with per-IP cap and pruning; consent screen (client, redirect
+  host, building choice, scopes); `mcp_connections` rows.
+- [ ] **M6.2** `/.well-known/oauth-protected-resource/mcp`, AS metadata
+  (CIMD flag, `none` auth method, S256, `iss`), 401 with `WWW-Authenticate`,
+  403 `insufficient_scope`.
+- [ ] **M6.3** `/mcp` with MCP SDK v2 web handler (stateless), Origin
+  validation, 405 for GET/DELETE, 2025-client compatibility (fallback:
+  Cloudflare `createMcpHandler` with `legacy: "stateless"`).
+- [ ] **M6.4** Token verification (`iss`, `aud`, `exp`, scope), live
+  membership + connection check, `withUser()`, `RL_MCP`, audit for writes.
+- [ ] **M6.5** Tools: `search`, `fetch`, `list_documents`, `list_resolutions`,
+  `get_resolution`, `list_deadlines`, `create_request`, `draft_announcement`
+  — titles, hints, `outputSchema` + `structuredContent`, `cacheScope:
+  private`, 20 K char cap, document text wrapped as data.
+- [ ] **M6.6** Settings → Connected assistants: list, last used, revoke.
+- [ ] **M6.7** Tests: canary T8, revocation T10 (MCP), audience and passthrough
+  rejection, scope step-up, MCP Inspector CLI in CI against preview.
+- [ ] **M6.8** Manual: connect from claude.ai (custom connector) and, if
+  available, ChatGPT; record a short GIF for the README.
+
+**Acceptance:** US-16; Claude.ai answers "what is due in the next 90 days"
+through `list_deadlines`; an owner token never returns board-only data.
+**Tests:** unit (tool schemas, token checks), integration (OAuth flow with a
+test client: PKCE, `resource`, refresh rotation), security (T8, T10), contract
+(MCP Inspector).
+**Closes threats:** TB5 all, AC9, AC10, AC11, LLM06.
+**Performance checks:** MCP `search` p95 ≤ 500 ms on preview; tool results ≤
+20 K chars.
+
+---
+
+## M7 — Demo building, private demo copies, scheduled jobs
+
+**Goal:** a visitor clicks one button and walks the two-minute demo in a
+private copy that cleans itself up.
+
+- [ ] **M7.1** Demo template building from the seed corpus (preview and
+  production): `pnpm seed:demo`, all documents processed once (Batch API).
+- [ ] **M7.2** `POST /api/demo/start`: Turnstile + `RL_DEMO`, persona users
+  via Better Auth, `app_private.clone_demo_building`, persona switcher, 24 h
+  TTL, cap and recycle.
+- [ ] **M7.3** `scheduled()` dispatcher: batch polling, stale reservations,
+  demo purge (+ R2 prefix cleanup), stuck-step reclaim, retention purge; the
+  preview equivalent behind an authenticated admin route.
+- [ ] **M7.4** Landing page: what it is, "Try the demo", synthetic-content
+  disclosure, not-legal-advice, privacy note; Czech and English.
+- [ ] **M7.5** Rehearse the two-minute script from the brief; fix anything
+  slower than the script allows.
+
+**Acceptance:** US-17; cold link → first answer in under 30 s; copies vanish
+after 24 h; a full copy costs ≤ 10 MB of Neon storage.
+**Tests:** integration (clone function: every table copied, visibility kept,
+no cross-copy access), e2e (demo start → persona switch → same question,
+different evidence).
+**Closes threats:** AC13, AC14, TB2 E (job functions).
+**Performance checks:** clone p95 ≤ 3 s; landing LCP ≤ 2.0 s mobile.
+
+---
+
+## M8 — Hardening and launch
+
+**Goal:** a reviewer-ready repository and live demo with measured security,
+performance, accessibility and cost.
+
+- [ ] **M8.1** Security pass: walk the threat model line by line; headers,
+  rate limits, generic errors, log PII audit, dependency audit, gitleaks,
+  `/security-review` (the user runs it), fix findings.
+- [ ] **M8.2** Load test with k6 on preview: 50 RPS mixed reads for 5 min with
+  200 VUs (p95 < 400 ms, errors < 0.5 %); 10 RPS chat with a stubbed model
+  (first byte p95 < 800 ms); rate limits and budgets return 429 /
+  `over_budget` correctly; report in `docs/perf.md`.
+- [ ] **M8.3** Accessibility audit, WCAG 2.2 AA: axe on every route in
+  Playwright, keyboard walk-through, screen-reader announcements for streaming
+  answers and upload progress, focus management, target sizes, contrast.
+- [ ] **M8.4** Lighthouse CI budgets on `/cs`, `/b/:id`, `/ask`, `/inbox`
+  (mobile): LCP ≤ 2.5 s, CLS ≤ 0.1, TBT budget; size-limit per route;
+  web-vitals beacon to logs.
+- [ ] **M8.5** Final evals (QA, extraction, injection) with numbers and cost.
+- [ ] **M8.6** README: screenshots and GIF, architecture diagram, how to run
+  locally, "How this maps to AWS", security summary, eval and perf numbers,
+  cost report; production deploy after the user's yes.
+- [ ] **M8.7** Runbook: secrets rotation (incl. context key), Neon restore
+  window (6 h on Free), DLQ handling, demo reset.
+
+**Acceptance:** all success metrics in the brief met or explained; CI green;
+live demo link works from a cold start.
+**Tests:** everything above, plus k6 and Lighthouse CI in the pipeline.
+**Closes threats:** re-verifies all; LLM03, LLM10 (load), TB7.
+**Performance checks:** all NFR targets in `02-architecture.md` § 12.

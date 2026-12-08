@@ -1,0 +1,128 @@
+# Paměť domu — Cloudflare and Neon plan
+
+> Stage: ARCHITECT · Date: 2026-12-08 · Config draft: [`/wrangler.jsonc`](../../wrangler.jsonc).
+> Everything marked **TODO(user)** needs the user's account. Agents never
+> create accounts, paid plans or cloud resources without the user's yes; the
+> engineer runs the `wrangler` commands below only after the user approves
+> them in chat.
+
+## 1. Resources
+
+| Resource | Name (preview / production) | Plan needed | Created by |
+|---|---|---|---|
+| Worker | `pamet-domu-preview` / `pamet-domu` | Free or Paid (D1, ADR 0002) | `wrangler deploy --env …` (engineer, after approval) |
+| Neon project | `pamet-domu` in `aws-eu-central-1`, Postgres 17; branches `main` (prod) and `preview` | Neon Free | **TODO(user)** in the Neon console |
+| Hyperdrive | `pamet-domu-app`, `pamet-domu-auth` (production only, caching disabled) | Free | `wrangler hyperdrive create` (needs the Neon direct URLs) |
+| R2 bucket | `pamet-domu-docs-preview` / `pamet-domu-docs` (private; optional EU jurisdiction — D2) | R2 enabled on the account | **TODO(user)** enable R2; then `wrangler r2 bucket create` |
+| R2 API token | one per bucket, *Object Read & Write*, bucket-scoped | — | **TODO(user)** in the dashboard (R2 → Manage API tokens) |
+| Queues | `pamet-domu-ingest[-preview]` + `-dlq` | Free | `wrangler queues create` |
+| AI Gateway | `pamet-domu` (authenticated; payload logging off by header) | Free | **TODO(user)** in the dashboard (AI → AI Gateway), create a gateway token |
+| Workers AI | binding `AI` | Free allocation | nothing to create |
+| Rate Limiting | `RL_*` namespaces `2001–2005`, `2101–2105`, `2201–2205` | verify on Free (not stated in docs); fallback: DB counters | config only |
+| Turnstile | widget `pamet-domu` with both workers.dev hostnames | Free | **TODO(user)** in the dashboard |
+| Cron Trigger | `*/10 * * * *` on production only | 1 of the account's 5 (Free) | config only |
+| Anthropic | workspace `pamet-domu` with a monthly spend limit, API key | prepaid credits | **TODO(user)** in the Anthropic Console |
+
+## 2. Shared-account budget (three portfolio projects, one Cloudflare account)
+
+| Account-wide limit (Free) | Total | Slot 2 uses | Source |
+|---|---|---|---|
+| Cron Triggers | 5 | **1** (production only) | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| Hyperdrive configs | 10 | **2** (production; preview uses Neon pooled URLs) | [Hyperdrive limits](https://developers.cloudflare.com/hyperdrive/platform/limits/) |
+| AI Gateways | 10 | **1** | [AI Gateway pricing](https://developers.cloudflare.com/ai-gateway/reference/pricing/) |
+| Workers requests/day | 100,000 | demo traffic ≪ 10,000; load test ~15,000 once | Workers limits |
+| Workers AI neurons/day | 10,000 (≈ 9 M bge-m3 tokens) | seed ingest ≈ 0.4 M tokens once | [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+| Queue operations/day | 10,000 | ~6 messages × 3 ops per document | [Queues pricing](https://developers.cloudflare.com/queues/platform/pricing/) |
+| Rate-limit namespace ids | unique per account | `2xxx` range reserved for slot 2 | [Rate limit binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) |
+
+## 3. Free-tier limits relied on
+
+| Service | Free limit (2026-12-08) | Link |
+|---|---|---|
+| Workers | 100 K requests/day; **10 ms CPU** per invocation; 50 subrequests; 128 MB memory; 64 MiB worker size | https://developers.cloudflare.com/workers/platform/limits/ |
+| Workers Paid | $5/month min; 10 M requests + 30 M CPU-ms included; 30 s default CPU, up to 5 min | https://developers.cloudflare.com/workers/platform/pricing/ |
+| Queues | 10 K operations/day; 128 KB message; 24 h retention; 15 min consumer wall time | https://developers.cloudflare.com/queues/platform/limits/ |
+| Hyperdrive | 100 K queries/day; ~20 origin connections; 10 configs; 60 s max query | https://developers.cloudflare.com/hyperdrive/platform/pricing/ |
+| R2 | 10 GB-month; 1 M class A; 10 M class B; free egress; presigned URLs ≤ 7 days | https://developers.cloudflare.com/r2/pricing/ |
+| Workers AI | 10 K neurons/day; `bge-m3` ≈ 1,075 neurons per M tokens | https://developers.cloudflare.com/workers-ai/platform/pricing/ |
+| AI Gateway | analytics, caching, rate limiting free; 10 gateways; logs per Workers Logs pricing for new gateways | https://developers.cloudflare.com/ai-gateway/reference/pricing/ |
+| Workers Logs | 0.5 GB/day ingestion, 7-day retention (Free) | https://developers.cloudflare.com/observability/pricing/ |
+| Turnstile | free, up to 20 widgets | https://developers.cloudflare.com/turnstile/plans/ |
+| Neon | 1 GB/project; 100 CU-h/project/month; scale to zero after 5 min; **no pause for inactivity**; 10 branches; 6 h restore | https://neon.com/docs/introduction/plans |
+
+No keep-alive cron is needed: Neon Free scales compute to zero but does not
+pause or delete inactive projects (outside deprecated Azure regions).
+
+## 4. Setup steps (engineer runs them after the user's approval; ids go into `wrangler.jsonc`)
+
+```bash
+# Neon (user creates project + branch "preview" in the console), then, as owner:
+DATABASE_URL_OWNER=… pnpm db:migrate               # prisma migrate deploy (direct URL)
+DATABASE_URL_OWNER=… pnpm db:bootstrap-roles       # LOGIN + generated passwords for app_user, auth_svc
+DATABASE_URL_OWNER=… DB_CONTEXT_HMAC_KEY=… pnpm db:set-context-key
+
+# Hyperdrive (production; Neon DIRECT connection strings for each role)
+npx wrangler hyperdrive create pamet-domu-app  --connection-string="postgres://app_user:…@<direct-host>/neondb?sslmode=require" --caching-disabled
+npx wrangler hyperdrive create pamet-domu-auth --connection-string="postgres://auth_svc:…@<direct-host>/neondb?sslmode=require" --caching-disabled
+
+# R2 (after the user enables R2)
+npx wrangler r2 bucket create pamet-domu-docs-preview   # add --jurisdiction eu if D2 = yes
+npx wrangler r2 bucket create pamet-domu-docs
+npx wrangler r2 bucket cors set pamet-domu-docs-preview --file infra/r2-cors.preview.json
+npx wrangler r2 bucket cors set pamet-domu-docs --file infra/r2-cors.production.json
+
+# Queues
+npx wrangler queues create pamet-domu-ingest-preview
+npx wrangler queues create pamet-domu-ingest-preview-dlq
+npx wrangler queues create pamet-domu-ingest
+npx wrangler queues create pamet-domu-ingest-dlq
+
+# Secrets (values typed by the user into the prompt, never pasted into chat)
+npx wrangler secret put BETTER_AUTH_SECRET --env preview      # … and every secret in § 5, per env
+```
+
+R2 CORS (`infra/r2-cors.*.json`, created in M2):
+
+```json
+[{ "AllowedOrigins": ["https://pamet-domu-preview.<subdomain>.workers.dev"],
+   "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"],
+   "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 600 }]
+```
+
+## 5. Secrets
+
+| Secret | preview | production | Local (`.dev.vars`) |
+|---|---|---|---|
+| `BETTER_AUTH_SECRET` | ✓ | ✓ | ✓ (random) |
+| `DB_CONTEXT_HMAC_KEY` | ✓ | ✓ | ✓ (random) — also written to the DB by `db:set-context-key` |
+| `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | ✓ (Neon pooled) | — (Hyperdrive) | ✓ (Docker) |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | ✓ | ✓ | optional (Miniflare) |
+| `ANTHROPIC_API_KEY` | ✓ | ✓ | ✓ (or mocked) |
+| `AI_GATEWAY_TOKEN` | ✓ | ✓ | ✓ |
+| `TURNSTILE_SECRET_KEY` | ✓ | ✓ | test secret `1x0000000000000000000000000000000AA` |
+| `ADMIN_JOBS_TOKEN` | ✓ | — | ✓ |
+
+GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (scoped: Workers Scripts edit,
+Workers R2 edit, Queues edit, Hyperdrive read, account-level for this account
+only), `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL_OWNER_PREVIEW`,
+`DATABASE_URL_OWNER_PRODUCTION` (direct URLs, used only by the migrate job),
+`ADMIN_JOBS_TOKEN`.
+
+## 6. Deploy flow
+
+1. PR → CI (lint, typecheck, tests, build) → `wrangler versions upload --env
+   preview` → preview URL comment.
+2. Merge to `main` → `prisma migrate deploy` on the preview branch → `wrangler
+   deploy --env preview` → smoke e2e + MCP Inspector against preview.
+3. Tag `v*` → manual approval (GitHub environment) → `prisma migrate deploy`
+   on `main` → `wrangler deploy --env production`.
+
+## 7. Decisions for the user (infra)
+
+- **D1 — Workers Paid ($5/month for the whole account)**: recommended after the
+  M0 CPU measurement; Free path documented in ADR 0002.
+- **D2 — R2 EU jurisdiction** for the document buckets: recommended (data
+  residency story; check the R2 pricing page for any difference when creating
+  it). Must be chosen at bucket creation and cannot be changed later.
+- **Custom domain**: optional; `workers.dev` is enough for the demo. With a
+  custom domain the MCP URL becomes nicer for connectors.
