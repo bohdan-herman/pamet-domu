@@ -5,6 +5,10 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // `next dev` would otherwise write a managed AGENTS.md into the repository
+  // root on every run; CLAUDE.md is this project's agent guide.
+  agentRules: false,
+  experimental: { agentUpgrade: false, agentFeedback: false },
   // No paid image optimisation on Workers (architecture § 11).
   images: { unoptimized: true },
   // The Prisma CLI is a dev tool, but tracing follows @prisma/client's peer
