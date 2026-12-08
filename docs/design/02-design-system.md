@@ -183,8 +183,8 @@ sRGB hex equivalents (for Figma, the PWA manifest and `theme-color`):
 
 Families and reasons: [`01-direction.md`](01-direction.md) § 3. Scale: ratio
 **1.125** (major second) from 14 px, rounded to whole pixels [S9]. Fixed sizes
-in the app; fluid `clamp()` only on the landing page (`--text-fluid-hero`,
-`--text-fluid-lede`) [S5].
+in the app; fluid `clamp()` only on the landing page (`text-hero`,
+`text-intro`, rows at the end of the table) [S5].
 
 | Token (`text-*`) | Size / line height | Tracking | Weight | Where |
 |---|---|---|---|---|
@@ -196,6 +196,12 @@ in the app; fluid `clamp()` only on the landing page (`--text-fluid-hero`,
 | `heading` | 25 / 32 | −0.012em | 600 | Page titles on phones |
 | `page` | 28 / 34 | −0.015em | 600 | Page titles on desktop |
 | `display` | 32 / 38 | −0.02em | 600 | Maximum in the app (sign-in, empty building) |
+| `hero` (landing only) | 32 → 56 fluid / ×1.15 | −0.02em | 600 | Landing H1; 1.15 checked with Ř Č Ž Š under descenders (M0 review) |
+| `intro` (landing only) | 18 → 22 fluid / ×1.5 | 0 | 400 | Landing lede, `ink-muted`, `max-w-reading` |
+
+The wordmark "Paměť domu" is `font-serif text-lead font-semibold
+tracking-[-0.01em]` (sidebar, landing header, system pages); the rail and the
+app icon use the serif "P" alone (§ 11.1).
 
 Rules:
 - Body line length 60–75 characters: reading columns use
@@ -379,6 +385,8 @@ Arbitrary values are allowed only here; anything else is a review finding.
 | `[--edge-inset:…]` | compact rows with an edge | shortens the edge to fit a 32 px row |
 | radius 0 | stamp | rubber-stamp metaphor |
 | `brightness(0.86)` | PDF page in dark theme | dims paper without inverting the document |
+| `tracking-[-0.01em]` | serif wordmark | Source Serif 4 at 18 px needs slightly tighter set than the `lead` sans tracking |
+| accent outside actions | app icon "P" (§ 11.1) | identity outside the UI; the icon is "blue ink on paper" |
 
 ## 11. Icons
 
@@ -397,6 +405,31 @@ Arbitrary values are allowed only here; anything else is a review finding.
   transcription, `history` = superseded, `layers` = the permission lens,
   `message-circle-question` = ask the board.
 - Banned: `sparkles`, `wand`, `bot`, emoji (ban 2).
+
+### 11.1 App icon (added in the M0 review)
+
+The wordmark reduced to its initial — no new artwork (`01-direction.md` § 3):
+a serif **"P" in blue ink on paper**. The "P" is drawn after Source Serif 4
+Semibold at optical size 8 (slab-like serifs, hairlines ≥ 1/16 of the tile, so
+it survives 16 px), as a path: favicons cannot load web fonts.
+
+| File (source in [`assets/app-icon/`](assets/app-icon/)) | Size | Tile | "P" cap height | Use |
+|---|---|---|---|---|
+| `icon.svg` | vector (512 grid) | `canvas` #fbfaf7, radius 96 (18.75 %), 6-unit `line` #dbd9d3 edge | 62 % | browser tab (SVG favicon), manifest `any` |
+| `favicon.ico` | 16 + 32 + 48 (PNG inside) | from `icon.svg` | 62 % | legacy `/favicon.ico` requests, crawlers [S49] |
+| `apple-icon.png` | 180 × 180, opaque | full bleed, no radius (iOS masks it) | 54 % | iOS home screen |
+| `icon-192.png`, `icon-512.png` | 192, 512 | as `icon.svg`, transparent corners | 62 % | manifest `purpose: "any"` |
+| `icon-maskable-512.png` | 512, opaque | full bleed | 46 % (inside the 40 %-radius safe circle [S50]) | manifest `purpose: "maskable"` |
+
+- Colours: "P" `accent` light #0c60a3 on `canvas` light #fbfaf7 (6.26:1). One
+  version for light and dark browser chrome: the paper tile is the contrast
+  carrier on dark tab strips (a bare blue "P" on #202124 would be ~2.5:1).
+- Optical centring: the glyph box is centred, then moved +2 % right and +1 %
+  down (the bowl makes the "P" top-right heavy).
+- This is the only place the accent appears outside an action, link,
+  selection or focus (exception, § 10).
+- Rebuild: the SVGs are generated from one path; PNG/ICO are rendered from
+  them at 1× (see `reviews/M0.md`, M-4).
 
 ## 12. Accessibility baseline
 

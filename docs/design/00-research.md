@@ -318,6 +318,16 @@ standards bodies and the Czech language institute.
   across lines.
 - Where: the copy rule "non-breaking space after one-letter words" and the
   `formatDate`/`formatMoney` helpers emit U+00A0.
+- Also (added in the M0 review): a spaced dash stays at the end of the line,
+  never at the start of the next one; an unspaced range dash should not be
+  split at all. Hence the no-break space *before* the Czech dash and the
+  `typeset()` rule in `01-direction.md` § 6.
+
+**[S48] Straight and curly quotes** — Matthew Butterick, *Butterick's Practical Typography*.
+<https://practicaltypography.com/straight-and-curly-quotes.html>
+- What we take: always curly quotes and apostrophes (’ “ ”); straight marks
+  only for feet and inches.
+- Where: English copy (`it’s`, `can’t`, “…”); `typeset()` checks in tests.
 
 ## 8. Type and tooling
 
@@ -361,6 +371,25 @@ and **[S31] vaul** — Emil Kowalski. <https://github.com/emilkowalski/vaul>
   and an on-screen-keyboard inset variable; vaul's README marks it
   unmaintained.
 - Where: the proposal in `adr-draft-ui-primitives.md`.
+
+**[S49] How to Favicon in 2026: Three files that fit most needs** — Andrey Sitnik, Evil Martians.
+<https://evilmartians.com/chronicles/how-to-favicon-in-2021-six-files-that-fit-most-needs>
+- What we take: `favicon.ico` 32 px for legacy requests, one `icon.svg`,
+  `apple-touch-icon` 180 px, manifest icons 192 and 512 px and a maskable
+  512 px with the mark inside the central 409 px.
+- Where: the app-icon set in `02-design-system.md` § 11.1.
+
+**[S50] Adaptive icon support in PWAs with maskable icons** — Thomas Steiner & Tiger Oakes, web.dev.
+<https://web.dev/articles/maskable-icon>
+- What we take: the safe zone is a centred circle with a radius of 40 % of
+  the icon width; everything outside may be cropped by the launcher.
+- Where: `icon-maskable.svg` keeps the "P" inside that circle.
+
+**[S51] favicon, icon, and apple-icon** — Next.js documentation.
+<https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons>
+- What we take: `app/favicon.ico` (root segment only), `app/icon.svg` and
+  `app/apple-icon.png` generate the `<link>` tags; no manual metadata.
+- Where: the implementation note for the engineer in `reviews/M0.md` (M-4).
 
 **[S47] Bottom Sheets: Definition and UX Guidelines** — Page Laubheimer, Nielsen Norman Group, 2023.
 <https://www.nngroup.com/articles/bottom-sheet/>

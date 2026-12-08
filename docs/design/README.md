@@ -26,6 +26,8 @@
 | [`prototypes/`](prototypes/) | `ask.html`, `documents.html`, `inbox.html`, `home.html` (+ `type-specimen.html`); `_load.js` inlines the real `tokens.css` into the Tailwind 4 browser build; `proto.css` is the component class layer |
 | [`screenshots/`](screenshots/) | 34 PNGs: every hero screen at 375 and 1440, light and dark (2× for the README), plus states, review and 768 (1× to keep the repository small) |
 | [`tools/check-contrast.mjs`](tools/check-contrast.mjs) | zero-dependency WCAG contrast + gamut check of `tokens.css` (`--strict` for CI) |
+| [`assets/app-icon/`](assets/app-icon/) | app icon: serif "P" in blue ink on paper — `icon.svg`, `favicon.ico`, `apple-icon.png`, manifest PNGs; rebuilt by [`tools/build-app-icon.mjs`](tools/build-app-icon.mjs) |
+| [`reviews/`](reviews/) | design reviews of built milestones: [`M0.md`](reviews/M0.md) (screenshots in `reviews/M0/`) |
 
 Run the prototypes: `python3 -m http.server 4302 --bind 127.0.0.1` from the
 repo root, open `http://127.0.0.1:4302/docs/design/prototypes/ask.html?as=jana`.

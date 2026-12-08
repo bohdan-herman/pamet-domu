@@ -152,6 +152,20 @@ artwork.
   “…” and an unspaced em dash. (Found in iteration 2 of the prototypes: em
   dashes in Czech titles looked like double spaces in Public Sans.) The brief's
   watermark text should read `SYNTETICKÝ DOKUMENT – vytvořeno pro demo`.
+- **How dashes are set on screen** (found in the M0 review,
+  [`reviews/M0.md`](reviews/M0.md) M-1, M-2). Public Sans kerns the en dash
+  against an ordinary space (−0.16 em after the dash, −0.11 em before it) but
+  not against U+00A0, so `slovo – slovo` renders lopsided and tight. Rendered
+  text therefore goes through one `typeset(locale)` step — UI messages and
+  the text nodes of model Markdown alike:
+  - cs: `slovo␣–␣slovo` → `slovo` U+00A0 `–` U+00A0 `<wbr>` `slovo` (dash
+    symmetric, stays at the end of a line [S38], line may still break after
+    it); one-letter words get U+00A0 after them.
+  - en: `word—word` → `word` U+2060 `—word` (word joiner: the line never
+    starts with a dash); straight `'` and `"` become ’ “ ” [S48].
+  - Plain-string contexts (`<title>`, `aria-label`, meta) keep U+00A0 but no
+    `<wbr>`. Source Serif 4 has no such kerning; verbatim quotes are left as
+    the document wrote them.
 - **No blame, no drama** [S10]: errors say what happened, what is safe, what
   to do next. No exclamation marks, no "Oops", no "Something went wrong".
 - **Legal guardrail**, under every answer and every drafted reply:

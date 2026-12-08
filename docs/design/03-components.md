@@ -21,6 +21,13 @@
 | loading | spinner (16 px) replaces the icon, the label stays; control is `aria-busy`; shown only after 300 ms, kept ≥ 500 ms |
 | error | `danger` border + `danger-ink` message under the control with `circle-alert`; message says what to do [S10] |
 
+**Text links** (added in the M0 review, m-3): `accent-ink`, weight unchanged.
+Inside running text they are always underlined (`underline decoration-1
+underline-offset-2`), because colour alone must not mark them [S25 1.4.1].
+Standalone links (footer, "Všechny termíny", system pages) are not underlined
+at rest and get the same underline on hover; the hit area stays 44 px on
+touch (`min-h-(--tap-min)`). The current page is never a link.
+
 ---
 
 ## 1. Button

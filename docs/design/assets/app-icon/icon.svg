@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Paměť domu</title>
+  <rect width="512" height="512" rx="96" fill="#fbfaf7"/>
+  <rect x="3" y="3" width="506" height="506" rx="93" fill="none" stroke="#dbd9d3" stroke-width="6"/>
+  <path transform="translate(106.43 12.95) scale(1.0909)" fill="#0c60a3" d="M13 82H165C236 82 280 112 280 172C280 230 237 260 165 260H118V343H167V373H13V343H55V112H13ZM118 110V233H160C196 233 215 214 215 172C215 130 196 110 160 110Z"/>
+</svg>
