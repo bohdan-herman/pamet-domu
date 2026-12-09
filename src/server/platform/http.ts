@@ -5,6 +5,7 @@ export const REQUEST_ID_HEADER = "x-request-id";
 
 /** The one error shape of the API (architecture § 9). */
 export type ErrorCode =
+  | "unauthenticated"
   | "not_found"
   | "forbidden"
   | "invalid"
@@ -12,9 +13,13 @@ export type ErrorCode =
   | "rate_limited"
   | "over_budget"
   | "conflict"
+  | "payload_too_large"
+  | "range_not_satisfiable"
+  | "unavailable"
   | "internal";
 
 const MESSAGES: Record<ErrorCode, string> = {
+  unauthenticated: "Sign in first.",
   not_found: "Not found.",
   forbidden: "Forbidden.",
   invalid: "The request is invalid.",
@@ -22,10 +27,14 @@ const MESSAGES: Record<ErrorCode, string> = {
   rate_limited: "Too many requests.",
   over_budget: "The usage limit is reached.",
   conflict: "The request conflicts with the current state.",
+  payload_too_large: "The request body is too large.",
+  range_not_satisfiable: "The range cannot be satisfied.",
+  unavailable: "Try again later.",
   internal: "Internal error.",
 };
 
 const STATUS: Record<ErrorCode, number> = {
+  unauthenticated: 401,
   not_found: 404,
   forbidden: 403,
   invalid: 400,
@@ -33,6 +42,9 @@ const STATUS: Record<ErrorCode, number> = {
   rate_limited: 429,
   over_budget: 429,
   conflict: 409,
+  payload_too_large: 413,
+  range_not_satisfiable: 416,
+  unavailable: 503,
   internal: 500,
 };
 
@@ -61,6 +73,13 @@ export function rejectCrossSiteJson(request: Request): Response | null {
   if (!/^application\/json\s*(;|$)/i.test(contentType))
     return errorResponse("unsupported_media_type");
   return null;
+}
+
+/** Origin check for mutating route handlers that take a non-JSON body (uploads). */
+export function rejectCrossSite(request: Request): Response | null {
+  return request.headers.get("origin") === new URL(request.url).origin
+    ? null
+    : errorResponse("forbidden");
 }
 
 /**

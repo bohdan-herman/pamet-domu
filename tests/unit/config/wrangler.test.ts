@@ -17,6 +17,8 @@ type WorkerConfig = {
   queues: { producers: { queue: string }[]; consumers: Consumer[] };
   ratelimits: { name: string; namespace_id: string; simple: { limit: number; period: number } }[];
   hyperdrive?: unknown[];
+  r2_buckets: { binding: string; bucket_name: string; jurisdiction?: string }[];
+  ai?: { binding: string };
 };
 type Wrangler = WorkerConfig & {
   main: string;
@@ -103,4 +105,20 @@ describe("wrangler.jsonc", () => {
   it("connects preview through the Neon pooler, not Hyperdrive (shared config cap)", () => {
     expect(wrangler.env.preview.hyperdrive).toBeUndefined();
   });
+
+  it.each(envs)(
+    "%s: documents bucket, upload limiter and embeddings are bound (M2)",
+    (name, env) => {
+      const bucket = env.r2_buckets.find((b) => b.binding === "DOCS_BUCKET");
+      expect(bucket?.bucket_name).toBe(env.vars.R2_BUCKET);
+      expect(env.ratelimits.some((r) => r.name === "RL_UPLOAD")).toBe(true);
+      // Workers AI embeddings need the binding; the fake runs without it.
+      expect(env.vars.EMBEDDINGS === "workers-ai").toBe(env.ai?.binding === "AI");
+      if (name !== "local") {
+        expect(bucket?.jurisdiction).toBe("eu"); // ADR 0007: EU jurisdiction
+        expect(env.vars.R2_JURISDICTION).toBe("eu");
+        expect(env.vars.R2_UPLOAD_MODE).toBe("presigned");
+      }
+    },
+  );
 });

@@ -1,7 +1,13 @@
 import "server-only";
 import { errorResponse, REQUEST_ID_HEADER } from "./http";
+import { INTERNAL_PREFIX } from "./internal";
 import { createLogger } from "./logger";
-import { contentSecurityPolicy, createNonce, securityHeaders } from "./security-headers";
+import {
+  contentSecurityPolicy,
+  createNonce,
+  securityHeaders,
+  uploadOriginOf,
+} from "./security-headers";
 
 type FetchHandler<E> = (request: Request, env: E, ctx: ExecutionContext) => Promise<Response>;
 
@@ -20,7 +26,7 @@ export async function handleFetch<E>(
   const url = new URL(request.url);
   const https = url.protocol === "https:";
   const requestId = crypto.randomUUID();
-  const csp = contentSecurityPolicy(createNonce(), { https });
+  const csp = contentSecurityPolicy(createNonce(), { https, uploadOrigin: uploadOriginOf(env) });
   const log = createLogger({ requestId });
 
   const headers = new Headers(request.headers);
@@ -29,7 +35,10 @@ export async function handleFetch<E>(
 
   let response: Response;
   try {
-    response = await next(new Request(request, { headers }), env, ctx);
+    // Internal dispatch paths are reachable only from queue() and scheduled().
+    response = url.pathname.startsWith(INTERNAL_PREFIX)
+      ? errorResponse("not_found")
+      : await next(new Request(request, { headers }), env, ctx);
   } catch (error) {
     log.error("request.unhandled", { error });
     response = errorResponse("internal");

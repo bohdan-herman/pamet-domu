@@ -15,6 +15,7 @@ const binding = <T>(isValid: (value: object) => boolean) =>
   z.custom<T>((value) => typeof value === "object" && value !== null && isValid(value));
 const hyperdrive = binding<Hyperdrive>((v) => "connectionString" in v);
 const rateLimiter = binding<RateLimit>((v) => "limit" in v);
+const usd = z.coerce.number().positive().max(1000);
 
 const EnvSchema = z
   .object({
@@ -39,6 +40,35 @@ const EnvSchema = z
     // Enables the protected admin diagnostics routes (preview and local only).
     ADMIN_JOBS_TOKEN: hexKey.optional(),
     INGEST_QUEUE: binding<Queue<QueueMessage>>((v) => "send" in v),
+    // Documents (ADR 0007): private bucket; uploads by presigned PUT, or
+    // through the Worker where there is no S3 endpoint (Miniflare, local).
+    DOCS_BUCKET: binding<R2Bucket>((v) => "put" in v && "get" in v && "head" in v),
+    R2_UPLOAD_MODE: z.enum(["presigned", "worker"]),
+    R2_BUCKET: z.string().regex(/^[a-z0-9-]{3,63}$/),
+    R2_JURISDICTION: z.enum(["eu", "default"]),
+    // Placeholders ("TODO(user)") read as unset: uploads then report
+    // "unavailable" instead of taking the whole app down (r2Signing).
+    R2_ACCOUNT_ID: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/)
+      .optional()
+      .catch(undefined),
+    R2_ACCESS_KEY_ID: z.string().min(16).optional(), // bucket-scoped token, signing only
+    R2_SECRET_ACCESS_KEY: z.string().min(32).optional(),
+    RL_UPLOAD: rateLimiter, // per building: createUpload
+    // Embeddings (ADR 0009): Workers AI bge-m3, or the deterministic fake.
+    EMBEDDINGS: z.enum(["workers-ai", "fake"]),
+    AI: binding<Ai>((v) => "run" in v).optional(),
+    // Claude (ADR 0008) through AI Gateway; "off" makes no model call at all.
+    CLAUDE_MODE: z.enum(["live", "off"]),
+    AI_TRANSCRIBE: z.enum(["on", "off"]),
+    ANTHROPIC_API_KEY: z.string().min(20).optional(),
+    AI_GATEWAY_URL: z.url({ protocol: /^https$/ }).optional(),
+    AI_GATEWAY_TOKEN: z.string().min(20).optional(),
+    AI_MODEL_CLASSIFY: z.string().regex(/^claude-[a-z0-9-]+$/),
+    AI_MODEL_TRANSCRIBE: z.string().regex(/^claude-[a-z0-9-]+$/),
+    AI_GLOBAL_MONTHLY_LIMIT_USD: usd,
+    AI_BUILDING_MONTHLY_LIMIT_USD: usd,
     CF_VERSION_METADATA: binding<WorkerVersionMetadata>((v) => "id" in v).optional(),
   })
   .refine((env) => env.DATABASE_URL_APP !== undefined || env.HYPERDRIVE_APP !== undefined, {
@@ -52,6 +82,10 @@ const EnvSchema = z
   .refine((env) => env.MCP_OAUTH === "off" || env.MCP_RESOURCE_URL !== undefined, {
     message: "MCP_RESOURCE_URL is required when MCP_OAUTH is on",
     path: ["MCP_RESOURCE_URL"],
+  })
+  .refine((env) => env.EMBEDDINGS === "fake" || env.AI !== undefined, {
+    message: "The AI binding is required for Workers AI embeddings",
+    path: ["AI"],
   })
   .refine(
     (env) =>
@@ -110,4 +144,46 @@ export function turnstileConfig(env: Env): TurnstileConfig {
     siteKey: env.TURNSTILE_SITE_KEY ?? "",
     secretKey: env.TURNSTILE_SECRET_KEY ?? "",
   };
+}
+
+export interface R2Signing {
+  accountId: string;
+  bucket: string;
+  jurisdiction: "eu" | "default";
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+/**
+ * The presigning credentials in presigned mode, or null when any is missing
+ * (the upload action answers "unavailable"; nothing else depends on them).
+ */
+export function r2Signing(env: Env): R2Signing | null {
+  const { R2_ACCOUNT_ID: accountId, R2_ACCESS_KEY_ID: accessKeyId } = env;
+  const secretAccessKey = env.R2_SECRET_ACCESS_KEY;
+  if (!accountId || !accessKeyId || !secretAccessKey) return null;
+  return {
+    accountId,
+    bucket: env.R2_BUCKET,
+    jurisdiction: env.R2_JURISDICTION,
+    accessKeyId,
+    secretAccessKey,
+  };
+}
+
+export interface ClaudeConfig {
+  apiKey: string;
+  gatewayUrl: string;
+  gatewayToken: string;
+}
+
+/**
+ * Claude through AI Gateway, or null when CLAUDE_MODE is off or a secret is
+ * missing: ingestion then classifies by rules and skips transcription.
+ */
+export function claudeConfig(env: Env): ClaudeConfig | null {
+  const { ANTHROPIC_API_KEY: apiKey, AI_GATEWAY_URL: gatewayUrl } = env;
+  const gatewayToken = env.AI_GATEWAY_TOKEN;
+  if (env.CLAUDE_MODE === "off" || !apiKey || !gatewayUrl || !gatewayToken) return null;
+  return { apiKey, gatewayUrl, gatewayToken };
 }

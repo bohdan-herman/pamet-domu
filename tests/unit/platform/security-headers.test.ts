@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   contentSecurityPolicy,
+  uploadOriginOf,
   createNonce,
   cspNonce,
   securityHeaders,
@@ -51,9 +52,54 @@ describe("contentSecurityPolicy", () => {
     expect(directives.get("frame-src")).toBe("https://challenges.cloudflare.com");
   });
 
+  it("connects only to itself, plus the exact upload origin when there is one", () => {
+    expect(directives.get("connect-src")).toBe("'self'");
+    const origin = "https://0123456789abcdef0123456789abcdef.eu.r2.cloudflarestorage.com";
+    const withUploads = contentSecurityPolicy("n", { https: true, uploadOrigin: origin });
+    expect(withUploads).toContain(`connect-src 'self' ${origin};`);
+  });
+
+  it("runs workers (pdf.js) from its own origin only", () => {
+    expect(directives.get("worker-src")).toBe("'self'");
+  });
+
   it("upgrades insecure requests only on https", () => {
     expect(directives.has("upgrade-insecure-requests")).toBe(true);
     expect(contentSecurityPolicy("n", { https: false })).not.toContain("upgrade-insecure-requests");
+  });
+});
+
+describe("uploadOriginOf", () => {
+  const account = "0123456789abcdef0123456789abcdef";
+
+  it("names the EU S3 endpoint of the account in presigned mode", () => {
+    expect(
+      uploadOriginOf({
+        R2_UPLOAD_MODE: "presigned",
+        R2_ACCOUNT_ID: account,
+        R2_JURISDICTION: "eu",
+      }),
+    ).toBe(`https://${account}.eu.r2.cloudflarestorage.com`);
+    expect(
+      uploadOriginOf({
+        R2_UPLOAD_MODE: "presigned",
+        R2_ACCOUNT_ID: account,
+        R2_JURISDICTION: "default",
+      }),
+    ).toBe(`https://${account}.r2.cloudflarestorage.com`);
+  });
+
+  it("is null in worker mode or with a placeholder account", () => {
+    expect(
+      uploadOriginOf({ R2_UPLOAD_MODE: "worker", R2_ACCOUNT_ID: account, R2_JURISDICTION: "eu" }),
+    ).toBeNull();
+    expect(
+      uploadOriginOf({
+        R2_UPLOAD_MODE: "presigned",
+        R2_ACCOUNT_ID: "TODO(user)",
+        R2_JURISDICTION: "eu",
+      }),
+    ).toBeNull();
   });
 });
 

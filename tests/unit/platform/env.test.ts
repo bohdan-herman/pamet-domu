@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   appDatabase,
   authDatabase,
+  claudeConfig,
   EnvError,
   parseEnv,
+  r2Signing,
   turnstileConfig,
 } from "@/server/platform/env";
 
 const KEY = "a".repeat(64);
 const queue = { send: async () => undefined };
 const limiter = { limit: async () => ({ success: true }) };
+const bucket = { put: async () => null, get: async () => null, head: async () => null };
 const valid = {
   DB_CONTEXT_HMAC_KEY: KEY,
   DATABASE_URL_APP: "postgresql://app_user:pw@db.example/neondb",
@@ -22,6 +25,18 @@ const valid = {
   RL_AUTH: limiter,
   RL_SIGNIN: limiter,
   INGEST_QUEUE: queue,
+  DOCS_BUCKET: bucket,
+  R2_UPLOAD_MODE: "worker",
+  R2_BUCKET: "pamet-domu-docs-local",
+  R2_JURISDICTION: "eu",
+  RL_UPLOAD: limiter,
+  EMBEDDINGS: "fake",
+  CLAUDE_MODE: "off",
+  AI_TRANSCRIBE: "off",
+  AI_MODEL_CLASSIFY: "claude-haiku-5-5",
+  AI_MODEL_TRANSCRIBE: "claude-haiku-5-5",
+  AI_GLOBAL_MONTHLY_LIMIT_USD: "20",
+  AI_BUILDING_MONTHLY_LIMIT_USD: "2",
   UNRELATED_VAR: "ignored",
 };
 
@@ -110,5 +125,69 @@ describe("turnstileConfig", () => {
     const { TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, ...rest } = valid;
     expect(turnstileConfig(parseEnv({ ...rest, TURNSTILE_MODE: "off" }))).toEqual({ mode: "off" });
     expect(() => parseEnv({ ...rest, TURNSTILE_MODE: undefined })).toThrow(/TURNSTILE_MODE/);
+  });
+});
+
+describe("documents and AI settings (M2)", () => {
+  it("needs the AI binding only for Workers AI embeddings", () => {
+    expect(() => parseEnv({ ...valid, EMBEDDINGS: "workers-ai" })).toThrow(/AI/);
+    expect(
+      parseEnv({ ...valid, EMBEDDINGS: "workers-ai", AI: { run: async () => ({}) } }).EMBEDDINGS,
+    ).toBe("workers-ai");
+  });
+
+  it("rejects a missing bucket binding or upload limiter", () => {
+    expect(() => parseEnv({ ...valid, DOCS_BUCKET: undefined })).toThrow(/DOCS_BUCKET/);
+    expect(() => parseEnv({ ...valid, RL_UPLOAD: undefined })).toThrow(/RL_UPLOAD/);
+  });
+
+  const signing = {
+    R2_UPLOAD_MODE: "presigned",
+    R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    R2_ACCESS_KEY_ID: "k".repeat(32),
+    R2_SECRET_ACCESS_KEY: "s".repeat(64),
+  };
+
+  it("builds presigning credentials only when all three are set", () => {
+    expect(r2Signing(parseEnv({ ...valid, ...signing }))).toEqual({
+      accountId: signing.R2_ACCOUNT_ID,
+      bucket: "pamet-domu-docs-local",
+      jurisdiction: "eu",
+      accessKeyId: signing.R2_ACCESS_KEY_ID,
+      secretAccessKey: signing.R2_SECRET_ACCESS_KEY,
+    });
+    const { R2_SECRET_ACCESS_KEY, ...noSecret } = signing;
+    expect(r2Signing(parseEnv({ ...valid, ...noSecret }))).toBeNull();
+  });
+
+  it("reads a placeholder account id as unset instead of failing the app", () => {
+    const env = parseEnv({ ...valid, ...signing, R2_ACCOUNT_ID: "TODO(user)" });
+    expect(env.R2_ACCOUNT_ID).toBeUndefined();
+    expect(r2Signing(env)).toBeNull();
+  });
+
+  const claude = {
+    CLAUDE_MODE: "live",
+    ANTHROPIC_API_KEY: "sk-ant-test-0000000000000000",
+    AI_GATEWAY_URL: "https://gateway.ai.cloudflare.com/v1/acc/gw/anthropic",
+    AI_GATEWAY_TOKEN: "t".repeat(40),
+  };
+
+  it("configures Claude only when live and every secret is present", () => {
+    expect(claudeConfig(parseEnv({ ...valid, ...claude }))).toEqual({
+      apiKey: claude.ANTHROPIC_API_KEY,
+      gatewayUrl: claude.AI_GATEWAY_URL,
+      gatewayToken: claude.AI_GATEWAY_TOKEN,
+    });
+    expect(claudeConfig(parseEnv({ ...valid, ...claude, CLAUDE_MODE: "off" }))).toBeNull();
+    const { ANTHROPIC_API_KEY, ...noKey } = claude;
+    expect(claudeConfig(parseEnv({ ...valid, ...noKey }))).toBeNull();
+  });
+
+  it("refuses a gateway over plain HTTP and a model id that is not Claude's", () => {
+    expect(() => parseEnv({ ...valid, ...claude, AI_GATEWAY_URL: "http://gw.example" })).toThrow(
+      /AI_GATEWAY_URL/,
+    );
+    expect(() => parseEnv({ ...valid, AI_MODEL_CLASSIFY: "gpt-x" })).toThrow(/AI_MODEL_CLASSIFY/);
   });
 });

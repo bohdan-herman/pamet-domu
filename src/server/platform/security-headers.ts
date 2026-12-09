@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { base64url } from "./crypto";
 
 /** A fresh CSP nonce: 128 random bits. */
@@ -11,14 +12,21 @@ export function createNonce(): string {
  * the nonce from the request's Content-Security-Policy header while rendering
  * and puts it on its own scripts; 'strict-dynamic' lets those load chunks.
  */
-export function contentSecurityPolicy(nonce: string, options: { https: boolean }): string {
+export function contentSecurityPolicy(
+  nonce: string,
+  options: { https: boolean; uploadOrigin?: string | null },
+): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    // Presigned uploads go straight to the bucket's S3 endpoint (ADR 0007).
+    `connect-src 'self'${options.uploadOrigin ? ` ${options.uploadOrigin}` : ""}`,
+    // The pdf.js viewer runs its parser in a same-origin worker (M2.8);
+    // without this, worker-src falls back to script-src's 'strict-dynamic'.
+    "worker-src 'self'",
     // Turnstile renders its challenge in an iframe (sign-up, sign-in).
     "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
@@ -29,7 +37,20 @@ export function contentSecurityPolicy(nonce: string, options: { https: boolean }
   ].join("; ");
 }
 
-/** Headers for every response the Worker renders (asserted in tests/e2e). */
+const PresignedUploads = z.object({
+  R2_UPLOAD_MODE: z.literal("presigned"),
+  R2_ACCOUNT_ID: z.string().regex(/^[0-9a-f]{32}$/),
+  R2_JURISDICTION: z.enum(["eu", "default"]),
+});
+
+/** The exact R2 S3 origin the browser uploads to, or null (worker mode, unset). */
+export function uploadOriginOf(env: unknown): string | null {
+  const parsed = PresignedUploads.safeParse(env);
+  if (!parsed.success) return null;
+  const eu = parsed.data.R2_JURISDICTION === "eu" ? ".eu" : "";
+  return `https://${parsed.data.R2_ACCOUNT_ID}${eu}.r2.cloudflarestorage.com`;
+}
+
 /**
  * The nonce in a CSP header value, for the rare inline script a page renders
  * itself (Next.js reads its own nonce from the same request header). None
