@@ -33,6 +33,99 @@ enum MembershipStatus {
   @@map("membership_status")
 }
 
+enum Visibility {
+  board // board members only
+  owners // every member, once published
+  unit // board + owners of documents.unit_id, once published
+
+  @@map("visibility")
+}
+
+enum DocType {
+  bylaws
+  house_rules
+  assembly_minutes
+  board_minutes
+  contract
+  inspection_report
+  annual_accounts
+  insurance_policy
+  legal_text
+  letter
+  other
+
+  @@map("doc_type")
+}
+
+enum DocStatus {
+  uploading
+  uploaded
+  processing
+  review
+  ready
+  failed
+
+  @@map("doc_status")
+}
+
+enum TextSource {
+  pdf_text
+  ai_transcription
+  mixed
+
+  @@map("text_source")
+}
+
+enum IngestStepKind {
+  text
+  classify
+  chunk_embed
+  extract
+  verify
+  recheck
+  derive
+
+  @@map("ingest_step_kind")
+}
+
+enum StepStatus {
+  pending
+  running
+  done
+  failed
+  skipped
+
+  @@map("step_status")
+}
+
+enum AiPurpose {
+  classify
+  transcribe
+  extract
+  recheck
+  chat
+  draft_reply
+
+  @@map("ai_purpose")
+}
+
+enum AiCallStatus {
+  reserved
+  settled
+  released
+  failed
+
+  @@map("ai_call_status")
+}
+
+enum BudgetScope {
+  global_month
+  building_month
+  user_day
+
+  @@map("budget_scope")
+}
+
 enum ActorKind {
   user
   mcp
@@ -61,6 +154,9 @@ model User {
   memberships      Membership[]
   buildingsCreated Building[]
   invitesCreated   Invite[]
+  documents        Document[]
+  aiCalls          AiCall[]
+  budgets          BudgetCounter[]
 
   oauthClients       OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
@@ -346,12 +442,18 @@ model Building {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
   units       Unit[]
   memberships Membership[]
   unitOwners  UnitOwner[]
   invites     Invite[]
   auditLog    AuditLog[]
+  documents   Document[]
+  pages       DocumentPage[]
+  chunks      Chunk[]
+  ingestSteps IngestStep[]
+  aiCalls     AiCall[]
+  budgets     BudgetCounter[]
 
   @@map("buildings")
 }
@@ -366,9 +468,10 @@ model Unit {
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  building Building    @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  owners   UnitOwner[]
-  invites  Invite[]
+  building  Building    @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  owners    UnitOwner[]
+  invites   Invite[]
+  documents Document[]
 
   @@unique([buildingId, label])
   @@unique([buildingId, id]) // target of composite foreign keys: a unit never crosses buildings
@@ -450,4 +553,191 @@ model AuditLog {
 
   @@index([buildingId, createdAt(sort: Desc)])
   @@map("audit_log")
+}
+
+// ─────────────────────────────── documents (M2) ───────────────────────────────
+// SQL (migration 20261209100000_documents_and_ingestion): RLS enabled + forced,
+// policies, column grants, the visibility copy/propagate triggers, the
+// partial and unique indexes, chunks.tsv (generated) and the AI budget
+// functions. Visibility rules: architecture § 6.1.
+
+model Document {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId        String      @map("building_id") @db.Uuid
+  unitId            String?     @map("unit_id") @db.Uuid // required iff visibility = unit (SQL CHECK)
+  title             String      @db.VarChar(200)
+  docType           DocType     @default(other) @map("doc_type")
+  visibility        Visibility
+  published         Boolean     @default(false) // owners see nothing until the board publishes
+  status            DocStatus   @default(uploading)
+  fileKey           String      @map("file_key") // R2 key: ids only, no names or personal data; demo copies share template keys (M7)
+  fileSha256        String      @map("file_sha256") @db.Char(64) // client-declared; the consumer recomputes it
+  mimeType          String      @map("mime_type") @db.VarChar(64)
+  sizeBytes         Int         @map("size_bytes")
+  pageCount         Int?        @map("page_count")
+  language          String?     @db.VarChar(8)
+  documentDate      DateTime?   @map("document_date") @db.Date
+  textSource        TextSource? @map("text_source")
+  contentVersion    Int         @default(1) @map("content_version")
+  isSynthetic       Boolean     @default(false) @map("is_synthetic") // seed corpus label
+  sourceNote        String?     @map("source_note") @db.VarChar(300) // e.g. "Official text, retrieved 2026-12-08"
+  suspiciousContent Boolean     @default(false) @map("suspicious_content") // injection heuristic (M2.7)
+  processingError   String?     @map("processing_error") @db.VarChar(40) // an error code, never free text
+  uploadedById      String?     @map("uploaded_by_id") @db.Uuid
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3) // ms: the drive cursor carries a JS Date
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  building    Building       @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  unit        Unit?          @relation(fields: [buildingId, unitId], references: [buildingId, id], onDelete: Restrict)
+  uploadedBy  User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  pages       DocumentPage[]
+  chunks      Chunk[]
+  ingestSteps IngestStep[]
+
+  @@unique([buildingId, id]) // target of composite foreign keys
+  @@index([buildingId, docType, documentDate(sort: Desc)])
+  @@index([buildingId, status])
+  @@index([fileKey]) // R2 purge: is this object still referenced?
+  @@index([title(ops: raw("gin_trgm_ops"))], map: "documents_title_trgm_idx", type: Gin) // drive search
+  // SQL: documents_drive_live_idx (building_id, created_at desc, id) where deleted_at is null
+  // SQL: documents_building_sha_uq unique (building_id, file_sha256) where deleted_at is null
+  // SQL: check ((visibility = 'unit') = (unit_id is not null)); check (not published or status in ('review', 'ready'))
+  @@map("documents")
+}
+
+/// Text layer per page. Visibility columns are copied from documents by trigger.
+model DocumentPage {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String     @map("document_id") @db.Uuid
+  buildingId String     @map("building_id") @db.Uuid
+  visibility Visibility
+  unitId     String?    @map("unit_id") @db.Uuid
+  published  Boolean
+  pageNo     Int        @map("page_no")
+  text       String
+  textSource TextSource @map("text_source")
+  charCount  Int        @map("char_count")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  document Document @relation(fields: [buildingId, documentId], references: [buildingId, id], onDelete: Cascade)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, pageNo])
+  @@index([buildingId])
+  @@map("document_pages")
+}
+
+/// Retrieval unit. The embedding is written by raw SQL; tsv is generated (ADR 0009).
+model Chunk {
+  id          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId  String                        @map("document_id") @db.Uuid
+  buildingId  String                        @map("building_id") @db.Uuid
+  visibility  Visibility
+  unitId      String?                       @map("unit_id") @db.Uuid
+  published   Boolean
+  superseded  Boolean                       @default(false) // down-weighted and labelled in prompts (M3)
+  ordinal     Int
+  pageFrom    Int                           @map("page_from")
+  pageTo      Int                           @map("page_to")
+  charStart   Int                           @map("char_start") // offset in page_from text
+  charEnd     Int                           @map("char_end") // offset in page_to text
+  heading     String? // "Čl. 14 Práva a povinnosti", "Usnesení č. 4"
+  text        String
+  tokenCount  Int                           @map("token_count")
+  contentHash String                        @map("content_hash") @db.Char(64)
+  embedding   Unsupported("halfvec(1024)")? // bge-m3; raw SQL only
+  tsv         Unsupported("tsvector")?      @default(dbgenerated("to_tsvector('cs_simple'::regconfig, ((COALESCE(heading, ''::text) || ' '::text) || text))")) // SQL: GENERATED ALWAYS … STORED
+  createdAt   DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime                      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  document Document @relation(fields: [buildingId, documentId], references: [buildingId, id], onDelete: Cascade)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, ordinal])
+  @@index([buildingId]) // exact vector scan and FTS are both filtered by building first
+  @@index([tsv], map: "chunks_tsv_gin", type: Gin)
+  @@map("chunks")
+}
+
+/// Idempotent ingestion state machine: one row per (document, version, step).
+model IngestStep {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId     String         @map("document_id") @db.Uuid
+  buildingId     String         @map("building_id") @db.Uuid
+  contentVersion Int            @map("content_version")
+  step           IngestStepKind
+  status         StepStatus     @default(pending)
+  attempts       Int            @default(0) @db.SmallInt
+  runId          String         @map("run_id") @db.Uuid
+  startedAt      DateTime?      @map("started_at") @db.Timestamptz(6)
+  finishedAt     DateTime?      @map("finished_at") @db.Timestamptz(6)
+  lastError      String?        @map("last_error") @db.VarChar(40) // an error code, never free text
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  document Document @relation(fields: [buildingId, documentId], references: [buildingId, id], onDelete: Cascade)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, contentVersion, step])
+  @@index([status, updatedAt]) // reclaim stuck steps
+  @@map("ingest_steps")
+}
+
+// ─────────────────────────── AI usage and budgets (M2) ───────────────────────────
+// Written only by app.reserve_ai_budget / app.settle_ai_call (security definer).
+
+/// Ledger of every Claude call: the source of truth for cost. Never holds prompt text.
+model AiCall {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId       String?      @map("building_id") @db.Uuid
+  userId           String?      @map("user_id") @db.Uuid
+  purpose          AiPurpose
+  model            String       @db.VarChar(64)
+  promptVersion    String       @map("prompt_version") @db.VarChar(40)
+  status           AiCallStatus @default(reserved)
+  reservedMicroUsd BigInt       @map("reserved_micro_usd")
+  costMicroUsd     BigInt       @default(0) @map("cost_micro_usd")
+  inputTokens      Int          @default(0) @map("input_tokens")
+  outputTokens     Int          @default(0) @map("output_tokens")
+  cacheReadTokens  Int          @default(0) @map("cache_read_tokens")
+  cacheWriteTokens Int          @default(0) @map("cache_write_tokens")
+  latencyMs        Int?         @map("latency_ms")
+  stopReason       String?      @map("stop_reason") @db.VarChar(32)
+  refusalCategory  String?      @map("refusal_category") @db.VarChar(64)
+  idempotencyKey   String       @unique @map("idempotency_key") @db.VarChar(200)
+  requestId        String?      @map("request_id") @db.VarChar(64) // log correlation, not a FK
+  settledAt        DateTime?    @map("settled_at") @db.Timestamptz(6)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building Building? @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, createdAt]) // release stale reservations
+  @@map("ai_calls")
+}
+
+/// Atomic spend counters: reserve = one UPDATE … WHERE spent + reserved + x <= limit.
+model BudgetCounter {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope            BudgetScope
+  buildingId       String?     @map("building_id") @db.Uuid
+  userId           String?     @map("user_id") @db.Uuid
+  periodStart      DateTime    @map("period_start") @db.Date
+  limitMicroUsd    BigInt      @map("limit_micro_usd")
+  spentMicroUsd    BigInt      @default(0) @map("spent_micro_usd")
+  reservedMicroUsd BigInt      @default(0) @map("reserved_micro_usd")
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building Building? @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([scope, buildingId, userId, periodStart], map: "budget_counters_period_uq") // SQL: NULLS NOT DISTINCT
+  @@index([buildingId, periodStart])
+  @@map("budget_counters")
 }
