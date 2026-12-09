@@ -7,9 +7,11 @@ import type { ActionErrorCode, FieldErrors, FormError } from "@/lib/form-state";
 import { AccessError } from "@/server/auth/guards";
 import { createLogger } from "@/server/platform/logger";
 
-/** Every form posts its locale; anything else falls back to Czech. */
-export const localeOf = (formData: FormData): Locale =>
-  z.enum(["cs", "en"]).catch("cs").parse(formData.get("locale"));
+/** A locale from the client (typed actions too); anything else falls back to Czech. */
+export const asLocale = (value: unknown): Locale => z.enum(["cs", "en"]).catch("cs").parse(value);
+
+/** Every form posts its locale. */
+export const localeOf = (formData: FormData): Locale => asLocale(formData.get("locale"));
 
 const MESSAGE_KEY: Record<ActionErrorCode, string> = {
   invalid: "invalid",

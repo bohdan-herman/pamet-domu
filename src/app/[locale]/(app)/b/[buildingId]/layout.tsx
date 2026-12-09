@@ -1,11 +1,9 @@
 import { getTranslations } from "next-intl/server";
-import { notFound } from "next/navigation";
 import { AppFrame } from "@/components/app-frame";
 import { pageLocale } from "@/i18n/locale";
 import { systemMessages } from "@/i18n/system-messages";
 import { typesetText } from "@/lib/typeset";
 import { memberOnPage } from "@/server/auth/pages";
-import { getBuildingSummary } from "@/server/dal/buildings";
 
 export default async function BuildingLayout({
   children,
@@ -14,8 +12,7 @@ export default async function BuildingLayout({
   const locale = await pageLocale(params);
   const { buildingId } = await params;
   const viewer = await memberOnPage(locale, buildingId, `/${locale}/b/${buildingId}`);
-  const building = await getBuildingSummary(viewer);
-  if (!building) notFound();
+  const { building } = viewer;
   const t = await getTranslations({ locale, namespace: "Nav" });
   const role = viewer.role === "board" ? t("roleBoard") : t("roleOwner");
 
@@ -29,6 +26,7 @@ export default async function BuildingLayout({
         main: t("main"),
         skip: t("skip"),
         home: t("home"),
+        documents: t("documents"),
         settings: t("settings"),
         signOut: t("signOut"),
         otherBuildings: t("otherBuildings"),

@@ -215,6 +215,65 @@
   .badge-neutral {
     @apply bg-subtle text-ink-muted;
   }
+  .badge-warning {
+    @apply bg-warning-subtle text-warning-ink;
+  }
+  .badge-info {
+    @apply bg-accent-subtle text-accent-ink;
+  }
+
+  /* Stamp — 02-design-system § 8.3: uppercase caption 600, square, stamp ink */
+  .stamp {
+    @apply inline-flex h-5 items-center border border-current px-1.5 text-caption font-semibold tracking-[0.06em] whitespace-nowrap text-stamp uppercase;
+  }
+
+  /* Row edges — C§6, 02 § 8.1: board-only hatched, unit dotted, in the gutter */
+  .row-edge-board,
+  .row-edge-unit {
+    @apply relative;
+  }
+  .row-edge-board::before,
+  .row-edge-unit::before {
+    @apply absolute inset-y-2 left-0 w-0.75;
+    content: "";
+  }
+  .row-edge-board::before {
+    background: var(--pattern-board);
+  }
+  .row-edge-unit::before {
+    background: var(--pattern-unit);
+  }
+
+  /* Stage tracker — C§18: six 4 px bars */
+  .stage-bar {
+    @apply h-1 rounded-full bg-line;
+  }
+  .stage-bar[data-state="done"] {
+    @apply bg-success;
+  }
+  .stage-bar[data-state="current"] {
+    @apply bg-accent;
+  }
+  .stage-bar[data-state="failed"] {
+    @apply bg-danger;
+  }
+
+  /* Drop zone and visibility radio cards — C§21 */
+  .dropzone {
+    @apply flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-container border border-dashed border-line-strong bg-surface p-4 text-center text-sm text-ink hover:bg-hover;
+  }
+  .dropzone[data-dragging] {
+    @apply border-2 border-accent bg-accent-subtle;
+  }
+  .radio-card {
+    @apply flex cursor-pointer items-start gap-3 rounded-container border border-line bg-raised p-3 hover:bg-hover has-checked:border-accent has-checked:bg-accent-subtle;
+  }
+  .progress {
+    @apply h-1.5 w-full overflow-hidden rounded-full bg-subtle;
+  }
+  .progress > span {
+    @apply block h-full bg-accent;
+  }
 
   /* Skeleton — C§16: shown only after 300 ms */
   .skeleton {
