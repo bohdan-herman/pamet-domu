@@ -67,10 +67,10 @@ npx wrangler hyperdrive create pamet-domu-app  --connection-string="postgres://a
 npx wrangler hyperdrive create pamet-domu-auth --connection-string="postgres://auth_svc:…@<direct-host>/neondb?sslmode=require" --caching-disabled
 
 # R2 (after the user enables R2)
-npx wrangler r2 bucket create pamet-domu-docs-preview   # add --jurisdiction eu if D2 = yes
-npx wrangler r2 bucket create pamet-domu-docs
-npx wrangler r2 bucket cors set pamet-domu-docs-preview --file infra/r2-cors.preview.json
-npx wrangler r2 bucket cors set pamet-domu-docs --file infra/r2-cors.production.json
+npx wrangler r2 bucket create pamet-domu-docs-preview --jurisdiction eu   # D2
+npx wrangler r2 bucket create pamet-domu-docs --jurisdiction eu
+npx wrangler r2 bucket cors set pamet-domu-docs-preview --jurisdiction eu --file infra/r2-cors.preview.json
+npx wrangler r2 bucket cors set pamet-domu-docs --jurisdiction eu --file infra/r2-cors.production.json
 
 # Queues
 npx wrangler queues create pamet-domu-ingest-preview
@@ -82,13 +82,18 @@ npx wrangler queues create pamet-domu-ingest-dlq
 npx wrangler secret put BETTER_AUTH_SECRET --env preview      # … and every secret in § 5, per env
 ```
 
-R2 CORS (`infra/r2-cors.*.json`, created in M2):
+R2 CORS (`infra/r2-cors.preview.json`, `infra/r2-cors.production.json`,
+written in M2; the CSP's `connect-src` allows exactly the bucket's S3
+origin, `uploadOriginOf()`):
 
 ```json
-[{ "AllowedOrigins": ["https://pamet-domu-preview.bohdan-herman.workers.dev"],
-   "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"],
-   "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 600 }]
+{ "rules": [{ "allowed": { "origins": ["https://pamet-domu-preview.bohdan-herman.workers.dev"],
+                           "methods": ["PUT"], "headers": ["Content-Type"] },
+              "exposeHeaders": ["ETag"], "maxAgeSeconds": 600 }] }
 ```
+
+(R2's own format, as `wrangler r2 bucket cors set` expects; it refuses the
+S3-style `AllowedOrigins` keys.)
 
 ## 5. Secrets
 
@@ -155,6 +160,22 @@ pnpm check:hyperdrive                                                  # caching
 CI deploys preview on every push to `main` once the repository has the
 secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until then the job
 skips with a notice. It does not migrate Neon (ADR 0005).
+
+## 11. As built — M2 (written 2026-12-09, nothing created)
+
+Build mode: no Cloudflare resource was created. `wrangler.jsonc` declares
+what M8 needs: `DOCS_BUCKET` (`pamet-domu-docs-preview` / `pamet-domu-docs`,
+EU jurisdiction; Miniflare `pamet-domu-docs-local` locally), `RL_UPLOAD`, the
+`AI` binding (Workers AI `bge-m3`, preview and production only), vars
+`R2_UPLOAD_MODE`, `R2_BUCKET`, `R2_JURISDICTION`, `EMBEDDINGS`, `CLAUDE_MODE`,
+`AI_TRANSCRIBE`, `AI_MODEL_*`, monthly AI limits, and placeholders
+**TODO(user)** for `R2_ACCOUNT_ID` and the AI Gateway URL's account id.
+Before the M8 deploy: the two buckets with CORS, one bucket-scoped R2 token
+per bucket (secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`), an
+authenticated AI Gateway `pamet-domu` with payload logging off (secret
+`AI_GATEWAY_TOKEN`), `ANTHROPIC_API_KEY`, and the three M2 migrations on Neon.
+Until the R2 secrets exist, uploads answer "unavailable"; until the Claude
+secrets exist, ingestion classifies by rules and skips transcription.
 
 ## 10. As built — M1 finishing pass (2026-12-09)
 

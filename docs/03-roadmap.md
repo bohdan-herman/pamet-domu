@@ -159,30 +159,30 @@ locally, ≈ 3–6 ms expected at Frankfurt placement ([`perf.md`](perf.md)).
 **Goal:** the board uploads PDFs with a visibility, watches them get read,
 classified, chunked and embedded; members browse only what they may see.
 
-- [ ] **M2.1** Tables + RLS: `documents`, `document_pages`, `chunks`,
+- [x] **M2.1** Tables + RLS: `documents`, `document_pages`, `chunks`,
   `ingest_steps`; visibility copy/propagate triggers; generated `tsv`; partial
-  and unique indexes.
-- [ ] **M2.2** R2: bucket CORS; presigned PUT via `aws4fetch` (one key, one
+  and unique indexes. — *written (unverified until M8)*
+- [x] **M2.2** R2: bucket CORS; presigned PUT via `aws4fetch` (one key, one
   content type, 10 min); `confirmUpload` (size, `%PDF-`); keys without
-  personal data; `RL_UPLOAD`; limits 20 MB / 200 pages.
-- [ ] **M2.3** Queue consumer: step state machine, idempotent claims in
-  `ingest_steps`, retries, DLQ, reclaim of stuck steps; server-side SHA-256.
-- [ ] **M2.4** Text layer: `unpdf` per page *(D1)*; AI transcription fallback
-  with `claude-haiku-5-5` *(D3)* behind a flag; per-step time budget.
-- [ ] **M2.5** AI client via AI Gateway (authenticated, payload logging off),
+  personal data; `RL_UPLOAD`; limits 20 MB / 200 pages. — *written (unverified until M8)*
+- [x] **M2.3** Queue consumer: step state machine, idempotent claims in
+  `ingest_steps`, retries, DLQ, reclaim of stuck steps; server-side SHA-256. — *written (unverified until M8)*
+- [x] **M2.4** Text layer: `unpdf` per page *(D1)*; AI transcription fallback
+  with `claude-haiku-5-5` *(D3)* behind a flag; per-step time budget. — *written (unverified until M8)*
+- [x] **M2.5** AI client via AI Gateway (authenticated, payload logging off),
   `ai_calls` ledger, `app.reserve_ai_budget` / `app.settle_ai_call`, refusal
-  handling; classification step with structured output.
-- [ ] **M2.6** Structure-aware chunking; embeddings with Workers AI `bge-m3`
-  into `halfvec(1024)`; deterministic fake embedder for tests.
-- [ ] **M2.7** Injection heuristic at ingestion → `suspicious_content` flag
-  (shown in review later).
-- [ ] **M2.8** Drive UI: list (filters, keyset pagination), upload dialog with
+  handling; classification step with structured output. — *written (unverified until M8)*
+- [x] **M2.6** Structure-aware chunking; embeddings with Workers AI `bge-m3`
+  into `halfvec(1024)`; deterministic fake embedder for tests. — *written (unverified until M8)*
+- [x] **M2.7** Injection heuristic at ingestion → `suspicious_content` flag
+  (shown in review later). — *written (unverified until M8)*
+- [x] **M2.8** Drive UI: list (filters, keyset pagination), upload dialog with
   visibility, publish toggle, status polling, retry, empty states; file route
-  with RLS + Range; pdf.js viewer (lazy) with page jump.
+  with RLS + Range; pdf.js viewer (lazy) with page jump. — *written (unverified until M8)*
 - [ ] **M2.9** Seed corpus v1: `seed-corpus/bible.md`, 10 synthetic documents
   + official legal texts, HTML → PDF render script with watermark,
-  `manifest.json`; `pnpm db:seed`.
-- [ ] **M2.10** Canary tests for drive, file stream, status endpoint (T6).
+  `manifest.json`; `pnpm db:seed`. — *written except the official legal texts (downloading them needs the user's OK)*
+- [x] **M2.10** Canary tests for drive, file stream, status endpoint (T6). — *written (unverified until M8)*
 
 **Acceptance:** US-04, US-05, US-06; a 10-page text PDF reaches `review` p95
 ≤ 90 s on preview; duplicate upload detected; owner cannot list, open or
@@ -195,6 +195,33 @@ same message twice), e2e (upload → status → publish → owner sees it), T6.
 **Performance checks:** `/documents` JS ≤ 170 KB gzip; viewer chunk lazy;
 list p95 ≤ 300 ms at 500 documents; carried over from M1: the members page
 ≤ 300 ms p95 on preview (measured 0.9–1.5 s, `perf.md`).
+
+**As built (M2, written 2026-12-09, unverified until M8).** Migrations
+`20261209100000_documents_and_ingestion` (the six tables, triggers, RLS,
+`app.stale_ingest_steps`, `app.reserve_ai_budget`, `app.settle_ai_call`,
+`app.release_stale_ai_reservations`), `20261209100100_documents_insert_id`
+(the app chooses a document's id, so the R2 key exists before the row) and
+`20261209100200_documents_created_at_ms` (millisecond `created_at`, so the
+drive's keyset cursor is exact) — local Docker only. Queue and cron work is
+dispatched by `worker.ts` as internal POSTs to `/api/internal/{ingest,jobs}`
+(HMAC token, 404 from outside), so Prisma, unpdf and the Claude SDK stay out
+of the Worker's entry code. Routes carry the building:
+`/api/b/:building/documents/:id/{file,status,upload}`. Uploads are presigned
+PUTs on preview/production and a Worker route locally (Miniflare has no S3
+endpoint). Claude is off until its secrets exist (`CLAUDE_MODE`):
+classification falls back to rules, scanned pages fail with
+`no_text_layer`. The "Vytěžení" stage shows done until M4. Not built: the
+desktop split view (the document opens as its own page), page thumbnails in
+the viewer, and keyboard shortcuts (`u`, `j`/`k`); text search over chunks
+comes with M3. Members page (M1 carry-over): the guard now loads the
+membership and the building summary in one transaction instead of three
+(`findMemberContext`), to be re-measured on preview in M8. Tests written,
+not yet run: unit (chunker, keys, magic
+bytes, injection, embeddings, Range, stages, schemas, env, costs, rules),
+DB (`tests/db/documents.test.ts`, policy matrix for the six tables),
+integration (`tests/integration/documents.test.ts`: pipeline with fakes,
+redelivery, duplicates, checksum, paging, forged viewer), e2e
+(`tests/e2e/documents.spec.ts`, desktop + phone, T6 by URL).
 
 ---
 

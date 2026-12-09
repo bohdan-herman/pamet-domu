@@ -133,6 +133,23 @@ M4 eval, keep chat and drafts on Opus 5.5.
 - Bad: AI transcription as a text layer is not deterministic; such documents
   carry a badge and lower confidence.
 
+## As built (M2, written 2026-12-09, unverified until M8)
+
+`src/server/ai/`: the SDK goes through AI Gateway with
+`cf-aig-authorization` and `cf-aig-collect-log-payload: false`, two SDK
+retries. `callStructured()` reserves the estimate
+(`app.reserve_ai_budget`, idempotency key per step attempt), calls
+`messages.create` with `output_config.format` from a zod schema and the
+system prompt cached, checks `stop_reason` (`refusal`, `max_tokens`) before
+parsing, validates with zod and settles the real cost (`app.settle_ai_call`;
+on any failure the reservation is released). Classification
+(`classify.v1`, effort low) and transcription (`transcribe.v1`, four pages a
+call, at most 40 pages, behind `AI_TRANSCRIBE`) use Haiku. The document is
+wrapped in `<document>` tags with closing tags defused. With
+`CLAUDE_MODE=off` (local, preview until the secrets exist) no call is made:
+classification by keyword rules, no transcription. Unknown models are priced
+as the most expensive one.
+
 ## Links
 
 - https://platform.claude.com/docs/en/build-with-claude/citations

@@ -425,6 +425,24 @@ transcription with `claude-haiku-5-5` (structured output `{pages:[{page,
 text}]}`), stored with `text_source = ai_transcription` and shown with a badge.
 Both paths produce the same `document_pages`.
 
+*As built (M2, written 2026-12-09, unverified until M8):* the consumer in
+`worker.ts` does not run the steps itself: it POSTs each message to
+`/api/internal/ingest` on the same Worker's Next.js handler (an HMAC token
+derived from `BETTER_AUTH_SECRET`; the edge wrapper answers 404 to any
+outside request for `/api/internal/*`), and the cron handler does the same
+with `/api/internal/jobs` (release stale reservations, re-send stuck steps).
+One copy of Prisma, unpdf and the Claude SDK lives in the app bundle. A
+step's result, its `done` and the next step's `pending` row commit in one
+transaction; the message is sent after the commit, and a lost send is
+re-sent by the reclaim job. The claim is `insert … on conflict do update …
+where pending, or running with an expired 15-minute lease`, at most 5
+attempts. The text step recomputes the SHA-256 and compares size and hash
+with the declared ones. Locally (`R2_UPLOAD_MODE=worker`) the browser PUTs
+the file to `/api/b/:building/documents/:id/upload` instead of R2 (Miniflare
+has no S3 endpoint); confirm and everything after are the same. Extraction
+(`extract` … `derive`) arrives with M4; until then `chunk_embed` sets
+`review`.
+
 ### 7.2 Verified extraction (two passes)
 
 ```mermaid
@@ -645,6 +663,14 @@ export const RevokeConnection = z.object({ connectionId: z.uuid() });
 | `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 metadata | none | `{resource, authorization_servers:[issuer], scopes_supported, bearer_methods_supported:["header"]}` |
 | `GET /.well-known/oauth-authorization-server` | RFC 8414 metadata | none | from Better Auth; includes `client_id_metadata_document_supported: true`, `code_challenge_methods_supported:["S256"]`, `token_endpoint_auth_methods_supported` incl. `"none"` |
 | `POST /mcp` | MCP Streamable HTTP | Bearer JWT | JSON-RPC; `GET`/`DELETE` → 405 |
+
+*As built (M2):* the document routes carry the building —
+`GET /api/b/:building/documents/:id/{file,status}` and, local upload mode
+only, `PUT …/upload` — so the membership guard needs no extra lookup;
+status is board-only and answers `304` to a matching `If-None-Match`; the
+file route serves one `Range`, `Content-Disposition: inline` (attachment
+with `?download=1`) under a fixed file name. `POST /api/internal/{ingest,jobs}`
+exist only for the Worker's own dispatch (404 from outside).
 
 ### 9.3 Internal contracts (queue, cron)
 

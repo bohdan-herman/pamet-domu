@@ -63,6 +63,16 @@ Option 1 with `bge-m3` via the Workers AI binding.
 - Vectorize rejected because the permission filter would be application
   code, which is exactly what this project argues against.
 
+## As built (M2, written 2026-12-09, unverified until M8)
+
+Chunker `src/server/ingest/chunker.ts` (articles, §, resolutions, agenda
+items and numbered clauses start sections; 300–800 tokens estimated as
+characters / 4; long paragraphs split at sentence ends; page and offsets
+kept). Embeddings `@cf/baai/bge-m3` in batches of 32, validated to 1024
+dimensions, stored as `halfvec(1024)` with one `unnest` insert per document;
+locally and in tests a deterministic hashed bag-of-words fake
+(`EMBEDDINGS=fake`). Retrieval itself is M3.
+
 ## Links
 
 - https://github.com/pgvector/pgvector

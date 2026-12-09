@@ -5,7 +5,8 @@ Maps each requirement area to the code or test that satisfies it. Status:
 engineer; the threat model ([`threat-model.md`](threat-model.md)) says *why*,
 this file says *where*. Updated at the end of every milestone.
 
-Last update: M1 (2026-12-08).
+Last update: M2 (2026-12-09, build mode). Status **written** = code and
+tests exist but the tests run only in M8 (verification).
 
 ## V1 Encoding and sanitisation / V2 Validation
 
@@ -91,3 +92,20 @@ Last update: M1 (2026-12-08).
 |---|---|---|
 | Structured JSON logs with `requestId` per request; support code shown on the error page | done | `edge.ts` (request id overwritten, never trusted from the client), `src/app/[locale]/error.tsx` (digest) |
 | Audit log for security events | done | append-only `audit_log` (no update/delete grant): building creation, units added, invite create/revoke/redeem, role change, removal; ids and enums only (`src/server/dal/audit.ts`, `app.audit`) |
+
+## M2 — documents, uploads, ingestion, AI (written, unverified until M8)
+
+| Requirement | Status | Where |
+|---|---|---|
+| Document rows and their pages and chunks readable only per the visibility predicate; children cannot be laxer than their document (TB1 I, TB2 T) | written | migration `20261209100000_documents_and_ingestion` (RLS forced, copy/propagate triggers); `tests/db/documents.test.ts`, `tests/db/policy-matrix.ts` (six new tables) |
+| Forbidden and missing documents look the same (404) on the page, the file stream and the status endpoint (T6) | written | `getDocumentDetail`, `getDocumentFile`, `getIngestStatus` (RLS + building in the route); `tests/integration/documents.test.ts` (forged viewer), `tests/e2e/documents.spec.ts` (owner by URL) |
+| Uploads: 20 MiB / 200 pages, PDF only by magic bytes, declared size and hash checked server-side, random id keys, private bucket, short-lived presigned PUT bound to key and content type, rate-limited (TB3) | written | `src/features/documents/actions.ts` (`RL_UPLOAD`), `src/server/storage/{keys,r2}.ts`, `src/lib/pdf-file.ts`, text step in `src/server/ingest/pipeline.ts`; `tests/unit/storage/r2.test.ts`, `tests/unit/lib/pdf-file.test.ts`, `tests/unit/documents/schemas.test.ts`, integration checksum test |
+| Downloads only through the Worker: `private, no-store`, `nosniff`, fixed file name, `attachment` on `?download=1` | written | `src/app/api/b/[buildingId]/documents/[documentId]/file/route.ts` |
+| Local upload route: same-origin only (Origin check), board only, size before reading the body | written | `…/upload/route.ts` (`rejectCrossSite`, `content-length`), worker mode only |
+| CSP `connect-src` names exactly the bucket's S3 origin; `worker-src 'self'` for pdf.js | written | `contentSecurityPolicy()`, `uploadOriginOf()`; `tests/unit/platform/security-headers.test.ts` |
+| Internal dispatch endpoints unreachable from outside | written | `edge.ts` (404 for `/api/internal/*`), HMAC token (`src/server/platform/internal.ts`); `tests/unit/platform/internal.test.ts` |
+| LLM01: documents passed as data in delimited blocks, closing tags defused, injection heuristic flags `suspicious_content`, no side effects from model output, zod on every model answer, refusal and `max_tokens` handled | written | `src/server/ai/{structured,prompts/*}.ts`, `src/server/ingest/injection.ts`; `tests/unit/ai/classify.test.ts`, `tests/unit/ingest/injection.test.ts` |
+| LLM10 / TB4 D: per-call budget reservation, idempotent, atomic across global / building / user counters; stale reservations released by a job | written | `app.reserve_ai_budget`, `app.settle_ai_call`, `app.release_stale_ai_reservations`; `tests/db/documents.test.ts` |
+| TB4 S/I: Claude only through an authenticated AI Gateway with payload logging off; key and gateway token are secrets; logs carry ids, counts and codes, never document text | written | `src/server/ai/client.ts`, `src/server/platform/env.ts` (`claudeConfig`), logger fields in `pipeline.ts` |
+| Audit log: upload, visibility change, publish / unpublish, retry | written | `src/server/dal/audit.ts`, `src/server/dal/documents.ts` |
+

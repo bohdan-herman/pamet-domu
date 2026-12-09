@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 (document drive and ingestion) written on `feat/build`, unverified until M8; M3 next.
 
 **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
 
@@ -25,7 +25,7 @@ Portfolio project, slot 2 (AI-native). Status: architecture and design approved 
 pnpm 12 through corepack (`corepack enable pnpm`); Node ≥ 24.11; Docker for Postgres.
 
 ```bash
-pnpm install                 # also runs prisma generate and installs the git hook
+pnpm install                 # also runs prisma generate, copies pdf.js to public/pdfjs and installs the git hook
 pnpm db:setup:local          # Docker Postgres :55432, migrate, role passwords, context key from .dev.vars
 pnpm dev                     # next dev on :3002 with local Cloudflare bindings (no CSP: that lives in worker.ts)
 pnpm build:worker            # OpenNext build + check that no .env value is embedded
@@ -46,7 +46,16 @@ pnpm build:worker && pnpm exec wrangler dev --port 8792 --var MCP_OAUTH:on \
   --var BETTER_AUTH_URL:http://localhost:8792 --var MCP_RESOURCE_URL:http://localhost:8792/mcp
 node scripts/spike-mcp-oauth.ts            # discovery → DCR → PKCE → consent → token → /mcp whoami
 pnpm check:context-isolation | check:queue | check:hyperdrive   # operator checks (docs/infra/cloudflare.md § 8)
+pnpm seed:render             # seed-corpus/source/*.html → pdf/*.pdf with the watermark (headless Chrome)
+pnpm db:seed <buildingId> <board-email>   # LOCAL: files seed-corpus into a building, runs ingestion on `pnpm dev`
 ```
+
+Documents (M2): locally R2 is Miniflare (`R2_UPLOAD_MODE=worker`: the
+browser PUTs to `/api/b/:building/documents/:id/upload`), embeddings are the
+deterministic fake and `CLAUDE_MODE=off` (classification by rules, no
+transcription). Queue and cron work runs as internal POSTs to
+`/api/internal/{ingest,jobs}` (token header, 404 from outside). Preview and
+production use presigned PUTs to the EU bucket and Workers AI `bge-m3`.
 
 `MCP_OAUTH` (wrangler var, `off` everywhere for now) switches on Better
 Auth's OAuth server, `/.well-known/oauth-*`, the allowlisted `/api/auth/*`
@@ -55,7 +64,8 @@ and Better Auth runs without the plugins (ADR 0010, M1.7).
 
 Local files (git-ignored): `.dev.vars` (local Worker secrets, from
 `.dev.vars.example`: both database URLs, the context key, `BETTER_AUTH_SECRET`,
-Cloudflare's Turnstile *test* secret), `.dev.vars.preview` (preview Worker
+Cloudflare's Turnstile *test* secret; deployed only: the R2 signing pair,
+`ANTHROPIC_API_KEY`, `AI_GATEWAY_TOKEN`), `.dev.vars.preview` (preview Worker
 secrets), `.env.owner` (Neon owner URLs). **Never put secrets in `.env`**:
 OpenNext copies `.env` values into the Worker bundle.
 

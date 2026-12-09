@@ -53,6 +53,15 @@ step, 3,000 steps/day; Durable Objects on Free — SQLite-backed only
 - Bad: polling costs requests (≈ 30 per processed document) — negligible.
 - Bad: progress is up to 2 s late; acceptable.
 
+## As built (M2, written 2026-12-09, unverified until M8)
+
+The `queue` and `scheduled` handlers in `worker.ts` hand each message or
+tick to the app as an internal POST (`/api/internal/ingest`,
+`/api/internal/jobs`) and map the answer: 2xx acknowledges, 429/5xx retries
+after 30 s, other answers are logged and acknowledged (a malformed message
+never retries). Status polling: 2 s with `ETag`/`304`, stopping when the
+document leaves `uploaded`/`processing`.
+
 ## Links
 
 - https://developers.cloudflare.com/queues/configuration/dead-letter-queues/

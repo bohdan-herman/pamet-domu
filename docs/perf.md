@@ -3,6 +3,35 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M2 — 2026-12-09, written in build mode (nothing measured yet)
+
+No measurement in M2 (build mode: M8 measures). What the code does for the
+budgets carried over:
+
+- **Worker upload (≈ 4.84 of 5 MiB gzip after M1).** `worker.ts` gained no
+  heavy imports: queue and cron work is an internal POST into the app
+  handler, so Prisma and the data layer are not bundled twice. New in the
+  app bundle: `unpdf` (dynamically imported by the text step only),
+  `@anthropic-ai/sdk`, `aws4fetch`. The browser's `pdfjs-dist` is **not**
+  bundled: `scripts/copy-pdfjs.ts` (postinstall) copies `pdf.min.mjs` and
+  its worker to `public/pdfjs/`, a static asset loaded with a runtime
+  `import()` only by the viewer. Risk for M8: `unpdf` + the SDK may push the
+  Worker past 5 MiB; the fallback is lazy-importing the SDK as well. Budget
+  unchanged.
+- **Client JS (≈ 276.9 of 280 KB, size-limit).** The drive adds a Base UI
+  Dialog (board only, already used by invites) and small client leaves
+  (list paging, tracker, controls); the viewer's pdf.js is outside the
+  bundle. `/documents` e2e budget: floor 140 + 30 KB (roadmap: ≤ 170 KB).
+  Budget unchanged; to be measured in M8.
+- **Members page (p95 ≈ 0.9–1.5 s vs 300 ms).** `requireMember()` now loads
+  the membership, the building summary and the viewer's building count in
+  one `withUser()` transaction (`findMemberContext`) instead of three, and
+  the layout, home page, titles and actions reuse `viewer.building`. Each
+  pooled transaction costs ≈ 0.1 s on preview, so this should remove about
+  0.2 s; re-measure in M8. The drive and document pages follow the same
+  rule: one transaction for everything a page needs (`loadDrive`,
+  `getDocumentDetail`).
+
 ## M1 finishing pass — 2026-12-09, preview Worker `pamet-domu-preview`
 
 Code: the M1 design-review fixes and the inert M1.7 spike, preview versions
