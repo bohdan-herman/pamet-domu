@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { z } from "zod";
-import { createDb } from "@/server/db/client";
+import { createRequestDb } from "@/server/db/client";
 import { authDatabase, getEnv } from "@/server/platform/env";
 import { findActiveMembership } from "@/server/dal/memberships";
 import { createAuth, createOAuthServerAuth, type Auth, type OAuthServerAuth } from "./better-auth";
@@ -11,7 +11,7 @@ import { createAuth, createOAuthServerAuth, type Auth, type OAuthServerAuth } fr
 export const getAuth = cache((): Auth => {
   const env = getEnv();
   return createAuth({
-    db: createDb(authDatabase(env).url),
+    db: createRequestDb(authDatabase(env).url),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
   });
@@ -25,7 +25,7 @@ export const getOAuthServerAuth = cache((buildingId?: string): OAuthServerAuth |
   const env = getEnv();
   if (env.MCP_OAUTH !== "on" || !env.MCP_RESOURCE_URL) return null;
   return createOAuthServerAuth({
-    db: createDb(authDatabase(env).url),
+    db: createRequestDb(authDatabase(env).url),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     resource: env.MCP_RESOURCE_URL,

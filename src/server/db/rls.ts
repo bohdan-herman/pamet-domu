@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import { appDatabase, getEnv } from "@/server/platform/env";
 import { REQUEST_ID_HEADER } from "@/server/platform/http";
-import { createDb } from "./client";
+import { createRequestDb } from "./client";
 import { runInContext, type DbSession, type Tx } from "./context";
 
 /**
@@ -18,7 +18,11 @@ export interface Viewer {
 const getDbSession = cache(async (): Promise<DbSession> => {
   const env = getEnv();
   const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
-  return { db: createDb(appDatabase(env).url), contextKey: env.DB_CONTEXT_HMAC_KEY, requestId };
+  return {
+    db: createRequestDb(appDatabase(env).url),
+    contextKey: env.DB_CONTEXT_HMAC_KEY,
+    requestId,
+  };
 });
 
 export async function withUser<T>(viewer: Viewer, fn: (tx: Tx) => Promise<T>): Promise<T> {
