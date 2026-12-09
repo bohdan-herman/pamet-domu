@@ -8,6 +8,8 @@ app or from their own Claude / ChatGPT through our MCP server.
 
 Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 next.
 
+**Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
+
 ## Stack
 
 - Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, next-intl (`/cs`, `/en`)

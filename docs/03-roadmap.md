@@ -11,6 +11,8 @@
 > (extraction on Sonnet only if the M4 eval holds); **D4** e-mail provider —
 > later. Tasks that depend on them are marked *(D1)* etc.
 
+> **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
+
 ## Definition of done (every milestone)
 
 - Typecheck, lint, unit, DB and e2e tests green in CI; no skipped tests.
