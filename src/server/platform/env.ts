@@ -67,8 +67,17 @@ const EnvSchema = z
     AI_GATEWAY_TOKEN: z.string().min(20).optional(),
     AI_MODEL_CLASSIFY: z.string().regex(/^claude-[a-z0-9-]+$/),
     AI_MODEL_TRANSCRIBE: z.string().regex(/^claude-[a-z0-9-]+$/),
+    AI_MODEL_CHAT: z.string().regex(/^claude-[a-z0-9-]+$/),
     AI_GLOBAL_MONTHLY_LIMIT_USD: usd,
     AI_BUILDING_MONTHLY_LIMIT_USD: usd,
+    // Each member's own daily allowance for answers (ADR 0008), by role.
+    AI_OWNER_DAILY_LIMIT_USD: usd,
+    AI_BOARD_DAILY_LIMIT_USD: usd,
+    RL_CHAT: rateLimiter, // per user: questions (10/min)
+    // Cosine similarity a passage needs to count as relevant without a
+    // full-text hit (ADR 0009 relevance floor). 0.5 until the M3.9 eval
+    // calibrates it against bge-m3.
+    RETRIEVAL_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.5),
     CF_VERSION_METADATA: binding<WorkerVersionMetadata>((v) => "id" in v).optional(),
   })
   .refine((env) => env.DATABASE_URL_APP !== undefined || env.HYPERDRIVE_APP !== undefined, {
@@ -186,4 +195,20 @@ export function claudeConfig(env: Env): ClaudeConfig | null {
   const gatewayToken = env.AI_GATEWAY_TOKEN;
   if (env.CLAUDE_MODE === "off" || !apiKey || !gatewayUrl || !gatewayToken) return null;
   return { apiKey, gatewayUrl, gatewayToken };
+}
+
+export interface ChatLimits {
+  userDayMicroUsd: number;
+  buildingMonthMicroUsd: number;
+  globalMonthMicroUsd: number;
+}
+
+/** The spend limits one member's answers count against (micro-USD). */
+export function chatLimits(env: Env, role: "board" | "owner"): ChatLimits {
+  const daily = role === "board" ? env.AI_BOARD_DAILY_LIMIT_USD : env.AI_OWNER_DAILY_LIMIT_USD;
+  return {
+    userDayMicroUsd: Math.round(daily * 1_000_000),
+    buildingMonthMicroUsd: Math.round(env.AI_BUILDING_MONTHLY_LIMIT_USD * 1_000_000),
+    globalMonthMicroUsd: Math.round(env.AI_GLOBAL_MONTHLY_LIMIT_USD * 1_000_000),
+  };
 }

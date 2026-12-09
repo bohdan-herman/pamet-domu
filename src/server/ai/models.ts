@@ -18,6 +18,19 @@ export const PURPOSE_SETTINGS: Record<
 };
 
 /**
+ * Answers (architecture § 8): Opus 5.5 with search results and citations,
+ * streamed, no tools. Thinking cannot be disabled on Opus 5.5 and counts
+ * against max_tokens, so 1,500 leaves room for it next to a ~1 K answer.
+ * The estimate is a typical answer (~8 K in incl. history, ~1 K out ≈
+ * $0.05); the daily allowance is shown as allowance ÷ estimate questions.
+ */
+export const CHAT_SETTINGS = {
+  effort: "medium",
+  maxTokens: 1_500,
+  estimateMicroUsd: 50_000,
+} as const;
+
+/**
  * List prices in micro-USD per token (= USD per million tokens), checked
  * 2026-12-09. Haiku 5.5 costs 5× more above 100 K prompt tokens; ingestion
  * prompts stay far below that. Haiku's cache-read price is not published
@@ -53,3 +66,47 @@ export function costMicroUsd(model: string, usage: TokenUsage): number {
 }
 
 export const usdToMicro = (usd: number): number => Math.round(usd * 1_000_000);
+
+/** Usage of one attempt of a call, as the API reports it (snake_case). */
+interface ApiUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+}
+
+export const tokenUsage = (usage: ApiUsage): TokenUsage => ({
+  inputTokens: usage.input_tokens,
+  outputTokens: usage.output_tokens,
+  cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+  cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+});
+
+/**
+ * Cost of a call that may have run on more than one model: with the
+ * server-side refusal fallback, `usage.iterations` lists every attempt
+ * (a declined attempt is billed too), each at its own model's price; the
+ * top-level usage covers only the attempt that answered.
+ */
+export function callCostMicroUsd(
+  model: string,
+  usage: ApiUsage & { iterations?: ReadonlyArray<ApiUsage & { model?: string | null }> | null },
+): { usage: TokenUsage; costMicroUsd: number } {
+  const attempts = usage.iterations?.length ? usage.iterations : [usage];
+  let cost = 0;
+  const total: TokenUsage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+  };
+  for (const attempt of attempts) {
+    const tokens = tokenUsage(attempt);
+    cost += costMicroUsd(("model" in attempt && attempt.model) || model, tokens);
+    total.inputTokens += tokens.inputTokens;
+    total.outputTokens += tokens.outputTokens;
+    total.cacheReadTokens += tokens.cacheReadTokens;
+    total.cacheWriteTokens += tokens.cacheWriteTokens;
+  }
+  return { usage: total, costMicroUsd: cost };
+}

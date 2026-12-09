@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costMicroUsd, usdToMicro } from "@/server/ai/models";
+import { callCostMicroUsd, costMicroUsd, usdToMicro } from "@/server/ai/models";
 
 const usage = { inputTokens: 1_000, outputTokens: 200, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
@@ -27,5 +27,29 @@ describe("costMicroUsd (ADR 0008)", () => {
   it("converts dollars to micro-dollars", () => {
     expect(usdToMicro(2)).toBe(2_000_000);
     expect(usdToMicro(0.25)).toBe(250_000);
+  });
+});
+
+describe("callCostMicroUsd: a call that fell back to another model", () => {
+  const api = { input_tokens: 1_000, output_tokens: 200 };
+
+  it("prices the top-level usage when there is a single attempt", () => {
+    expect(callCostMicroUsd("claude-opus-5-5", { ...api, iterations: null })).toEqual({
+      usage: { inputTokens: 1_000, outputTokens: 200, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      costMicroUsd: 8_000,
+    });
+  });
+
+  it("adds every attempt at its own model's price, the declined one included", () => {
+    const result = callCostMicroUsd("claude-opus-5-5", {
+      ...api,
+      iterations: [
+        { input_tokens: 1_000, output_tokens: 100 }, // the declined Opus attempt
+        { ...api, model: "claude-sonnet-5-5" }, // the fallback that answered
+      ],
+    });
+    expect(result.costMicroUsd).toBe(4_000 + 2_000 + (2_000 + 2_000));
+    expect(result.usage.inputTokens).toBe(2_000);
+    expect(result.usage.outputTokens).toBe(300);
   });
 });

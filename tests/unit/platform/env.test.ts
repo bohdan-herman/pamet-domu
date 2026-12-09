@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   appDatabase,
   authDatabase,
+  chatLimits,
   claudeConfig,
   EnvError,
   parseEnv,
@@ -35,8 +36,12 @@ const valid = {
   AI_TRANSCRIBE: "off",
   AI_MODEL_CLASSIFY: "claude-haiku-5-5",
   AI_MODEL_TRANSCRIBE: "claude-haiku-5-5",
+  AI_MODEL_CHAT: "claude-opus-5-5",
   AI_GLOBAL_MONTHLY_LIMIT_USD: "20",
   AI_BUILDING_MONTHLY_LIMIT_USD: "2",
+  AI_OWNER_DAILY_LIMIT_USD: "0.30",
+  AI_BOARD_DAILY_LIMIT_USD: "1",
+  RL_CHAT: limiter,
   UNRELATED_VAR: "ignored",
 };
 
@@ -189,5 +194,22 @@ describe("documents and AI settings (M2)", () => {
       /AI_GATEWAY_URL/,
     );
     expect(() => parseEnv({ ...valid, AI_MODEL_CLASSIFY: "gpt-x" })).toThrow(/AI_MODEL_CLASSIFY/);
+  });
+});
+
+describe("chatLimits", () => {
+  it("gives owners and the board their own daily allowance, in micro-USD", () => {
+    const env = parseEnv(valid);
+    expect(chatLimits(env, "owner")).toEqual({
+      userDayMicroUsd: 300_000,
+      buildingMonthMicroUsd: 2_000_000,
+      globalMonthMicroUsd: 20_000_000,
+    });
+    expect(chatLimits(env, "board").userDayMicroUsd).toBe(1_000_000);
+  });
+
+  it("defaults the relevance floor and rejects one outside 0..1", () => {
+    expect(parseEnv(valid).RETRIEVAL_MIN_SIMILARITY).toBe(0.5);
+    expect(() => parseEnv({ ...valid, RETRIEVAL_MIN_SIMILARITY: "1.5" })).toThrow(EnvError);
   });
 });
