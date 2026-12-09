@@ -5,7 +5,7 @@ import { memberOnPage } from "@/server/auth/pages";
 
 /**
  * Settings (04-screens § 14, design review M1, m-4): one page title, the
- * sections as tabs under it (C§7). Owners have one section and no tab bar.
+ * sections as tabs under it (C§7). Owners have two: their units and AI usage.
  */
 export default async function SettingsLayout({
   children,
@@ -20,22 +20,27 @@ export default async function SettingsLayout({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-heading font-semibold md:text-page">{t("settings")}</h1>
-      {viewer.role === "board" ? (
-        <nav
-          aria-label={t("settingsSections")}
-          className="-mt-2 flex gap-5 overflow-x-auto border-b border-line"
-        >
-          {[
-            { href: `${base}/members`, label: t("members") },
-            { href: `${base}/units`, label: t("units") },
-            { href: `${base}/invites`, label: t("invites") },
-          ].map((s) => (
-            <NavLink key={s.href} href={s.href} className="tab shrink-0">
-              {s.label}
-            </NavLink>
-          ))}
-        </nav>
-      ) : null}
+      <nav
+        aria-label={t("settingsSections")}
+        className="-mt-2 flex gap-5 overflow-x-auto border-b border-line"
+      >
+        {(viewer.role === "board"
+          ? [
+              { href: `${base}/members`, label: t("members") },
+              { href: `${base}/units`, label: t("units") },
+              { href: `${base}/invites`, label: t("invites") },
+              { href: `${base}/usage`, label: t("usage") },
+            ]
+          : [
+              { href: `${base}/units`, label: t("units") },
+              { href: `${base}/usage`, label: t("usage") },
+            ]
+        ).map((s) => (
+          <NavLink key={s.href} href={s.href} className="tab shrink-0">
+            {s.label}
+          </NavLink>
+        ))}
+      </nav>
       {children}
     </div>
   );
