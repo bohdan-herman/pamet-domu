@@ -26,6 +26,7 @@ export default async function BuildingLayout({
         main: t("main"),
         skip: t("skip"),
         home: t("home"),
+        ask: t("ask"),
         documents: t("documents"),
         settings: t("settings"),
         signOut: t("signOut"),

@@ -12,11 +12,13 @@
     "main": "Main navigation",
     "skip": "Skip to content",
     "home": "Home",
+    "ask": "Ask",
     "documents": "Documents",
     "settings": "Settings",
     "members": "Members",
     "units": "Units",
     "invites": "Invites",
+    "usage": "AI usage",
     "settingsSections": "Settings sections",
     "signOut": "Sign out",
     "account": "Account: {name}",
@@ -403,5 +405,176 @@
     "rateLimited": "You are uploading many documents at once. You can upload more in a minute.",
     "unavailable": "Uploading is not available right now. Please try again later.",
     "done": "Uploaded. Processing usually takes under a minute."
+  },
+  "Ask": {
+    "title": "Ask",
+    "board": {
+      "sent": "Question sent to the board. You’ll find the reply in Requests.",
+      "failed": "The question could not be sent. Try again.",
+      "note": "(Sent from Paměť domu; the documents did not answer the question.)"
+    },
+    "ui": {
+      "header": {
+        "new": "New question",
+        "history": "Earlier questions",
+        "historyEmpty": "No earlier questions yet.",
+        "boardScope": "Answers from board and owner documents"
+      },
+      "empty": {
+        "title": "Ask about the building’s rules.",
+        "body": "We answer only from documents you may see, and every answer shows where it comes from.",
+        "examples": "For example",
+        "example1": "Can I put an air conditioner on my balcony?",
+        "example2": "When are the quiet hours?",
+        "example3": "Who pays for repairing the windows in my flat?",
+        "limits": "What Paměť domu can’t do: legal advice, settling disputes, anything outside the building’s documents."
+      },
+      "composer": {
+        "label": "Question",
+        "placeholder": "Ask about the building’s rules…",
+        "send": "Send question",
+        "scopeOwner": "Answers only from documents you may see.",
+        "scopeBoard": "As a board member you also ask over board-only documents.",
+        "counter": "{count} of 2,000 characters",
+        "offline": "You’re offline. Send the question once you’re connected."
+      },
+      "meter": {
+        "label": "Daily allowance",
+        "left": "{left} of {total} questions left today"
+      },
+      "answer": {
+        "meta": "Answer from the building’s documents · {sources}",
+        "streaming": "Answering from documents you may see…",
+        "stop": "Stop",
+        "sourcesLater": "Sources appear when the answer is complete.",
+        "sources": "Sources",
+        "lens": "What the answer is based on",
+        "askBoard": "Ask the board",
+        "copy": "Copy answer",
+        "copied": "Answer copied.",
+        "legal": "Cites your building’s documents. Not legal advice.",
+        "done": "The answer is ready, {sources}.",
+        "stopped": "You stopped the answer."
+      },
+      "plural": {
+        "sources": {
+          "one": "1 source",
+          "few": "{n} sources",
+          "many": "{n} sources",
+          "other": "{n} sources"
+        },
+        "documents": {
+          "one": "1 document",
+          "few": "{n} documents",
+          "many": "{n} documents",
+          "other": "{n} documents"
+        },
+        "searched": {
+          "one": "Searched 1 document you may see",
+          "few": "Searched {n} documents you may see",
+          "many": "Searched {n} documents you may see",
+          "other": "Searched {n} documents you may see"
+        },
+        "passages": {
+          "one": "this 1 passage",
+          "few": "these {n} passages",
+          "many": "these {n} passages",
+          "other": "these {n} passages"
+        }
+      },
+      "cite": {
+        "label": "Source {n}: {title}, page {page}",
+        "boardOnly": "{label}, board only",
+        "revoked": "Source {n} is no longer available"
+      },
+      "source": {
+        "page": "p.\u00a0{page}",
+        "superseded": "Superseded",
+        "boardOnly": "Board only: owners can’t see this source",
+        "revoked": "The source is no longer available"
+      },
+      "vis": {
+        "board": "Board only",
+        "owners": "All owners",
+        "unit": "Unit {unit} only"
+      },
+      "notFound": {
+        "title": "Your documents don’t cover this.",
+        "body": "We found nothing on this in the documents you may see, so we don’t guess.",
+        "edit": "Edit the question",
+        "boardSees": "The board sees only this question, not the conversation.",
+        "free": "This question did not count against your daily allowance."
+      },
+      "refused": {
+        "title": "Paměť domu won’t answer this.",
+        "body": "It answers only questions about the building’s rules and documents."
+      },
+      "failed": {
+        "title": "The answer could not be finished.",
+        "body": "The AI service isn’t responding. We hide the unfinished text because its sources weren’t verified yet. The question did not count against your daily allowance.",
+        "retry": "Try again",
+        "showPartial": "Show the unfinished text",
+        "code": "Support code: {id}"
+      },
+      "limit": {
+        "title": "Today’s question allowance is used up.",
+        "body": "It renews tomorrow at 0:00. Meanwhile you can browse the documents or send the question to the board.",
+        "building": "The building’s limit for this month is used up. The board can raise it in Settings."
+      },
+      "rateLimited": "Too many questions in a minute. Try again in {seconds}\u00a0s.",
+      "revoked": {
+        "body": "One of the sources is no longer available. The answer may be out of date.",
+        "again": "Ask again"
+      },
+      "cap": "This conversation is long. Start a new question for a more precise answer.",
+      "conflict": "You already sent this question. Reload the page; the answer will be saved.",
+      "serverError": "Something went wrong on our side, not yours. Try again in a moment.",
+      "panel": {
+        "label": "Source",
+        "document": "Document",
+        "close": "Close panel",
+        "cited": "Cited in the answer · page {page}",
+        "open": "Open the whole document",
+        "revoked": "This document is no longer available. The answer may have relied on an earlier version.",
+        "prev": "Previous source",
+        "next": "Next source"
+      },
+      "lens": {
+        "owner": "We searched only the documents you may see as an owner: {documents}.",
+        "ownerUnits": "We searched only the documents you may see as the owner of unit {units}: {documents}.",
+        "board": "As a board member you also ask over board-only documents: {documents}.",
+        "given": "The model received {passages} and nothing else.",
+        "none": "The model received no passage, so it did not answer.",
+        "cited": "Cited [{n}]",
+        "unused": "Not used in the answer"
+      }
+    }
+  },
+  "Usage": {
+    "title": "AI usage",
+    "yours": "Your daily allowance",
+    "today": "{left} of {total} questions left today · renews at midnight",
+    "last30": "Last 30 days",
+    "none": "You asked nothing in the last 30 days.",
+    "day": "Day",
+    "questions": "Questions",
+    "cost": "Cost",
+    "building": "Building this month",
+    "monthOf": "{used} of {limit}",
+    "byPurpose": "By purpose",
+    "purpose": "Purpose",
+    "calls": "Calls",
+    "purpose_chat": "Answers",
+    "purpose_draft_reply": "Reply drafts",
+    "purpose_classify": "Document processing: classification",
+    "purpose_transcribe": "Document processing: transcription",
+    "purpose_extract": "Document processing: extraction",
+    "purpose_recheck": "Document processing: checks",
+    "purpose_other": "Other",
+    "byMember": "By member",
+    "member": "Member",
+    "privacy": "No question text: only counts and cost.",
+    "empty": "No usage this month yet.",
+    "limitNote": "The building’s limit is set in the app configuration."
   }
 }

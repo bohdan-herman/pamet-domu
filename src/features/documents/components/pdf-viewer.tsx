@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type * as Pdfjs from "pdfjs-dist";
 import { Alert } from "@/components/ui/form-alert";
+import { matchItems } from "@/lib/highlight";
 
 export interface PdfViewerLabels {
   viewer: string;
@@ -27,8 +28,24 @@ const PDFJS_URL = "/pdfjs/pdf.min.mjs";
 const PDFJS_WORKER_URL = "/pdfjs/pdf.worker.min.mjs";
 const MAX_WIDTH = 900;
 
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
+
+/** The rectangle around all boxes, for the one-time flash ring. */
+function bounds(boxes: Box[]): Box {
+  const left = Math.min(...boxes.map((b) => b.left));
+  const top = Math.min(...boxes.map((b) => b.top));
+  const right = Math.max(...boxes.map((b) => b.left + b.width));
+  const bottom = Math.max(...boxes.map((b) => b.top + b.height));
+  return { left, top, width: right - left, height: bottom - top };
+}
 
 async function loadPdfjs(): Promise<typeof Pdfjs> {
   const pdfjs = (await import(
@@ -42,17 +59,22 @@ async function loadPdfjs(): Promise<typeof Pdfjs> {
  * Document viewer (04-screens § 5, C§22.6): one page at fit width (max
  * 900 px) on paper, page n of N, previous/next, go to page; ← → and
  * PageUp/PageDown. Pages load lazily over Range requests from the file
- * route, which checks access on every request.
+ * route, which checks access on every request. A cited passage (`highlight`)
+ * is marked on its page from the page's text layer, scrolled into the upper
+ * part of the view, and ringed once (C§22.6).
  */
 export function PdfViewer({
   fileUrl,
   initialPage,
+  highlight,
   transcribedPages,
   locale,
   labels,
 }: {
   fileUrl: string;
   initialPage: number;
+  /** The cited text on `initialPage`. */
+  highlight?: string | null;
   transcribedPages: number[];
   locale: string;
   labels: PdfViewerLabels;
@@ -64,6 +86,7 @@ export function PdfViewer({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
+  const [boxes, setBoxes] = useState<Box[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,6 +137,28 @@ export function PdfViewer({
       target.style.height = `${Math.floor(viewport.height / ratio)}px`;
       render = pdfPage.render({ canvas: target, viewport });
       await render.promise;
+      if (cancelled || !highlight || page !== initialPage) {
+        setBoxes([]);
+        return;
+      }
+      const pdfjs = await loadPdfjs();
+      const content = await pdfPage.getTextContent();
+      const items = content.items.flatMap((item) => ("str" in item ? [item] : []));
+      const cssViewport = pdfPage.getViewport({ scale: width / base.width });
+      const found = matchItems(
+        items.map((item) => item.str),
+        highlight,
+      ).flatMap((index) => {
+        const item = items[index];
+        if (!item) return [];
+        const [, b = 0, , d = 0, x = 0, y = 0] = pdfjs.Util.transform(
+          cssViewport.transform,
+          item.transform,
+        );
+        const height = Math.hypot(b, d);
+        return [{ left: x, top: y - height, width: item.width * cssViewport.scale, height }];
+      });
+      if (!cancelled) setBoxes(found);
     })().catch(() => {
       if (!cancelled) setFailed(true);
     });
@@ -121,7 +166,12 @@ export function PdfViewer({
       cancelled = true;
       render?.cancel();
     };
-  }, [pdf, page]);
+  }, [pdf, page, highlight, initialPage]);
+
+  const firstBox = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    firstBox.current?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [boxes]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -168,11 +218,25 @@ export function PdfViewer({
       {transcribedPages.includes(page) ? <Alert tone="info">{labels.scanned}</Alert> : null}
       <div ref={frame} className="w-full max-w-[900px]">
         {pdf ? (
-          <canvas
-            ref={canvas}
-            className="border border-line bg-paper"
-            aria-label={fill(labels.pageOf, { n: page, total })}
-          />
+          <div className="relative w-fit">
+            <canvas
+              ref={canvas}
+              className="border border-line bg-paper"
+              aria-label={fill(labels.pageOf, { n: page, total })}
+            />
+            {boxes.map((box, index) => (
+              <span
+                key={`hl-${index}`}
+                ref={index === 0 ? firstBox : undefined}
+                aria-hidden
+                className="hl-box"
+                style={box}
+              />
+            ))}
+            {boxes.length > 0 ? (
+              <span aria-hidden className="hl-flash" style={bounds(boxes)} />
+            ) : null}
+          </div>
         ) : (
           <div className="flex aspect-[1/1.414] w-full flex-col items-center justify-center gap-2 skeleton skeleton-delay">
             {progress && progress.total > 10 * 1024 * 1024 ? (

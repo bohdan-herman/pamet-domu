@@ -1,4 +1,4 @@
-import { Building2, FileText, House, LogOut, Settings } from "lucide-react";
+import { Building2, FileText, House, LogOut, MessageCircleQuestion, Settings } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountMenu, type AccountMenuLabels } from "@/components/account-menu";
@@ -11,6 +11,7 @@ export interface AppFrameLabels {
   main: string;
   skip: string;
   home: string;
+  ask: string;
   documents: string;
   settings: string;
   signOut: string;
@@ -26,7 +27,7 @@ export interface AppFrameLabels {
  * 768–1279 px, top bar + tab bar on phones. Every width shows who is signed
  * in and offers sign-out without scrolling (design review M1, M-1): the
  * sidebar in its footer, the rail and the phone top bar in the account menu.
- * M2 adds Documents; later milestones add Ask and Inbox.
+ * M2 adds Documents, M3 Ask; Inbox comes with M5.
  */
 export function AppFrame({
   locale,
@@ -46,6 +47,7 @@ export function AppFrame({
   const base = `/${locale}/b/${building.id}`;
   const items = [
     { href: base, label: labels.home, icon: House, exact: true },
+    { href: `${base}/ask`, label: labels.ask, icon: MessageCircleQuestion, exact: false },
     { href: `${base}/documents`, label: labels.documents, icon: FileText, exact: false },
     { href: `${base}/settings`, label: labels.settings, icon: Settings, exact: false },
   ];

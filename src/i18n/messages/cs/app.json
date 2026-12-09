@@ -12,11 +12,13 @@
     "main": "Hlavní navigace",
     "skip": "Přeskočit na obsah",
     "home": "Přehled",
+    "ask": "Zeptat se",
     "documents": "Dokumenty",
     "settings": "Nastavení",
     "members": "Členové",
     "units": "Jednotky",
     "invites": "Pozvánky",
+    "usage": "Spotřeba AI",
     "settingsSections": "Části nastavení",
     "signOut": "Odhlásit se",
     "account": "Účet: {name}",
@@ -289,7 +291,7 @@
     "emptyBoardTitle": "Zatím tu nejsou žádné dokumenty",
     "emptyBoardBody": "Nahrajte stanovy, zápisy a smlouvy. Paměť domu z nich přečte text, rozpozná typ a připraví je k hledání.",
     "emptyStep1": "Nahrajte PDF a vyberte, kdo ho uvidí.",
-    "emptyStep2": "Počkejte na zpracování – obvykle do minuty.",
+    "emptyStep2": "Počkejte na zpracování\u00a0– obvykle do minuty.",
     "emptyStep3": "Zkontrolujte dokument a zveřejněte ho vlastníkům.",
     "emptyUpload": "Nahrát první dokument",
     "limits": "PDF do 20 MB a 200 stran",
@@ -368,7 +370,7 @@
     "nextPage": "Další strana",
     "goToPage": "Přejít na stranu",
     "pageAlt": "Strana {n}",
-    "transcribedBanner": "Text této stránky přepsala AI – může obsahovat chyby."
+    "transcribedBanner": "Text této stránky přepsala AI\u00a0– může obsahovat chyby."
   },
   "Upload": {
     "title": "Nahrát dokument",
@@ -389,7 +391,7 @@
     "unitChoose": "Vyberte jednotku",
     "visibilityRequired": "Vyberte, kdo dokument uvidí.",
     "unitRequired": "Vyberte jednotku.",
-    "publishLater": "Zveřejnění je samostatný krok – vlastníci zatím nic neuvidí.",
+    "publishLater": "Zveřejnění je samostatný krok\u00a0– vlastníci zatím nic neuvidí.",
     "submit": "Nahrát a zpracovat",
     "cancel": "Zrušit",
     "close": "Zavřít",
@@ -403,5 +405,176 @@
     "rateLimited": "Nahráváte hodně dokumentů najednou. Další nahrajete za minutu.",
     "unavailable": "Nahrávání teď není k dispozici. Zkuste to prosím později.",
     "done": "Nahráno. Zpracování trvá obvykle do minuty."
+  },
+  "Ask": {
+    "title": "Zeptat se",
+    "board": {
+      "sent": "Dotaz odeslán výboru. Odpověď najdete v Požadavcích.",
+      "failed": "Dotaz se nepodařilo odeslat. Zkuste to znovu.",
+      "note": "(Odesláno z Paměti domu; dokumenty na otázku neodpověděly.)"
+    },
+    "ui": {
+      "header": {
+        "new": "Nová otázka",
+        "history": "Dřívější otázky",
+        "historyEmpty": "Zatím žádné dřívější otázky.",
+        "boardScope": "Odpovídá z dokumentů výboru i vlastníků"
+      },
+      "empty": {
+        "title": "Zeptejte se na pravidla domu.",
+        "body": "Odpovídáme jen z dokumentů, které smíte vidět, a u každé odpovědi uvidíte, odkud je.",
+        "examples": "Například",
+        "example1": "Můžu si dát klimatizaci na balkon?",
+        "example2": "Kdy platí noční klid?",
+        "example3": "Kdo platí opravu oken v mém bytě?",
+        "limits": "Co Paměť domu neumí: právní rady, výklad sporů, data mimo dokumenty domu."
+      },
+      "composer": {
+        "label": "Otázka",
+        "placeholder": "Zeptejte se na pravidla domu…",
+        "send": "Odeslat otázku",
+        "scopeOwner": "Odpovídá jen z dokumentů, které smíte vidět.",
+        "scopeBoard": "Jako člen výboru se ptáte i nad dokumenty jen pro výbor.",
+        "counter": "{count} z 2\u00a0000 znaků",
+        "offline": "Jste offline\u00a0– otázku pošlete po připojení."
+      },
+      "meter": {
+        "label": "Denní limit",
+        "left": "Dnes zbývá {left} z {total} dotazů"
+      },
+      "answer": {
+        "meta": "Odpověď z dokumentů domu · {sources}",
+        "streaming": "Odpovídá z dokumentů, které smíte vidět…",
+        "stop": "Zastavit",
+        "sourcesLater": "Zdroje se doplní po dokončení odpovědi.",
+        "sources": "Zdroje",
+        "lens": "Z čeho odpověď vychází",
+        "askBoard": "Zeptat se výboru",
+        "copy": "Kopírovat odpověď",
+        "copied": "Odpověď zkopírována.",
+        "legal": "Cituje dokumenty vašeho domu. Nejde o právní radu.",
+        "done": "Odpověď je hotová, {sources}.",
+        "stopped": "Odpověď jste zastavili."
+      },
+      "plural": {
+        "sources": {
+          "one": "1 zdroj",
+          "few": "{n} zdroje",
+          "many": "{n} zdroje",
+          "other": "{n} zdrojů"
+        },
+        "documents": {
+          "one": "1 dokument",
+          "few": "{n} dokumenty",
+          "many": "{n} dokumentu",
+          "other": "{n} dokumentů"
+        },
+        "searched": {
+          "one": "Prohledán 1 dokument, který smíte vidět",
+          "few": "Prohledány {n} dokumenty, které smíte vidět",
+          "many": "Prohledáno {n} dokumentu, které smíte vidět",
+          "other": "Prohledáno {n} dokumentů, které smíte vidět"
+        },
+        "passages": {
+          "one": "tuto 1 pasáž",
+          "few": "tyto {n} pasáže",
+          "many": "těchto {n} pasáže",
+          "other": "těchto {n} pasáží"
+        }
+      },
+      "cite": {
+        "label": "Zdroj {n}: {title}, strana {page}",
+        "boardOnly": "{label}, jen pro výbor",
+        "revoked": "Zdroj {n} už není dostupný"
+      },
+      "source": {
+        "page": "s.\u00a0{page}",
+        "superseded": "Nahrazeno",
+        "boardOnly": "Jen výbor\u00a0– vlastníci tento zdroj nevidí",
+        "revoked": "Zdroj už není dostupný"
+      },
+      "vis": {
+        "board": "Jen výbor",
+        "owners": "Všichni vlastníci",
+        "unit": "Jen jednotka {unit}"
+      },
+      "notFound": {
+        "title": "Vaše dokumenty tohle neřeší.",
+        "body": "V dokumentech, které smíte vidět, jsme k otázce nic nenašli, a proto neodpovídáme odhadem.",
+        "edit": "Upravit otázku",
+        "boardSees": "Výbor uvidí jen tuto otázku, ne celou konverzaci.",
+        "free": "Tento dotaz se nezapočítal do denního limitu."
+      },
+      "refused": {
+        "title": "Na tohle Paměť domu neodpoví.",
+        "body": "Odpovídá jen na otázky o pravidlech a dokumentech domu."
+      },
+      "failed": {
+        "title": "Odpověď se nepodařilo dokončit.",
+        "body": "Služba AI teď neodpovídá. Nedokončený text skrýváme, protože ještě neměl ověřené zdroje. Do denního limitu se dotaz nezapočítal.",
+        "retry": "Zkusit znovu",
+        "showPartial": "Zobrazit nedokončený text",
+        "code": "Kód pro podporu: {id}"
+      },
+      "limit": {
+        "title": "Dnešní limit dotazů je vyčerpaný.",
+        "body": "Obnoví se zítra v\u00a00:00. Mezitím můžete procházet dokumenty nebo poslat dotaz výboru.",
+        "building": "Limit domu na tento měsíc je vyčerpaný. Výbor ho může navýšit v\u00a0Nastavení."
+      },
+      "rateLimited": "Příliš mnoho dotazů za minutu. Zkuste to za {seconds}\u00a0s.",
+      "revoked": {
+        "body": "Jeden ze zdrojů už není dostupný. Odpověď může být neaktuální.",
+        "again": "Zeptat se znovu"
+      },
+      "cap": "Tato konverzace je dlouhá. Pro přesnější odpověď začněte novou otázku.",
+      "conflict": "Tuto otázku už jste poslali. Obnovte stránku, odpověď se uloží.",
+      "serverError": "Něco se pokazilo u nás, ne u vás. Zkuste to za chvíli znovu.",
+      "panel": {
+        "label": "Zdroj",
+        "document": "Dokument",
+        "close": "Zavřít panel",
+        "cited": "Citováno v odpovědi · strana {page}",
+        "open": "Otevřít celý dokument",
+        "revoked": "Tento dokument už není dostupný. Odpověď mohla vycházet z jeho starší verze.",
+        "prev": "Předchozí zdroj",
+        "next": "Další zdroj"
+      },
+      "lens": {
+        "owner": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník\u00a0– {documents}.",
+        "ownerUnits": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník jednotky {units}\u00a0– {documents}.",
+        "board": "Jako člen výboru se ptáte i nad dokumenty jen pro výbor\u00a0– {documents}.",
+        "given": "Model dostal {passages} a nic jiného.",
+        "none": "Model nedostal žádnou pasáž, a proto neodpovídal.",
+        "cited": "Citováno [{n}]",
+        "unused": "Nepoužito v odpovědi"
+      }
+    }
+  },
+  "Usage": {
+    "title": "Spotřeba AI",
+    "yours": "Váš denní limit",
+    "today": "Dnes zbývá {left} z {total} dotazů · obnoví se o půlnoci",
+    "last30": "Posledních 30 dní",
+    "none": "Za posledních 30 dní jste se nic neptali.",
+    "day": "Den",
+    "questions": "Dotazy",
+    "cost": "Cena",
+    "building": "Dům tento měsíc",
+    "monthOf": "{used} z {limit}",
+    "byPurpose": "Podle účelu",
+    "purpose": "Účel",
+    "calls": "Volání",
+    "purpose_chat": "Odpovědi",
+    "purpose_draft_reply": "Návrhy odpovědí",
+    "purpose_classify": "Zpracování dokumentů\u00a0– rozpoznání",
+    "purpose_transcribe": "Zpracování dokumentů\u00a0– přepis",
+    "purpose_extract": "Zpracování dokumentů\u00a0– vytěžení",
+    "purpose_recheck": "Zpracování dokumentů\u00a0– kontrola",
+    "purpose_other": "Ostatní",
+    "byMember": "Podle členů",
+    "member": "Člen",
+    "privacy": "Bez textu otázek: vidíte jen počty a cenu.",
+    "empty": "Tento měsíc zatím žádná spotřeba.",
+    "limitNote": "Limit domu se nastavuje v konfiguraci aplikace."
   }
 }

@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/format";
 import { typeset } from "@/lib/typeset";
 import { memberOnPage } from "@/server/auth/pages";
 import { getDocumentDetail } from "@/server/dal/documents";
+import { getPageExcerpt } from "@/server/dal/retrieval";
 
 type Props = PageProps<"/[locale]/b/[buildingId]/documents/[documentId]">;
 
@@ -41,7 +42,17 @@ export default async function DocumentPage({ params, searchParams }: Props) {
   const board = viewer.role === "board";
   const labels = await documentLabels(locale);
   const { t } = labels;
-  const page = Number((await searchParams).page);
+  const query = await searchParams;
+  const page = Number(query.page);
+  const initialPage = Number.isInteger(page) && page > 0 ? page : 1;
+  // A citation opens the page with its passage marked (`hl=start-end`).
+  const range = typeof query.hl === "string" ? /^(\d{1,6})-(\d{1,6})$/.exec(query.hl) : null;
+  const highlight = range
+    ? await getPageExcerpt(viewer, documentId, initialPage, {
+        start: Number(range[1]),
+        end: Number(range[2]),
+      })
+    : null;
   const fileUrl = `/api/b/${buildingId}/documents/${documentId}/file`;
   const readable = document.status !== "uploading" && document.status !== "failed";
 
@@ -93,7 +104,8 @@ export default async function DocumentPage({ params, searchParams }: Props) {
           {readable ? (
             <PdfViewer
               fileUrl={fileUrl}
-              initialPage={Number.isInteger(page) && page > 0 ? page : 1}
+              initialPage={initialPage}
+              highlight={highlight}
               transcribedPages={document.transcribedPages}
               locale={locale}
               labels={labels.viewer(document.title)}

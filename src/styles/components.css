@@ -244,6 +244,47 @@
     background: var(--pattern-unit);
   }
 
+  /* Citation marker — C§22.4: 20 px chip, 28 px hit area inside the line */
+  .cite {
+    @apply relative ml-1 inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-control bg-accent-subtle px-1 align-[0.08em] text-caption font-semibold text-accent-ink tabular-nums hover:bg-accent-line/40;
+  }
+  .cite::after {
+    @apply absolute -inset-x-0.5 -inset-y-1;
+    content: "";
+  }
+  .cite svg {
+    @apply size-3;
+  }
+  .cite[data-vis="board"] {
+    @apply bg-subtle text-ink;
+    box-shadow: inset 0 -2px 0 0 var(--color-vis-hatch);
+  }
+  .cite[data-revoked] {
+    @apply bg-subtle text-ink-faint line-through;
+  }
+  .quote {
+    @apply font-serif text-ink;
+    font-optical-sizing: auto;
+  }
+
+  /* Passage highlight on a PDF page — C§22.6 */
+  .hl-box {
+    @apply pointer-events-none absolute rounded-[2px] bg-highlight-paper mix-blend-multiply;
+  }
+  .hl-flash {
+    @apply pointer-events-none absolute rounded-[3px] outline-[1.5px] outline-offset-3 outline-highlight-edge outline-solid;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hl-flash {
+      animation: var(--animate-flash);
+    }
+  }
+
+  /* Streaming caret — C§22.3: static 2 px bar after the last character */
+  .caret {
+    @apply ml-0.5 inline-block h-[1.1em] w-0.5 bg-ink align-text-bottom;
+  }
+
   /* Stage tracker — C§18: six 4 px bars */
   .stage-bar {
     @apply h-1 rounded-full bg-line;
