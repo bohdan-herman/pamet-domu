@@ -1,8 +1,12 @@
 // A small, fixed world for database tests, inserted as the owner (which
 // bypasses RLS). Building A has a board member, two owners (units 12 and 7)
 // and a revoked owner; building B has its own board member; one user belongs
-// nowhere. Every id is fresh, so test files never collide.
+// nowhere. Building A holds four processed documents (M2): one published for
+// all owners, one board-only, one letter for unit 12 and one unpublished,
+// each with a page, a chunk and a done ingestion step. Every id is fresh, so
+// test files never collide.
 import { randomBytes, randomUUID } from "node:crypto";
+import type { ClientBase } from "pg";
 import { testDb, withClient } from "./db";
 
 export const PERSONAS = [
@@ -33,6 +37,13 @@ export interface World {
   session: string; // auth_sessions row of `owner`
   account: string; // auth_accounts row of `owner`
   verification: string;
+  /** Documents of building A (all status `review`) and their children. */
+  documents: { owners: string; board: string; unit12: string; unpublished: string };
+  pages: Record<DocumentKind, string>;
+  chunks: Record<DocumentKind, string>;
+  ingestStep: string; // the `text` step of documents.owners
+  aiCall: string; // a settled call of building A by the board member
+  budgetCounter: string; // building A's month
   /** OAuth server rows (auth_oauth_*, auth_jwks), all owned by Better Auth. */
   oauth: {
     clientId: string; // auth_oauth_clients.client_id
@@ -48,6 +59,12 @@ export interface World {
 }
 
 export const randomHex = (bytes = 32) => randomBytes(bytes).toString("hex");
+
+export const DOCUMENT_KINDS = ["owners", "board", "unit12", "unpublished"] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+
+const ids = <K extends string>(keys: readonly K[]) =>
+  Object.fromEntries(keys.map((key) => [key, randomUUID()])) as Record<K, string>;
 
 export async function createWorld(): Promise<World> {
   const users = Object.fromEntries(PERSONAS.map((p) => [p, randomUUID()])) as Record<
@@ -72,6 +89,12 @@ export async function createWorld(): Promise<World> {
     session: randomUUID(),
     account: randomUUID(),
     verification: randomUUID(),
+    documents: ids(DOCUMENT_KINDS),
+    pages: ids(DOCUMENT_KINDS),
+    chunks: ids(DOCUMENT_KINDS),
+    ingestStep: randomUUID(),
+    aiCall: randomUUID(),
+    budgetCounter: randomUUID(),
     oauth: {
       clientId: `client-${randomHex(8)}`,
       client: randomUUID(),
@@ -192,7 +215,68 @@ export async function createWorld(): Promise<World> {
       `insert into auth_jwks (id, public_key, private_key, created_at) values ($1, '{}', 'encrypted', now())`,
       [o.jwk],
     );
+    await insertDocuments(c, w);
     await c.query("commit");
   });
   return w;
+}
+
+/** The documents of building A with one page and one chunk each (owner role). */
+async function insertDocuments(c: ClientBase, w: World): Promise<void> {
+  const audience: Record<DocumentKind, [string, string | null, boolean]> = {
+    owners: ["owners", null, true],
+    board: ["board", null, false],
+    unit12: ["unit", w.units.a12, true],
+    unpublished: ["owners", null, false],
+  };
+  for (const kind of DOCUMENT_KINDS) {
+    const id = w.documents[kind];
+    const [visibility, unitId, published] = audience[kind];
+    await c.query(
+      `insert into documents (id, building_id, unit_id, title, visibility, published, status,
+         file_key, file_sha256, mime_type, size_bytes, page_count, uploaded_by_id)
+       values ($1, $2, $3, $4, $5, $6, 'review', $7, $8, 'application/pdf', 1000, 1, $9)`,
+      [
+        id,
+        w.buildingA,
+        unitId,
+        `Document ${kind}`,
+        visibility,
+        published,
+        `b/${w.buildingA}/d/${id}/v1.pdf`,
+        randomHex(),
+        w.users.board,
+      ],
+    );
+    // The trigger copies building, visibility, unit and publication.
+    await c.query(
+      `insert into document_pages (id, document_id, building_id, visibility, published,
+         page_no, text, text_source, char_count)
+       values ($1, $2, $3, 'board', false, 1, 'Čl. 1 canary text', 'pdf_text', 17)`,
+      [w.pages[kind], id, w.buildingA],
+    );
+    await c.query(
+      `insert into chunks (id, document_id, building_id, visibility, published, ordinal,
+         page_from, page_to, char_start, char_end, heading, text, token_count, content_hash)
+       values ($1, $2, $3, 'board', false, 0, 1, 1, 0, 17, 'Čl. 1', 'canary text', 3, $4)`,
+      [w.chunks[kind], id, w.buildingA, randomHex()],
+    );
+  }
+  await c.query(
+    `insert into ingest_steps (id, document_id, building_id, content_version, step, status,
+       attempts, run_id, started_at, finished_at)
+     values ($1, $2, $3, 1, 'text', 'done', 1, gen_random_uuid(), now(), now())`,
+    [w.ingestStep, w.documents.owners, w.buildingA],
+  );
+  await c.query(
+    `insert into ai_calls (id, building_id, user_id, purpose, model, prompt_version, status,
+       reserved_micro_usd, cost_micro_usd, idempotency_key)
+     values ($1, $2, $3, 'classify', 'claude-haiku-5-5', 'classify.v1', 'settled', 5000, 120, $4)`,
+    [w.aiCall, w.buildingA, w.users.board, `world:${w.aiCall}`],
+  );
+  await c.query(
+    `insert into budget_counters (id, scope, building_id, period_start, limit_micro_usd)
+     values ($1, 'building_month', $2, date_trunc('month', now())::date, 2000000)`,
+    [w.budgetCounter, w.buildingA],
+  );
 }

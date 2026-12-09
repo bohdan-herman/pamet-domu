@@ -286,4 +286,111 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
     },
     allow: { select: ["board"] },
   },
+
+  // ─── documents and ingestion (M2) ───
+  // documents.owners is published for all owners, so every member reads it
+  // and its children; writes are the board's; nobody deletes (soft delete).
+  documents: {
+    statements: {
+      select: (w) => s("select id from documents where id = $1", w.documents.owners),
+      // uploaded_by_id is the actor itself, so only the policy can refuse it.
+      insert: (w, actor) => {
+        const id = randomUUID();
+        return s(
+          `insert into documents (id, building_id, title, visibility, file_key, file_sha256,
+             mime_type, size_bytes, uploaded_by_id)
+           values ($1, $2, 'x', 'board', $3, $4, 'application/pdf', 10, $5)`,
+          id,
+          w.buildingA,
+          `b/${w.buildingA}/d/${id}/v1.pdf`,
+          randomHex(),
+          actor,
+        );
+      },
+      update: (w) => s("update documents set title = title where id = $1", w.documents.owners),
+      delete: (w) => s("delete from documents where id = $1", w.documents.owners),
+    },
+    allow: { select: MEMBERS, insert: ["board"], update: ["board"] },
+  },
+  document_pages: {
+    statements: {
+      select: (w) => s("select id from document_pages where id = $1", w.pages.owners),
+      insert: (w) =>
+        s(
+          `insert into document_pages (document_id, building_id, visibility, published, page_no,
+             text, text_source, char_count)
+           values ($1, $2, 'owners', true, 2, 'x', 'pdf_text', 1)`,
+          w.documents.owners,
+          w.buildingA,
+        ),
+      update: (w) => s("update document_pages set text = text where id = $1", w.pages.owners),
+      delete: (w) => s("delete from document_pages where id = $1", w.pages.owners),
+    },
+    allow: { select: MEMBERS, insert: ["board"], delete: ["board"] },
+  },
+  chunks: {
+    statements: {
+      select: (w) => s("select id from chunks where id = $1", w.chunks.owners),
+      insert: (w) =>
+        s(
+          `insert into chunks (document_id, building_id, visibility, published, ordinal, page_from,
+             page_to, char_start, char_end, text, token_count, content_hash)
+           values ($1, $2, 'owners', true, 1, 1, 1, 0, 1, 'x', 1, $3)`,
+          w.documents.owners,
+          w.buildingA,
+          randomHex(),
+        ),
+      update: (w) => s("update chunks set text = text where id = $1", w.chunks.owners),
+      delete: (w) => s("delete from chunks where id = $1", w.chunks.owners),
+    },
+    allow: { select: MEMBERS, insert: ["board"], delete: ["board"] },
+  },
+  ingest_steps: {
+    statements: {
+      select: (w) => s("select id from ingest_steps where id = $1", w.ingestStep),
+      insert: (w) =>
+        s(
+          `insert into ingest_steps (document_id, building_id, content_version, step, run_id)
+           values ($1, $2, 1, 'classify', gen_random_uuid())`,
+          w.documents.owners,
+          w.buildingA,
+        ),
+      update: (w) => s("update ingest_steps set attempts = attempts where id = $1", w.ingestStep),
+      delete: (w) => s("delete from ingest_steps where id = $1", w.ingestStep),
+    },
+    allow: { select: ["board"], insert: ["board"], update: ["board"] },
+  },
+  // Written only by the security-definer budget functions.
+  ai_calls: {
+    statements: {
+      select: (w) => s("select id from ai_calls where id = $1", w.aiCall),
+      insert: (w, actor) =>
+        s(
+          `insert into ai_calls (building_id, user_id, purpose, model, prompt_version,
+             reserved_micro_usd, idempotency_key)
+           values ($1, $2, 'chat', 'm', 'v', 1, $3)`,
+          w.buildingA,
+          actor,
+          randomUUID(),
+        ),
+      update: (w) => s("update ai_calls set cost_micro_usd = 0 where id = $1", w.aiCall),
+      delete: (w) => s("delete from ai_calls where id = $1", w.aiCall),
+    },
+    allow: { select: ["board"] },
+  },
+  budget_counters: {
+    statements: {
+      select: (w) => s("select id from budget_counters where id = $1", w.budgetCounter),
+      insert: (w) =>
+        s(
+          `insert into budget_counters (scope, building_id, period_start, limit_micro_usd)
+           values ('building_month', $1, '2001-01-01', 1)`,
+          w.buildingA,
+        ),
+      update: (w) =>
+        s("update budget_counters set spent_micro_usd = 0 where id = $1", w.budgetCounter),
+      delete: (w) => s("delete from budget_counters where id = $1", w.budgetCounter),
+    },
+    allow: { select: ["board"] },
+  },
 };

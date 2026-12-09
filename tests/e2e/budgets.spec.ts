@@ -18,6 +18,10 @@ const FEATURE_BUDGET_KB: Record<string, number> = {
   // Base UI Dialog + Menu + AlertDialog, board only: the phone row menu and
   // the revoke confirmation came with the M1 design review (M-5, m-3)
   invites: 65,
+  // Roadmap M2: /documents ≤ 170 KB gzip in all. Base UI Dialog for the
+  // upload, board only; the empty drive is measured. pdf.js on a document
+  // page is a static asset fetched after the viewer mounts (docs/perf.md).
+  documents: 30,
 };
 
 async function firstPartyScriptKb(page: Page, path: string): Promise<number> {
@@ -80,6 +84,7 @@ test("building routes stay within floor + feature budget", async ({ browser }) =
     ["units", `${base}/settings/units`],
     ["members", `${base}/settings/members`],
     ["invites", `${base}/settings/invites`],
+    ["documents", `${base}/documents`],
   ] as const) {
     const fresh = await browser.newContext(); // empty cache, same session
     await fresh.addCookies(cookies);
