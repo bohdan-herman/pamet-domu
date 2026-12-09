@@ -126,6 +126,39 @@ enum BudgetScope {
   @@map("budget_scope")
 }
 
+enum MessageRole {
+  user
+  assistant
+
+  @@map("message_role")
+}
+
+enum MessageStatus {
+  complete
+  not_found // nothing above the relevance floor: no model call
+  refused // stop_reason refusal, after any fallback
+  failed // the model call failed; the partial text is kept for its owner only
+
+  @@map("message_status")
+}
+
+enum RequestStatus {
+  open
+  answered
+  closed
+
+  @@map("request_status")
+}
+
+enum RequestCategory {
+  question
+  repair
+  complaint
+  other
+
+  @@map("request_category")
+}
+
 enum ActorKind {
   user
   mcp
@@ -157,6 +190,10 @@ model User {
   documents        Document[]
   aiCalls          AiCall[]
   budgets          BudgetCounter[]
+  conversations    Conversation[]
+  messages         Message[]
+  requests         Request[]
+  requestMessages  RequestMessage[]
 
   oauthClients       OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
@@ -455,6 +492,11 @@ model Building {
   aiCalls     AiCall[]
   budgets     BudgetCounter[]
 
+  conversations   Conversation[]
+  messages        Message[]
+  requests        Request[]
+  requestMessages RequestMessage[]
+
   @@map("buildings")
 }
 
@@ -714,6 +756,7 @@ model AiCall {
 
   building Building? @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages Message[]
 
   @@index([buildingId, createdAt])
   @@index([userId, createdAt])
@@ -740,4 +783,112 @@ model BudgetCounter {
   @@unique([scope, buildingId, userId, periodStart], map: "budget_counters_period_uq") // SQL: NULLS NOT DISTINCT
   @@index([buildingId, periodStart])
   @@map("budget_counters")
+}
+
+// ─────────────────────────────────── ask (M3) ───────────────────────────────────
+// SQL (same migration): RLS enabled + forced, policies, column grants, the
+// citations_revoked flag in app_private.propagate_document_visibility, and
+// app.try_reserve_ai_budget.
+
+/// Private to its user: the board cannot read owners' conversations (ADR 0004 § 6).
+model Conversation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId    String   @map("building_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  title         String   @db.VarChar(140) // the first question, shortened
+  turnCount     Int      @default(0) @map("turn_count") @db.SmallInt // capped at 12 (ADR 0008)
+  lastMessageAt DateTime @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([buildingId, id]) // target of composite foreign keys
+  @@index([userId, buildingId, lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+/// One question or answer. Citations and the retrieved set are stored as ids,
+/// pages, offsets and the cited quote; quotes are shown only while the reader
+/// may still see the chunk (AC18).
+model Message {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId   String        @map("conversation_id") @db.Uuid
+  buildingId       String        @map("building_id") @db.Uuid
+  userId           String        @map("user_id") @db.Uuid // the conversation's owner
+  role             MessageRole
+  status           MessageStatus @default(complete)
+  content          String
+  citations        Json          @default("[]") @db.JsonB // [{n, chunkId, documentId, page, charStart, charEnd, quote, …}]
+  sources          Json          @default("[]") @db.JsonB // the retrieved passages, without their text
+  citedDocumentIds String[]      @default([]) @map("cited_document_ids") @db.Uuid
+  citationsRevoked Boolean       @default(false) @map("citations_revoked") // a cited document narrowed or was deleted
+  idempotencyKey   String?       @map("idempotency_key") @db.Uuid
+  model            String?       @db.VarChar(64)
+  promptVersion    String?       @map("prompt_version") @db.VarChar(40)
+  aiCallId         String?       @map("ai_call_id") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [buildingId, conversationId], references: [buildingId, id], onDelete: Cascade)
+  building     Building     @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiCall       AiCall?      @relation(fields: [aiCallId], references: [id], onDelete: SetNull)
+
+  @@unique([conversationId, idempotencyKey])
+  @@index([conversationId, createdAt])
+  @@index([citedDocumentIds], type: Gin) // AC18: flag answers when a cited document narrows
+  @@map("messages")
+}
+
+// ─────────────────────────────── requests (M3.10) ───────────────────────────────
+// Minimal rows created by "Ask the board"; the inbox UI, replies and read
+// state come with M5.
+
+/// An owner's request to the board. Visible to its author and the board.
+model Request {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId     String          @map("building_id") @db.Uuid
+  authorId       String?         @map("author_id") @db.Uuid // null after account deletion
+  subject        String          @db.VarChar(140)
+  category       RequestCategory @default(question)
+  status         RequestStatus   @default(open)
+  fromMessageId  String?         @map("from_message_id") @db.Uuid // no FK on purpose: the chat stays private
+  idempotencyKey String          @map("idempotency_key") @db.Uuid
+  lastActivityAt DateTime        @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  closedAt       DateTime?       @map("closed_at") @db.Timestamptz(6)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building Building         @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  author   User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  messages RequestMessage[]
+
+  @@unique([buildingId, idempotencyKey])
+  @@unique([buildingId, id]) // target of composite foreign keys
+  @@index([buildingId, status, lastActivityAt(sort: Desc)])
+  @@index([authorId, lastActivityAt(sort: Desc)])
+  @@map("requests")
+}
+
+model RequestMessage {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId    String   @map("request_id") @db.Uuid
+  buildingId   String   @map("building_id") @db.Uuid
+  authorId     String?  @map("author_id") @db.Uuid
+  body         String   @db.VarChar(4000)
+  isBoardReply Boolean  @default(false) @map("is_board_reply")
+  aiDrafted    Boolean  @default(false) @map("ai_drafted") // drafted by Claude, confirmed by a human (M5)
+  citations    Json     @default("[]") @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request  Request  @relation(fields: [buildingId, requestId], references: [buildingId, id], onDelete: Cascade)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  author   User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([requestId, createdAt])
+  @@map("request_messages")
 }
