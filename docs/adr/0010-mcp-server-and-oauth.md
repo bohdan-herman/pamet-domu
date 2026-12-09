@@ -111,6 +111,79 @@ Option 1.
 - Bad: ChatGPT custom connectors may require a Business/Enterprise workspace
   for the user to demo it; Claude's Free plan allows one custom connector.
 
+## Spike outcome (M1.7, 2026-12-08)
+
+Run locally under workerd: the built Worker in `wrangler dev` with
+`MCP_OAUTH=on`, Docker Postgres with migration
+`20261208200000_oauth_provider`; `node scripts/spike-mcp-oauth.ts` drives a
+client end to end (26 checks, all passing). Packages: `@better-auth/mcp` and
+`@better-auth/oauth-provider` 1.7.30 with Better Auth's `jwt()`;
+`@modelcontextprotocol/server` **2.4.0** (2.5.0 was published the same day,
+inside pnpm's minimum-release-age policy, so it was not taken).
+
+**Proven:**
+
+- Discovery: unauthenticated `POST /mcp` → 401 with `WWW-Authenticate:
+  Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp",
+  scope="documents:read"`; RFC 9728 metadata names the issuer
+  (`<host>/api/auth`); RFC 8414 metadata at the path-inserted URL advertises
+  S256 only, `none` for public clients and `iss` in responses (RFC 9207).
+- Registration: DCR of a public client (`token_endpoint_auth_method:
+  none`) with a loopback redirect; `clientRegistrationDefaultApplicationType:
+  "infer"` is needed so loopback URIs register as native clients.
+- Authorize with PKCE S256 and `resource`: a signed-out browser lands on
+  our own sign-in page (Better Auth's `loginPage` keeps the request in an
+  HttpOnly cookie for ten minutes; `/[locale]/oauth/continue` restarts it
+  after sign-in), then the consent screen, where the member picks one
+  building. The binding works without a new column: the consent action
+  creates the request's OAuth instance with that building as
+  `consentReferenceId`, so it is stored on the consent and the code, and
+  `customAccessTokenClaims` writes it as `building_id` after re-checking
+  live membership — at every issuance, refreshes included. Without a choice
+  the consent lookup finds nothing, so every authorization shows the
+  consent screen.
+- Tokens: an EdDSA `at+jwt` with `aud` = `MCP_RESOURCE_URL` (a single
+  audience: no `openid` scope), `iss` = the issuer, `building_id`; refresh
+  tokens rotate (30 s reuse window, the plugin's MCP default).
+- `/mcp`: `requireMcpAuth` verifies signature, `iss`, `aud`, expiry and the
+  `documents:read` scope in-process (JWKS read from the database, no
+  self-fetch); a tampered token gets 401. The stateless SDK handler accepts
+  a 2025-era client (`initialize` with 2025-06-18); `whoami` (title,
+  `readOnlyHint`, `outputSchema` + `structuredContent`) resolves the member
+  live (`requireMcpMember`) and reads the building through the DAL under RLS
+  with the user's signed context — the path every M6 tool takes.
+- Inert where it is off: with `MCP_OAUTH=off` (preview, production) every
+  OAuth route and `/mcp` answers 404 and Better Auth runs without the
+  plugins, so the Worker works on a database without the OAuth tables
+  (`tests/e2e/api.spec.ts`). Better Auth's handler is reachable only through
+  an allowlist of OAuth paths; `register` and `token` are rate-limited per IP.
+
+**Findings for M6:**
+
+- Better Auth validates its models against the Prisma client at runtime:
+  the Worker must be built after `prisma generate` (the CI order already).
+- The SDK's runtime shims resolve to the Node build under Next.js and pull
+  in ajv (≈ 420 KB, code generation that workerd forbids); `next.config.ts`
+  aliases them to the workerd build. The OAuth server and SDK still add
+  ≈ 0.56 MiB gzip: the Worker is at 4.85 MiB of the 5 MiB budget.
+- A client that omits `resource` gets an opaque token, which `/mcp`
+  refuses (no default audience): decide in M6 whether to default it.
+- The protected-resource metadata lists `documents:read` but not
+  `offline_access`; clients that copy `scopes_supported` get no refresh
+  token.
+- Better Auth's logger is disabled (it can print e-mails); plugin start-up
+  errors are invisible. M6 routes it through our redacting logger.
+- Modern 2026-07-28 clients (`server/discover`) were not exercised.
+
+**Moved to M6, with the reason:**
+
+| Item | Why not now |
+|---|---|
+| CIMD | `@better-auth/cimd`'s transport uses `node:dns`/`node:https` to pin the resolved IP; a Workers-safe `fetchClientMetadataResource` with the SSRF rules (allowlist, no private ranges, no redirects) is M6 work |
+| OAuth on preview | the tables reach Neon `preview` only after push and green CI (migrations are applied out of band); `MCP_OAUTH` stays off there until M6 |
+| MCP Inspector CLI in CI, a Claude.ai custom connector | need a public HTTPS URL with the OAuth tables, i.e. the step above |
+| Connections list and revoke (`mcp_connections`) | M6.6 as planned |
+
 ## Links
 
 - https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization

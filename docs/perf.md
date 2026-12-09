@@ -3,11 +3,68 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M1 finishing pass — 2026-12-09, preview Worker `pamet-domu-preview`
+
+Code: the M1 design-review fixes and the inert M1.7 spike, preview versions
+`8d2f0244` and `7e693248` (the latter reuses a request's database
+connections). Placement confirmed: `cf-placement: local-FRA`. Neon branch
+`preview` through the pooler, no Hyperdrive. Numbers from `wrangler tail`
+(`wallTime`, `cpuTime` per invocation); client in Prague. Throwaway data:
+a board member, an owner, a 48-unit building (`@test.invalid`).
+
+### Members page server render (target ≤ 300 ms p95) — not met
+
+| Version | n | wall p50 / p95 | CPU p50 / p95 | client wall p50 / p95 |
+|---|---|---|---|---|
+| `8d2f0244`, a new connection per transaction (`maxUses: 1`) | 85 | 712 / 910 ms | 167 / 333 ms | 855 / 1,025 ms |
+| `7e693248`, connections reused within the request | 51 | 708 / 1,463 ms | 139 / 865 ms | 757 / 987 ms |
+
+For scale, on the same version: `GET /api/health` (one `withJob`
+transaction on a new connection) wall p50 132 ms, CPU 39 ms; the landing
+page signed out 50 ms, signed in (one session lookup on `auth_svc`) 199 ms.
+So every new pooler connection costs ≈ 0.1 s and the members page — the
+session on `auth_svc`, then guard, building summary and list on `app_user`
+— lands at ≈ 0.7 s. Reusing connections within the request cut CPU, not
+wall time, which points at the per-transaction round trips and the
+session check rather than at the handshakes alone. Carried into M2:
+Hyperdrive on preview (the M0 spike measured health at half the wall
+time), fewer transactions per page (guard + summary + list in one
+`withUser`), a `Server-Timing` breakdown. The local number (35/43 ms) shows
+the render itself is cheap.
+
+### Password hashing on Workers (scrypt, N = 16384, r = 16)
+
+| Request | n | CPU p50 / p95 | wall p50 / p95 |
+|---|---|---|---|
+| sign-in, wrong password (scrypt verify, no session) | 6 | 197 / 320 ms | 281 / 469 ms |
+| sign-in, success (verify + session + the redirected page) | 6 | 242 / 475 ms | 1,081 / 1,691 ms |
+| sign-up (hash + user + session) | 4 | 252 / 524 ms | 1,050 / 1,230 ms |
+
+≈ 0.15–0.2 s CPU per hash: fine on Workers Paid (`limits.cpu_ms` 5,000),
+impossible on Free (10 ms), as ADR 0006 assumed.
+
+### JavaScript per route after the review fixes (gzip, first-party)
+
+| Route | Initial JS | Budget | Change |
+|---|---|---|---|
+| `/cs` landing | 144.2 KB | floor + 5 | language switch keeps the page, sign-in link |
+| `/cs/sign-in`, `/cs/sign-up` | 148.1 KB | floor + 20 | spinner, focus on the first error |
+| `/cs/invite` | 147.2 KB | floor + 15 | loading line for QR links |
+| `/b/:id` home | 144.5 KB | floor + 10 | account menu is a native popover: no JS |
+| `…/settings/units` | 146.9 KB | floor + 15 | line-error list |
+| `…/settings/invites` | 201.4 KB | floor + **65** (was 40) | Base UI Menu + AlertDialog joined the Dialog: phone row menu and revoke confirmation (review M-5, m-3) |
+| `…/settings/members` | 198.1 KB | floor + 60 | toasts hand-rolled (Base UI Toast pushed it over 200 KB) |
+
+All client chunks: 276.9 KB of the 280 KB size-limit guard. Worker upload
+**4.84 MiB gzip** of 5 MiB: the M1.7 OAuth server, `jwt()` and the MCP
+SDK added ≈ 0.56 MiB (ajv kept out by aliasing the SDK's shims). Both
+budgets are tight before M2: the overlays can load on first interaction,
+and the MCP code can be trimmed or split in M6.
+
 ## M1 — 2026-12-08, local Worker (wrangler dev) + Docker Postgres 17
 
-The M1 migrations are not on Neon yet (they are applied from `main` after CI,
-by a separate step), so the preview checks below are **pending**: members
-page render on preview, scrypt CPU per sign-up / sign-in on Workers.
+Measured before the M1 code reached preview; the preview numbers are in
+the section above.
 
 ### JavaScript per route (gzip, first-party, fresh cache)
 

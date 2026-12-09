@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) deployed to preview; M1 (identity, buildings, members, invites, RLS policy matrix) built and tested locally — its migrations reach Neon only from `main` after green CI; M2 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 next.
 
 ## Stack
 
@@ -39,8 +39,17 @@ pnpm db:drift                # migrated database vs schema.prisma must be empty 
 pnpm db:owner preview pnpm db:migrate # run as the Neon owner of a branch (.env.owner); production needs approval
 pnpm measure:with-user 200   # read-only cost of the signed-context transaction (local; preview: node --env-file=.dev.vars.preview scripts/measure-with-user.ts)
 pnpm deploy:preview          # build + wrangler deploy --env preview
+# M1.7 MCP OAuth spike (local only; needs migration 20261208200000_oauth_provider):
+pnpm build:worker && pnpm exec wrangler dev --port 8792 --var MCP_OAUTH:on \
+  --var BETTER_AUTH_URL:http://localhost:8792 --var MCP_RESOURCE_URL:http://localhost:8792/mcp
+node scripts/spike-mcp-oauth.ts            # discovery → DCR → PKCE → consent → token → /mcp whoami
 pnpm check:context-isolation | check:queue | check:hyperdrive   # operator checks (docs/infra/cloudflare.md § 8)
 ```
+
+`MCP_OAUTH` (wrangler var, `off` everywhere for now) switches on Better
+Auth's OAuth server, `/.well-known/oauth-*`, the allowlisted `/api/auth/*`
+OAuth routes, the consent screen and `/mcp`; off, all of them answer 404
+and Better Auth runs without the plugins (ADR 0010, M1.7).
 
 Local files (git-ignored): `.dev.vars` (local Worker secrets, from
 `.dev.vars.example`: both database URLs, the context key, `BETTER_AUTH_SECRET`,
@@ -60,7 +69,7 @@ OpenNext copies `.env` values into the Worker bundle.
 | `docs/security/threat-model.md` | STRIDE, abuse cases, OWASP LLM Top 10 → roadmap tasks |
 | `docs/03-roadmap.md` | milestones M0–M8 with task ids (`M3.2`) |
 | `docs/infra/cloudflare.md` | resources, limits, secrets, deploy flow |
-| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit) |
+| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables) |
 | `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS; M1 took the identity/building part, later milestones take the rest |
 | `tests/db/policy-matrix.ts` | the declarative policy matrix (T1): every table × operation → allowed actors |
 | `docs/design/**` | design system and screens (design-director) |

@@ -106,9 +106,16 @@ context, proven by the policy matrix.
   revoke; audit entries for each.
 - [x] **M1.6** `getViewer()` + guards (`requireMember`, `requireBoard`); one
   error shape; `not_found` for forbidden.
-- [ ] **M1.7** **Spike (≤ 2 h) — MCP OAuth:** Better Auth `@better-auth/mcp` +
-  `jwt()` + CIMD on preview; MCP Inspector completes OAuth and calls a stub
-  `whoami` tool through the SDK v2 handler; note any 2025-spec gaps.
+- [x] **M1.7** **Spike (≤ 2 h) — MCP OAuth:** Better Auth `@better-auth/mcp` +
+  `jwt()`; a client completes OAuth and calls a stub `whoami` tool through
+  the SDK v2 handler; note any 2025-spec gaps. *Done locally under workerd
+  (2026-12-08, `scripts/spike-mcp-oauth.ts`, ADR 0010 "Spike outcome"):
+  discovery, DCR, PKCE S256 + `resource`, sign-in and consent with a
+  building, `aud` = MCP URL, `/mcp` through the DAL/RLS path. Moved to M6
+  with the reason: CIMD (needs a Workers-safe metadata fetch), running it
+  on preview (the OAuth tables reach Neon only after CI; `MCP_OAUTH` stays
+  off there), MCP Inspector and a Claude.ai connector (need that public
+  URL).*
 - [x] **M1.8** Revocation (T10, web): revoked member's next request sees nothing.
 
 **Acceptance:** US-01, US-02, US-03; a second user cannot see the first
@@ -129,12 +136,17 @@ revocation (T10), e2e for the whole US-01–03 journey on desktop and phone.
 Deviations: the invite link is `/invite#CODE` (fragment + HttpOnly cookie)
 instead of `/invite/[code]`, so codes never reach a path or a log; sign-up
 asks for a name (the member list needs one); Better Auth's HTTP routes are
-not mounted yet (server actions call `auth.api`). Turnstile is enforced
-locally and in production; preview runs `TURNSTILE_MODE=off` until the user
-creates the widget. Open: **M1.7** (needs a deployed preview with OAuth
-tables, which now arrive only through `main` + CI; moved to after the M1
-deploy or to M6 prep), and the preview performance checks (members render,
-scrypt CPU) — measured after the M1 migrations reach Neon. `withUser()`
+not mounted (server actions call `auth.api`; only the allowlisted OAuth
+routes exist, behind `MCP_OAUTH`). Turnstile is enforced locally and in
+production; preview runs `TURNSTILE_MODE=off` until the user creates the
+widget. The M1 design review (`docs/design/reviews/M1.md`) is fixed:
+account menu and sign-in from the public site, invite copy that works for
+any building name, print sheet, phone invite list, pending states, toasts.
+Preview checks (2026-12-09, [`perf.md`](perf.md)): scrypt sign-in ≈ 0.2 s
+CPU — fine; **members render p95 ≈ 0.9–1.5 s against the 300 ms target —
+not met**, carried as an open item into M2 (each Neon pooler connection
+costs ≈ 0.1 s; candidates: Hyperdrive on preview, fewer transactions per
+page). `withUser()`
 costs three statements (`BEGIN`, `set_config`, `COMMIT`), not one: 0.5 ms
 locally, ≈ 3–6 ms expected at Frankfurt placement ([`perf.md`](perf.md)).
 
@@ -179,7 +191,8 @@ same message twice), e2e (upload → status → publish → owner sees it), T6.
 **Closes threats:** TB1 I (IDOR), TB2 T (child visibility), TB3 all, TB4 S/I/D
 (gateway, logs, budget), AC3, AC8, AC15, AC5 (flag).
 **Performance checks:** `/documents` JS ≤ 170 KB gzip; viewer chunk lazy;
-list p95 ≤ 300 ms at 500 documents.
+list p95 ≤ 300 ms at 500 documents; carried over from M1: the members page
+≤ 300 ms p95 on preview (measured 0.9–1.5 s, `perf.md`).
 
 ---
 
@@ -296,7 +309,11 @@ drafts → edits → sends → owner sees reply, unread clears).
 **Goal:** a member connects Claude.ai (and ChatGPT where the plan allows) and
 gets exactly the app's permissions.
 
-- [ ] **M6.1** Better Auth `@better-auth/mcp` + `jwt()` + `@better-auth/cimd`;
+- [ ] **M6.1** Better Auth `@better-auth/mcp` + `jwt()` + `@better-auth/cimd`
+  (from the M1.7 spike: the server and consent exist behind `MCP_OAUTH`;
+  CIMD needs a Workers-safe `fetchClientMetadataResource` with the SSRF
+  rules; turn `MCP_OAUTH` on for preview once migration
+  `20261208200000_oauth_provider` is on Neon);
   DCR fallback with per-IP cap and pruning; consent screen (client, redirect
   host, building choice, scopes); `mcp_connections` rows.
 - [ ] **M6.2** `/.well-known/oauth-protected-resource/mcp`, AS metadata
@@ -313,7 +330,10 @@ gets exactly the app's permissions.
   private`, 20 K char cap, document text wrapped as data.
 - [ ] **M6.6** Settings → Connected assistants: list, last used, revoke.
 - [ ] **M6.7** Tests: canary T8, revocation T10 (MCP), audience and passthrough
-  rejection, scope step-up, MCP Inspector CLI in CI against preview.
+  rejection, scope step-up, MCP Inspector CLI in CI against preview (moved
+  from M1.7: needs the public preview URL with the OAuth tables); a
+  2026-07-28 (`server/discover`) client; the Worker size budget (the OAuth
+  server and SDK took it to ≈ 4.85 of 5 MiB gzip).
 - [ ] **M6.8** Manual: connect from claude.ai (custom connector) and, if
   available, ChatGPT; record a short GIF for the README.
 

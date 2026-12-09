@@ -156,6 +156,14 @@ CI deploys preview on every push to `main` once the repository has the
 secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until then the job
 skips with a notice. It does not migrate Neon (ADR 0005).
 
+## 10. As built — M1 finishing pass (2026-12-09)
+
+| Resource | Change |
+|---|---|
+| Worker `pamet-domu-preview` | M1 code with the design-review fixes deployed from local `main` (versions `84aed4aa`, `8d2f0244`, `7e693248`); the Neon `preview` branch has the three M1 migrations |
+| Var `MCP_OAUTH` | new, `"off"` in every environment: the OAuth server and `/mcp` stay unmounted until migration `20261208200000_oauth_provider` is on Neon (M6) |
+| Neon branch `preview` | still without `20261208200000_oauth_provider` (applied out of band after push and green CI) |
+
 ## 9. As built — M1 (2026-12-08)
 
 | Resource | Change |

@@ -783,6 +783,7 @@ close and runs on preview for 5 minutes.
 | `BETTER_AUTH_URL` | var | wrangler `vars` | no |
 | `BETTER_AUTH_SECRET` | secret | `wrangler secret put`, `.dev.vars` | **yes** |
 | `MCP_RESOURCE_URL` | var | wrangler `vars` (`https://<host>/mcp`) | no |
+| `MCP_OAUTH` | var | wrangler `vars`; `on` only where the OAuth tables exist (as built in M1.7: `off` everywhere until M6) | no |
 | `DB_CONTEXT_HMAC_KEY` | secret | `wrangler secret put`, `.dev.vars`; also stored in `app_private.settings` by `pnpm db:set-context-key` | **yes** |
 | `HYPERDRIVE_APP`, `HYPERDRIVE_AUTH` | binding | wrangler `hyperdrive` (production) | id not secret; credentials inside Hyperdrive |
 | `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | secret | preview only (`wrangler secret put --env preview`), `.dev.vars` locally | **yes** |
