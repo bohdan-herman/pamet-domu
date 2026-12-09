@@ -837,7 +837,7 @@ model Message {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   aiCall       AiCall?      @relation(fields: [aiCallId], references: [id], onDelete: SetNull)
 
-  @@unique([conversationId, idempotencyKey])
+  @@unique([userId, idempotencyKey]) // a retried question, even of a new conversation
   @@index([conversationId, createdAt])
   @@index([citedDocumentIds], type: Gin) // AC18: flag answers when a cited document narrows
   @@map("messages")
