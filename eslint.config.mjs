@@ -49,6 +49,7 @@ export default defineConfig([
     "next-env.d.ts",
     "cloudflare-env.d.ts",
     "docs/**",
+    "public/pdfjs/**", // pdf.js build copied at install (scripts/copy-pdfjs.ts)
   ]),
   {
     rules: {
