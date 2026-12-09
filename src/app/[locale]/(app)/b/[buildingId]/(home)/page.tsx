@@ -9,7 +9,6 @@ import type { Locale } from "@/i18n/routing";
 import { typeset } from "@/lib/typeset";
 import { isBoard, type BoardViewer, type MemberViewer } from "@/server/auth/guards";
 import { memberOnPage } from "@/server/auth/pages";
-import { getBuildingSummary } from "@/server/dal/buildings";
 import { countInvites } from "@/server/dal/invites";
 import { listUnits } from "@/server/dal/units";
 import { ClearJoined } from "./clear-joined";
@@ -32,19 +31,19 @@ export default async function BuildingHome({ params, searchParams }: Props) {
   const locale = await pageLocale(params);
   const { buildingId } = await params;
   const viewer = await memberOnPage(locale, buildingId, `/${locale}/b/${buildingId}`);
-  const building = await getBuildingSummary(viewer);
+  const { building } = viewer;
   const joined = (await searchParams).joined === "1";
 
   return (
     <div className="flex max-w-reading flex-col gap-8">
       <div className="flex flex-col gap-3">
         <h1 className="text-heading font-semibold text-balance md:text-page">
-          {typeset(locale, building?.name ?? "")}
+          {typeset(locale, building.name)}
         </h1>
         {joined ? <Welcome locale={locale} viewer={viewer} /> : null}
       </div>
       {isBoard(viewer) ? (
-        <BoardFirstRun locale={locale} viewer={viewer} unitCount={building?.unitCount ?? 0} />
+        <BoardFirstRun locale={locale} viewer={viewer} unitCount={building.unitCount} />
       ) : (
         <OwnerFirstRun locale={locale} />
       )}

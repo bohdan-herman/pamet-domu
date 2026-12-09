@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
-import { findActiveMembership } from "@/server/dal/memberships";
+import type { BuildingSummary } from "@/server/dal/buildings";
+import { findActiveMembership, findMemberContext } from "@/server/dal/memberships";
 import type { Viewer } from "@/server/db/rls";
 import { getSessionUser, type SessionUser } from "./session";
 
@@ -15,8 +16,13 @@ export interface BuildingMember extends Viewer {
   unitIds: string[];
 }
 
-/** A member of one building, loaded live from the database on each request. */
-export interface MemberViewer extends SessionUser, BuildingMember {}
+/**
+ * A member of one building, loaded live from the database on each request,
+ * with the building's summary from the same transaction (frame, titles).
+ */
+export interface MemberViewer extends SessionUser, BuildingMember {
+  building: BuildingSummary;
+}
 export interface BoardViewer extends MemberViewer {
   role: "board";
 }
@@ -42,7 +48,7 @@ export async function requireUser(): Promise<SessionUser> {
 export const requireMember = cache(async (buildingId: string): Promise<MemberViewer> => {
   const user = await requireUser();
   if (!z.uuid().safeParse(buildingId).success) throw new AccessError("not_found");
-  const membership = await findActiveMembership(user, buildingId);
+  const membership = await findMemberContext(user, buildingId);
   if (!membership) throw new AccessError("not_found");
   return { ...user, buildingId, ...membership };
 });

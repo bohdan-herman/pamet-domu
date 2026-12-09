@@ -14,7 +14,7 @@ import {
   revokeInvite,
 } from "@/server/dal/invites";
 import { listMembers, revokeMember, setMemberRole } from "@/server/dal/members";
-import { findActiveMembership } from "@/server/dal/memberships";
+import { findActiveMembership, findMemberContext } from "@/server/dal/memberships";
 import { addUnits, listUnits } from "@/server/dal/units";
 import { ownerQuery } from "../support/db";
 import { disconnect } from "../support/rls-module";
@@ -34,7 +34,7 @@ async function newUser(name: string) {
 }
 
 async function viewerOf(user: { userId: string; email: string; name: string }, buildingId: string) {
-  const membership = await findActiveMembership(user, buildingId);
+  const membership = await findMemberContext(user, buildingId);
   if (!membership) throw new Error("not a member");
   return { ...user, buildingId, ...membership } satisfies MemberViewer;
 }
@@ -218,6 +218,7 @@ describe("a second user and the first user's building", () => {
 
     const intruder = await newUser("Intruder");
     expect(await findActiveMembership(intruder, buildingId)).toBeNull();
+    expect(await findMemberContext(intruder, buildingId)).toBeNull();
     expect(await listMyBuildings(intruder)).toEqual([]);
 
     // A guard bug that hands the intruder a board viewer of building A:
@@ -227,6 +228,7 @@ describe("a second user and the first user's building", () => {
       membershipId: randomUUID(),
       role: "board",
       unitIds: [],
+      building: { id: buildingId, name: "", city: null, unitCount: 0, viewerBuildingCount: 0 },
     };
     expect(await getBuildingSummary(forged)).toBeNull();
     expect(await listUnits(forged)).toEqual([]);

@@ -9,7 +9,6 @@ import { qrPath, type QrPath } from "@/lib/qr";
 import { getEnv } from "@/server/platform/env";
 import { clientIp, withinLimit } from "@/server/platform/ratelimit";
 import { requireBoard, requireUser } from "@/server/auth/guards";
-import { getBuildingSummary } from "@/server/dal/buildings";
 import { createInvite, redeemInvite, revokeInvite } from "@/server/dal/invites";
 import { revokeMember, setMemberRole } from "@/server/dal/members";
 import { failure, fieldErrors, guarded, localeOf } from "@/features/shared/action";
@@ -59,7 +58,6 @@ export async function createInviteAction(
     const created = await createInvite(board, invite);
     if (!created.ok) return failure(locale, "not_found");
 
-    const building = await getBuildingSummary(board);
     const requestHeaders = await headers();
     const protocol = new URL(getEnv().BETTER_AUTH_URL).protocol;
     // The code rides in the fragment, which browsers never send to a server.
@@ -74,7 +72,7 @@ export async function createInviteAction(
       link,
       qr: qrPath(link),
       print: {
-        building: building?.name ?? "",
+        building: board.building.name,
         unit: created.unitLabel,
         validUntil: format.dateTime(created.expiresAt, {
           dateStyle: "medium",

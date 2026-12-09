@@ -5,11 +5,25 @@ const session = vi.hoisted(() => ({
   user: null as null | { userId: string; email: string; name: string },
 }));
 const membership = vi.hoisted(() => ({
-  value: null as null | { membershipId: string; role: "board" | "owner"; unitIds: string[] },
+  value: null as null | {
+    membershipId: string;
+    role: "board" | "owner";
+    unitIds: string[];
+    building: {
+      id: string;
+      name: string;
+      city: null;
+      unitCount: number;
+      viewerBuildingCount: number;
+    };
+  },
 }));
 
 vi.mock("@/server/auth/session", () => ({ getSessionUser: async () => session.user }));
-vi.mock("@/server/dal/memberships", () => ({ findActiveMembership: async () => membership.value }));
+vi.mock("@/server/dal/memberships", () => ({
+  findActiveMembership: async () => membership.value,
+  findMemberContext: async () => membership.value,
+}));
 
 const { AccessError, requireBoard, requireMcpMember, requireMember, requireUser } =
   await import("@/server/auth/guards");
@@ -26,7 +40,12 @@ const codeOf = (promise: Promise<unknown>) =>
 describe("guards", () => {
   beforeEach(() => {
     session.user = USER;
-    membership.value = { membershipId: "m", role: "board", unitIds: [] };
+    membership.value = {
+      membershipId: "m",
+      role: "board",
+      unitIds: [],
+      building: { id: BUILDING, name: "B", city: null, unitCount: 0, viewerBuildingCount: 1 },
+    };
   });
 
   it("require a session", async () => {
@@ -42,7 +61,12 @@ describe("guards", () => {
   });
 
   it("let owners in as members but not as board", async () => {
-    membership.value = { membershipId: "m", role: "owner", unitIds: ["u"] };
+    membership.value = {
+      membershipId: "m",
+      role: "owner",
+      unitIds: ["u"],
+      building: { id: BUILDING, name: "B", city: null, unitCount: 1, viewerBuildingCount: 1 },
+    };
     await expect(requireMember(BUILDING)).resolves.toMatchObject({
       role: "owner",
       buildingId: BUILDING,
