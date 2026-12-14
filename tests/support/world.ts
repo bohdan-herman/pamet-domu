@@ -5,7 +5,8 @@
 // all owners, one board-only, one letter for unit 12 and one unpublished,
 // each with a page, a chunk and a done ingestion step. The unit-12 owner has
 // one conversation (a question and an answer citing the owners' document)
-// and one request to the board (M3). The owners' document also carries the
+// and one request to the board (M3) with her read state (M5); the board has
+// published one announcement (M5). The owners' document also carries the
 // M4 registers: a pending extracted field, a confirmed resolution, a
 // confirmed inspection and an owner-visible deadline; the board-only
 // document a contract and a queued batch item. Every id is fresh, so test
@@ -55,6 +56,10 @@ export interface World {
   /** The owner's request to the board in building A and its first message. */
   request: string;
   requestMessage: string;
+  /** The owner's read state of her request (M5). */
+  requestRead: string;
+  /** The board's announcement in building A (M5). */
+  announcement: string;
   /** M4 rows in building A (see the header). */
   registers: {
     field: string;
@@ -119,6 +124,8 @@ export async function createWorld(): Promise<World> {
     messages: { question: randomUUID(), answer: randomUUID() },
     request: randomUUID(),
     requestMessage: randomUUID(),
+    requestRead: randomUUID(),
+    announcement: randomUUID(),
     registers: {
       field: randomUUID(),
       resolution: randomUUID(),
@@ -362,10 +369,21 @@ async function insertAsk(c: ClientBase, w: World): Promise<void> {
      values ($1, $2, $3, 'Question?', $4, gen_random_uuid())`,
     [w.request, w.buildingA, w.users.owner, w.messages.question],
   );
+  // The message trigger marks the thread read for its sender; the row
+  // exists first so its id is known.
+  await c.query(
+    `insert into request_reads (id, building_id, request_id, user_id) values ($1, $2, $3, $4)`,
+    [w.requestRead, w.buildingA, w.request, w.users.owner],
+  );
   await c.query(
     `insert into request_messages (id, request_id, building_id, author_id, body)
      values ($1, $2, $3, $4, 'Question?')`,
     [w.requestMessage, w.request, w.buildingA, w.users.owner],
+  );
+  await c.query(
+    `insert into announcements (id, building_id, author_id, title, body)
+     values ($1, $2, $3, 'Odečty vodoměrů', 'Ve čtvrtek od 8 do 12 h.')`,
+    [w.announcement, w.buildingA, w.users.board],
   );
 }
 

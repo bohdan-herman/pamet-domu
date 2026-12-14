@@ -438,10 +438,10 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
           actor,
           randomUUID(),
         ),
-      update: (w) => s("update requests set subject = subject where id = $1", w.request),
+      update: (w) => s("update requests set status = status where id = $1", w.request),
       delete: (w) => s("delete from requests where id = $1", w.request),
     },
-    allow: { select: ["board", "owner"], insert: MEMBERS },
+    allow: { select: ["board", "owner"], insert: MEMBERS, update: ["board"] },
   },
   request_messages: {
     statements: {
@@ -460,6 +460,39 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
       delete: (w) => s("delete from request_messages where id = $1", w.requestMessage),
     },
     allow: { select: ["board", "owner"], insert: ["board", "owner"] },
+  },
+
+  // ─── inbox (M5): own read state; announcements for every member ───
+  request_reads: {
+    statements: {
+      select: (w) => s("select id from request_reads where id = $1", w.requestRead),
+      // The owner already has a row: her insert becomes the update.
+      insert: (w, actor) =>
+        s(
+          `insert into request_reads (building_id, request_id, user_id) values ($1, $2, $3)
+           on conflict (request_id, user_id) do update set read_at = excluded.read_at`,
+          w.buildingA,
+          w.request,
+          actor,
+        ),
+      update: (w) => s("update request_reads set read_at = read_at where id = $1", w.requestRead),
+      delete: (w) => s("delete from request_reads where id = $1", w.requestRead),
+    },
+    allow: { select: ["owner"], insert: ["board", "owner"], update: ["owner"] },
+  },
+  announcements: {
+    statements: {
+      select: (w) => s("select id from announcements where id = $1", w.announcement),
+      insert: (w, actor) =>
+        s(
+          "insert into announcements (building_id, author_id, title, body) values ($1, $2, 'x', 'x')",
+          w.buildingA,
+          actor,
+        ),
+      update: (w) => s("update announcements set title = title where id = $1", w.announcement),
+      delete: (w) => s("delete from announcements where id = $1", w.announcement),
+    },
+    allow: { select: MEMBERS, insert: ["board"] },
   },
 
   // ─── extraction and registers (M4) ───

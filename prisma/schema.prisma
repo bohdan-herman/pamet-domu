@@ -181,19 +181,22 @@ model User {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions         Session[]
-  accounts         Account[]
-  profile          Profile?
-  memberships      Membership[]
-  buildingsCreated Building[]
-  invitesCreated   Invite[]
-  documents        Document[]
-  aiCalls          AiCall[]
-  budgets          BudgetCounter[]
-  conversations    Conversation[]
-  messages         Message[]
-  requests         Request[]
-  requestMessages  RequestMessage[]
+  sessions            Session[]
+  accounts            Account[]
+  profile             Profile?
+  memberships         Membership[]
+  buildingsCreated    Building[]
+  invitesCreated      Invite[]
+  documents           Document[]
+  aiCalls             AiCall[]
+  budgets             BudgetCounter[]
+  conversations       Conversation[]
+  messages            Message[]
+  requests            Request[]
+  requestMessages     RequestMessage[]
+  requestReads        RequestRead[]
+  announcements       Announcement[]
+  obligationsAssigned Obligation[]
 
   oauthClients       OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
@@ -496,6 +499,8 @@ model Building {
   messages        Message[]
   requests        Request[]
   requestMessages RequestMessage[]
+  requestReads    RequestRead[]
+  announcements   Announcement[]
 
   extractedFields ExtractedField[]
   resolutions     Resolution[]
@@ -857,19 +862,27 @@ model Message {
   @@map("messages")
 }
 
-// ─────────────────────────────── requests (M3.10) ───────────────────────────────
-// Minimal rows created by "Ask the board"; the inbox UI, replies and read
-// state come with M5.
+// ─────────────────────────────── requests (M3.10, M5) ───────────────────────────────
+// SQL (migrations 20261209200000_ask_and_requests, 20261214200000_inbox):
+// RLS enabled + forced, policies, column grants; triggers copy the author's
+// name (and units) from profiles on insert and keep last_activity_at.
 
 /// An owner's request to the board. Visible to its author and the board.
 model Request {
   id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   buildingId     String          @map("building_id") @db.Uuid
   authorId       String?         @map("author_id") @db.Uuid // null after account deletion
+  /// Snapshot at insert (trigger): what the author showed when writing.
+  authorName     String          @default("") @map("author_name") @db.VarChar(200)
+  authorUnits    String          @default("") @map("author_units") @db.VarChar(200)
   subject        String          @db.VarChar(140)
   category       RequestCategory @default(question)
   status         RequestStatus   @default(open)
   fromMessageId  String?         @map("from_message_id") @db.Uuid // no FK on purpose: the chat stays private
+  /// The asker's question when the request came from Ask (M5.3); the board sees only this.
+  originQuestion String?         @map("origin_question") @db.VarChar(2000)
+  /// The author attached the link to the answer (it opens only for the author).
+  answerLink     Boolean         @default(false) @map("answer_link")
   idempotencyKey String          @map("idempotency_key") @db.Uuid
   lastActivityAt DateTime        @default(now()) @map("last_activity_at") @db.Timestamptz(3)
   closedAt       DateTime?       @map("closed_at") @db.Timestamptz(6)
@@ -879,6 +892,7 @@ model Request {
   building Building         @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   author   User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
   messages RequestMessage[]
+  reads    RequestRead[]
 
   @@unique([buildingId, idempotencyKey])
   @@unique([buildingId, id]) // target of composite foreign keys
@@ -892,9 +906,11 @@ model RequestMessage {
   requestId    String   @map("request_id") @db.Uuid
   buildingId   String   @map("building_id") @db.Uuid
   authorId     String?  @map("author_id") @db.Uuid
+  authorName   String   @default("") @map("author_name") @db.VarChar(200) // snapshot (trigger)
   body         String   @db.VarChar(4000)
   isBoardReply Boolean  @default(false) @map("is_board_reply")
   aiDrafted    Boolean  @default(false) @map("ai_drafted") // drafted by Claude, confirmed by a human (M5)
+  aiEdited     Boolean  @default(false) @map("ai_edited") // the board changed the draft before sending
   citations    Json     @default("[]") @db.JsonB
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -905,6 +921,45 @@ model RequestMessage {
 
   @@index([requestId, createdAt])
   @@map("request_messages")
+}
+
+/// Read state per member and request (US-13): unread = no row, or read before the last activity.
+model RequestRead {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId String   @map("building_id") @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  readAt     DateTime @default(now()) @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request  Request  @relation(fields: [buildingId, requestId], references: [buildingId, id], onDelete: Cascade)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, userId])
+  @@index([userId, buildingId])
+  @@map("request_reads")
+}
+
+/// A short notice from the board to every member (US-15). Published at once; no drafts until M6.
+model Announcement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId  String    @map("building_id") @db.Uuid
+  authorId    String?   @map("author_id") @db.Uuid
+  authorName  String    @default("") @map("author_name") @db.VarChar(200) // snapshot (trigger)
+  title       String    @db.VarChar(140)
+  body        String    @db.VarChar(4000)
+  validUntil  DateTime? @map("valid_until") @db.Date
+  publishedAt DateTime  @default(now()) @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  author   User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, publishedAt(sort: Desc), id])
+  @@map("announcements")
 }
 
 // ─────────────────────── extraction and registers (M4) ───────────────────────
@@ -1184,11 +1239,14 @@ model Obligation {
   pageNo       Int?             @map("page_no")
   completedAt  DateTime?        @map("completed_at") @db.Timestamptz(6)
   createdById  String?          @map("created_by_id") @db.Uuid // manual items; no FK, as above
+  /// The board member who takes care of it (M5; an active board member, checked by RLS).
+  assigneeId   String?          @map("assignee_id") @db.Uuid
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   document Document? @relation(fields: [buildingId, documentId], references: [buildingId, id], onDelete: Cascade)
   building Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  assignee User?     @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
 
   @@index([buildingId, status, dueOn]) // due soon
   // SQL: obligations_document_entity_uq unique (document_id, entity_key) where document_id is not null
