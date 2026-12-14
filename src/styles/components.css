@@ -194,12 +194,34 @@
     }
   }
 
+  /* A notice that appears inside a form (the drafted reply's board-only warning, C§24): 150 ms fade */
+  @media (prefers-reduced-motion: no-preference) {
+    .fade-in {
+      transition: opacity var(--duration-base) var(--ease-enter);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
   /* Tabs — C§7 */
   .tab {
     @apply inline-flex h-10 items-center border-b-2 border-transparent px-1 text-sm font-medium text-ink-muted hover:text-ink pointer-coarse:h-11;
   }
   .tab[aria-current="page"] {
     @apply border-accent text-ink;
+  }
+
+  /* Filter chips — C§7: secondary small buttons; active = accent-subtle + accent-line + "×" */
+  .chip {
+    @apply inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-sm font-medium text-ink hover:bg-hover pointer-coarse:h-11;
+  }
+  .chip svg {
+    @apply size-3.5;
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-current="true"] {
+    @apply border-accent-line bg-accent-subtle text-accent-ink;
   }
 
   /* Badge (restricted) — C§13 */

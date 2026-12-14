@@ -7,6 +7,7 @@ import {
   FileText,
   Gavel,
   House,
+  Inbox,
   Lock,
   LogOut,
   MessageCircleQuestion,
@@ -29,6 +30,9 @@ export interface AppFrameLabels {
   ask: string;
   documents: string;
   review: string;
+  inbox: string;
+  /** "{count} nepřečtené" for screen readers next to the plain count. */
+  unread: string;
   deadlines: string;
   registers: string;
   resolutions: string;
@@ -50,9 +54,10 @@ export interface AppFrameLabels {
  * 768–1279 px, top bar + tab bar on phones. Every width shows who is signed
  * in and offers sign-out without scrolling (design review M1, M-1): the
  * sidebar in its footer, the rail and the phone top bar in the account menu.
- * M2 adds Documents, M3 Ask, M4 review, deadlines and the registers;
- * Inbox (Požadavky) comes with M5. Phones get four tabs, the fourth one
- * "Více" with everything else.
+ * M2 adds Documents, M3 Ask, M4 review, deadlines and the registers, M5
+ * Požadavky with its unread count (a plain number in the sidebar and the
+ * tab, a dot on the rail). Phones get five tabs: Přehled, Zeptat se,
+ * Dokumenty, Požadavky and "Více" with everything else.
  */
 interface Item {
   href: string;
@@ -60,6 +65,7 @@ interface Item {
   icon: LucideIcon;
   exact: boolean;
   board?: boolean;
+  count?: number;
 }
 
 export function AppFrame({
@@ -68,12 +74,14 @@ export function AppFrame({
   user,
   buildingCount,
   isBoard,
+  unreadRequests,
   labels,
   children,
 }: {
   locale: Locale;
   building: { id: string; name: string };
   isBoard: boolean;
+  unreadRequests: number;
   user: { name: string; email: string };
   buildingCount: number;
   labels: AppFrameLabels;
@@ -91,6 +99,13 @@ export function AppFrame({
       icon: ClipboardCheck,
       exact: false,
       board: true,
+    },
+    {
+      href: `${base}/inbox`,
+      label: labels.inbox,
+      icon: Inbox,
+      exact: false,
+      count: unreadRequests,
     },
     { href: `${base}/deadlines`, label: labels.deadlines, icon: CalendarClock, exact: false },
   ]);
@@ -122,10 +137,20 @@ export function AppFrame({
   );
   const moreHref = `${base}/more`;
   const moreAlso = [`${base}/review`, `${base}/deadlines`, `${base}/registers`, `${base}/settings`];
-  const sidebarItem = ({ href, label, icon: Icon, exact, board }: Item) => (
+  const unread = (count: number | undefined) =>
+    count ? (
+      <span className="sr-only">, {labels.unread.replace("{count}", String(count))}</span>
+    ) : null;
+  const sidebarItem = ({ href, label, icon: Icon, exact, board, count }: Item) => (
     <NavLink key={href} href={href} exact={exact} className="navitem">
       <Icon aria-hidden strokeWidth={1.75} />
       {label}
+      {count ? (
+        <span aria-hidden className="ml-auto text-caption tabular-nums">
+          {count}
+        </span>
+      ) : null}
+      {unread(count)}
       {board && href.includes("/registers/") ? (
         <Lock
           aria-label={labels.boardOnly}
@@ -193,10 +218,17 @@ export function AppFrame({
       {/* Rail (768–1279 px) */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-2 border-r border-line bg-surface px-1.5 py-3 md:flex xl:hidden">
         <nav aria-label={labels.main} className="flex flex-1 flex-col gap-1 overflow-y-auto">
-          {items.map(({ href, label, icon: Icon, exact }) => (
-            <NavLink key={href} href={href} exact={exact} className="railitem">
+          {items.map(({ href, label, icon: Icon, exact, count }) => (
+            <NavLink key={href} href={href} exact={exact} className="railitem relative">
               <Icon aria-hidden strokeWidth={1.75} />
               {label}
+              {count ? (
+                <span
+                  aria-hidden
+                  className="absolute top-2 right-3 size-2 rounded-full bg-accent"
+                />
+              ) : null}
+              {unread(count)}
             </NavLink>
           ))}
         </nav>
@@ -230,10 +262,19 @@ export function AppFrame({
         aria-label={labels.main}
         className="fixed inset-x-0 bottom-0 z-(--z-nav) flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {tabs.map(({ href, label, icon: Icon, exact }) => (
-          <NavLink key={href} href={href} exact={exact} className="tabitem">
+        {tabs.map(({ href, label, icon: Icon, exact, count }) => (
+          <NavLink key={href} href={href} exact={exact} className="tabitem relative">
             <Icon aria-hidden strokeWidth={1.75} />
             {label}
+            {count ? (
+              <span
+                aria-hidden
+                className="absolute top-1.5 left-1/2 ml-2 min-w-4 rounded-full bg-accent px-1 text-center text-caption leading-4 font-semibold text-on-accent tabular-nums"
+              >
+                {count > 99 ? "99+" : count}
+              </span>
+            ) : null}
+            {unread(count)}
           </NavLink>
         ))}
         <NavLink href={moreHref} also={moreAlso} className="tabitem">

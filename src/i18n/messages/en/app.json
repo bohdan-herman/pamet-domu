@@ -31,6 +31,8 @@
     "signIn": "Sign in",
     "accountShort": "Account",
     "review": "To review",
+    "inbox": "Requests",
+    "unread": "{count} unread",
     "deadlines": "Deadlines",
     "registers": "Registers",
     "resolutions": "Resolutions",
@@ -880,5 +882,201 @@
   },
   "More": {
     "title": "More"
+  },
+  "Inbox": {
+    "title": "Requests",
+    "tabs": {
+      "label": "Requests and announcements",
+      "requests": "Requests",
+      "unread": "{count} unread",
+      "announcements": "Announcements"
+    },
+    "filters": {
+      "label": "Filter requests",
+      "open": "Open",
+      "answered": "Answered",
+      "closed": "Closed",
+      "category": "Category",
+      "clear": "Clear filter",
+      "clearAll": "Clear filters",
+      "remove": "Clear filter {name}"
+    },
+    "status": {
+      "open": "Open",
+      "answered": "Answered",
+      "closed": "Closed"
+    },
+    "category": {
+      "question": "Question",
+      "repair": "Repair",
+      "complaint": "Complaint",
+      "other": "Other"
+    },
+    "row": {
+      "unread": "Unread",
+      "unit": "unit {units}",
+      "fromAsk": "from a question in Paměť domu",
+      "messages": {
+        "one": "1 message",
+        "few": "{n} messages",
+        "many": "{n} messages",
+        "other": "{n} messages"
+      },
+      "you": "You"
+    },
+    "list": {
+      "label": "Requests",
+      "more": "Load 20 more",
+      "loading": "Loading more requests…",
+      "end": "That’s all the requests.",
+      "endOpen": "That’s all the open requests.",
+      "moreFailed": "Couldn’t load more requests. Try again."
+    },
+    "empty": {
+      "boardTitle": "No requests yet.",
+      "boardBody": "Owners write here from the app, or from a question the documents couldn’t answer.",
+      "zeroTitle": "No open requests.",
+      "zeroAnswered": "Answered ({count})",
+      "ownerTitle": "You haven’t written to the board yet.",
+      "ownerBody": "Ask the board a question, report a repair or make a complaint. Only the board will see it.",
+      "noResults": "Nothing in the category {category}.",
+      "noResultsStatus": "Nothing matches this filter.",
+      "pick": "Pick a request from the list."
+    },
+    "new": {
+      "open": "New request",
+      "title": "New request to the board",
+      "subject": "Subject",
+      "category": "Category",
+      "body": "Message",
+      "audience": "Only the board will see it.",
+      "submit": "Send to the board",
+      "cancel": "Cancel",
+      "close": "Close",
+      "sent": "Request sent to the board.",
+      "subjectError": "Write a subject (3 to 140 characters).",
+      "bodyError": "Write a message (at most 4,000 characters).",
+      "categoryError": "Choose a category.",
+      "counter": "{count} / {max}"
+    },
+    "thread": {
+      "back": "Back to requests",
+      "statusLabel": "Request status",
+      "categoryLabel": "Request category",
+      "updated": "Request updated.",
+      "updateFailed": "Couldn’t save the change. Try again.",
+      "origin": "From a question in Paměť domu:",
+      "originPrivate": "The conversation stays private; you see only this question.",
+      "originOwn": "From your question in Paměť domu:",
+      "answerLink": "Open the Paměť domu answer",
+      "unit": "unit {units}",
+      "forBoard": "for the board",
+      "aiEdited": "AI draft edited by the board",
+      "aiUnedited": "AI draft sent by the board unchanged",
+      "sources": "{count, plural, one {# source} other {# sources}}",
+      "older": "Show {count, plural, one {# older message} other {# older messages}}",
+      "more": "Show the whole message",
+      "less": "Collapse the message",
+      "privateSource": "Private source",
+      "privateSourceHint": "The source is for the board only.",
+      "citation": "Source {n}: {title}",
+      "closeRequest": "Close the request",
+      "newSince": "New"
+    },
+    "reply": {
+      "boardTitle": "Board’s reply",
+      "boardAudience": "Only {name} and the board will see it.",
+      "ownerTitle": "Write to the board",
+      "ownerAudience": "Only the board will see it.",
+      "label": "Reply text",
+      "placeholder": "Write a reply…",
+      "send": "Send",
+      "sendSticky": "Send reply",
+      "sending": "Sending…",
+      "statusAfter": "After sending:",
+      "nextAfter": "Open the next one after sending",
+      "shortcut": "⌘↵ send · Esc back",
+      "invalid": "Write a message (at most 4,000 characters).",
+      "textError": "Write a message (at most 4,000 characters).",
+      "failed": "Couldn’t send the reply.",
+      "retry": "Try again",
+      "offline": "You’re offline. The text stays here; send it when you’re back online.",
+      "sentTo": "Reply sent – {name}{hasUnits, select, yes {, unit {units}} other {}}.",
+      "sentOwner": "Message sent to the board.",
+      "closed": "This request is closed. A new message reopens it."
+    },
+    "draft": {
+      "start": "Draft a reply with AI",
+      "again": "New draft",
+      "generating": "Drafting from the documents the board can see…",
+      "stop": "Stop",
+      "header": "AI draft · {sources} · edit and send",
+      "edited": "Edited by you · {sources}",
+      "sources": {
+        "one": "cites 1 source",
+        "few": "cites {n} sources",
+        "many": "cites {n} sources",
+        "other": "cites {n} sources"
+      },
+      "noSources": "no sources",
+      "sourcesTitle": "Draft sources",
+      "removeSource": "Remove source {n}",
+      "page": "p. {page}",
+      "boardOnly": "board only",
+      "warning": "The draft cites a board-only document. {name} won’t see source {n} – it will show as a “private source”. Check that the sentence reveals nothing private, or remove the source.",
+      "removeSentence": "Remove source {n} and its sentence",
+      "injection": "The message contains text that looks like an instruction to the AI. The draft ignored it.",
+      "legal": "Cites your building’s documents. Not legal advice.",
+      "notFound": "The documents the board can see don’t cover this request. Reply yourself.",
+      "refused": "The AI won’t draft a reply to this request. Reply yourself.",
+      "failed": "Couldn’t create a draft. You can reply yourself.",
+      "overBudget": "No AI budget is left for a draft right now. Reply by hand, or try tomorrow.",
+      "rateLimited": "Too many drafts in a minute. Try again shortly.",
+      "confirmTitle": "Send the draft unchanged?",
+      "confirmBody": "The AI wrote this text and {name} will see it as the board’s reply.",
+      "confirmSend": "Send",
+      "confirmEdit": "Edit",
+      "replace": "A new draft replaces the text of the reply."
+    },
+    "keys": {
+      "label": "Keyboard shortcuts",
+      "hint": "j/k next and previous · r reply · d AI draft · e close · Esc back"
+    }
+  },
+  "Announcements": {
+    "title": "Announcements",
+    "empty": {
+      "title": "No announcements yet.",
+      "boardBody": "Every owner in the building sees announcements on the home page and here.",
+      "ownerBody": "When the board announces something, you’ll find it here and on the home page."
+    },
+    "published": "Published {date}",
+    "validUntil": "Valid until {date}",
+    "expired": "Was valid until {date}",
+    "by": "{name} for the board",
+    "form": {
+      "open": "New announcement",
+      "title": "New announcement",
+      "titleField": "Title",
+      "body": "Announcement text",
+      "validUntil": "Valid until",
+      "validUntilHint": "Optional. After this day it leaves the home page.",
+      "preview": "Preview",
+      "back": "Edit",
+      "publish": {
+        "one": "Publish for 1 unit",
+        "few": "Publish for all {n} units",
+        "many": "Publish for all {n} units",
+        "other": "Publish for all {n} units"
+      },
+      "previewNote": "This is how owners will see it. It can’t be edited once published.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "published": "Announcement published.",
+      "titleError": "Write a title (at most 140 characters).",
+      "bodyError": "Write the text (at most 4,000 characters).",
+      "dateError": "Enter a date.",
+      "validUntilShown": "Valid until {date}"
+    }
   }
 }

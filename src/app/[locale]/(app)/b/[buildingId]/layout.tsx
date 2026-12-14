@@ -4,6 +4,7 @@ import { pageLocale } from "@/i18n/locale";
 import { systemMessages } from "@/i18n/system-messages";
 import { typesetText } from "@/lib/typeset";
 import { memberOnPage } from "@/server/auth/pages";
+import { countUnreadRequests } from "@/server/dal/requests";
 
 export default async function BuildingLayout({
   children,
@@ -13,7 +14,10 @@ export default async function BuildingLayout({
   const { buildingId } = await params;
   const viewer = await memberOnPage(locale, buildingId, `/${locale}/b/${buildingId}`);
   const { building } = viewer;
-  const t = await getTranslations({ locale, namespace: "Nav" });
+  const [t, unreadRequests] = await Promise.all([
+    getTranslations({ locale, namespace: "Nav" }),
+    countUnreadRequests(viewer),
+  ]);
   const role = viewer.role === "board" ? t("roleBoard") : t("roleOwner");
 
   return (
@@ -23,6 +27,7 @@ export default async function BuildingLayout({
       user={{ name: viewer.name, email: viewer.email }}
       buildingCount={building.viewerBuildingCount}
       isBoard={viewer.role === "board"}
+      unreadRequests={unreadRequests}
       labels={{
         main: t("main"),
         skip: t("skip"),
@@ -30,6 +35,8 @@ export default async function BuildingLayout({
         ask: t("ask"),
         documents: t("documents"),
         review: t("review"),
+        inbox: t("inbox"),
+        unread: t("unread"),
         deadlines: t("deadlines"),
         registers: t("registers"),
         resolutions: t("resolutions"),

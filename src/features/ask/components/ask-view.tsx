@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PdfViewerLabels } from "@/features/documents/components/pdf-viewer";
 import { toast } from "@/components/ui/toaster";
+import { useOnline } from "@/components/ui/use-online";
 import { marker, TURN_CAP, type AskEvent } from "@/lib/ask";
 import { askBoard } from "../actions";
 import { readAskEvents } from "../events";
@@ -54,21 +55,6 @@ function useMedia(query: string): boolean {
     },
     () => window.matchMedia(query).matches,
     () => false,
-  );
-}
-
-function useOnline(): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      window.addEventListener("online", notify);
-      window.addEventListener("offline", notify);
-      return () => {
-        window.removeEventListener("online", notify);
-        window.removeEventListener("offline", notify);
-      };
-    },
-    () => navigator.onLine,
-    () => true,
   );
 }
 

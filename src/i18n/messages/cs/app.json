@@ -31,6 +31,8 @@
     "signIn": "Přihlásit se",
     "accountShort": "Účet",
     "review": "Ke kontrole",
+    "inbox": "Požadavky",
+    "unread": "{count} nepřečtené",
     "deadlines": "Termíny",
     "registers": "Rejstříky",
     "resolutions": "Usnesení",
@@ -880,5 +882,201 @@
   },
   "More": {
     "title": "Více"
+  },
+  "Inbox": {
+    "title": "Požadavky",
+    "tabs": {
+      "label": "Požadavky a oznámení",
+      "requests": "Požadavky",
+      "unread": "{count} nepř.",
+      "announcements": "Oznámení"
+    },
+    "filters": {
+      "label": "Filtr požadavků",
+      "open": "Otevřené",
+      "answered": "Zodpovězené",
+      "closed": "Uzavřené",
+      "category": "Kategorie",
+      "clear": "Zrušit filtr",
+      "clearAll": "Zrušit filtry",
+      "remove": "Zrušit filtr {name}"
+    },
+    "status": {
+      "open": "Otevřený",
+      "answered": "Zodpovězený",
+      "closed": "Uzavřený"
+    },
+    "category": {
+      "question": "Dotaz",
+      "repair": "Oprava",
+      "complaint": "Stížnost",
+      "other": "Jiné"
+    },
+    "row": {
+      "unread": "Nepřečteno",
+      "unit": "jedn. {units}",
+      "fromAsk": "z otázky v Paměti domu",
+      "messages": {
+        "one": "1 zpráva",
+        "few": "{n} zprávy",
+        "many": "{n} zprávy",
+        "other": "{n} zpráv"
+      },
+      "you": "Vy"
+    },
+    "list": {
+      "label": "Seznam požadavků",
+      "more": "Načíst dalších 20",
+      "loading": "Načítám další požadavky…",
+      "end": "To jsou všechny požadavky.",
+      "endOpen": "To jsou všechny otevřené požadavky.",
+      "moreFailed": "Další požadavky se nepodařilo načíst. Zkuste to znovu."
+    },
+    "empty": {
+      "boardTitle": "Zatím žádné požadavky.",
+      "boardBody": "Vlastníci sem píšou z aplikace nebo z otázky, na kterou dokumenty neodpověděly.",
+      "zeroTitle": "Žádné otevřené požadavky.",
+      "zeroAnswered": "Zodpovězené ({count})",
+      "ownerTitle": "Zatím jste výboru nepsali.",
+      "ownerBody": "Napište výboru dotaz, nahlaste závadu nebo stížnost. Uvidí ho jen výbor.",
+      "noResults": "Pro kategorii {category} nic nemáme.",
+      "noResultsStatus": "S tímto filtrem nic nemáme.",
+      "pick": "Vyberte požadavek ze seznamu."
+    },
+    "new": {
+      "open": "Nový požadavek",
+      "title": "Nový požadavek výboru",
+      "subject": "Předmět",
+      "category": "Kategorie",
+      "body": "Zpráva",
+      "audience": "Uvidí ho jen výbor.",
+      "submit": "Odeslat výboru",
+      "cancel": "Zrušit",
+      "close": "Zavřít",
+      "sent": "Požadavek odeslán výboru.",
+      "subjectError": "Napište předmět (3 až 140 znaků).",
+      "bodyError": "Napište zprávu (nejvýš 4 000 znaků).",
+      "categoryError": "Vyberte kategorii.",
+      "counter": "{count} / {max}"
+    },
+    "thread": {
+      "back": "Zpět na požadavky",
+      "statusLabel": "Stav požadavku",
+      "categoryLabel": "Kategorie požadavku",
+      "updated": "Požadavek upraven.",
+      "updateFailed": "Změnu se nepodařilo uložit. Zkuste to znovu.",
+      "origin": "Z otázky v Paměti domu:",
+      "originPrivate": "Konverzace zůstává soukromá; vidíte jen tuto otázku.",
+      "originOwn": "Z vaší otázky v Paměti domu:",
+      "answerLink": "Otevřít odpověď Paměti domu",
+      "unit": "jednotka {units}",
+      "forBoard": "za výbor",
+      "aiEdited": "Návrh AI upravený výborem",
+      "aiUnedited": "Návrh AI odeslaný výborem beze změn",
+      "sources": "{count, plural, one {# zdroj} few {# zdroje} other {# zdrojů}}",
+      "older": "Zobrazit {count, plural, one {# starší zprávu} few {# starší zprávy} other {# starších zpráv}}",
+      "more": "Zobrazit celou zprávu",
+      "less": "Sbalit zprávu",
+      "privateSource": "Neveřejný zdroj",
+      "privateSourceHint": "Zdroj je jen pro výbor.",
+      "citation": "Zdroj {n}: {title}",
+      "closeRequest": "Uzavřít požadavek",
+      "newSince": "Nové"
+    },
+    "reply": {
+      "boardTitle": "Odpověď výboru",
+      "boardAudience": "Uvidí ji jen {name} a výbor.",
+      "ownerTitle": "Napsat výboru",
+      "ownerAudience": "Uvidí ji jen výbor.",
+      "label": "Text odpovědi",
+      "placeholder": "Napište odpověď…",
+      "send": "Odeslat",
+      "sendSticky": "Odeslat odpověď",
+      "sending": "Odesílám…",
+      "statusAfter": "Po odeslání:",
+      "nextAfter": "Po odeslání otevřít další",
+      "shortcut": "⌘↵ odeslat · Esc zpět",
+      "invalid": "Napište zprávu (nejvýš 4 000 znaků).",
+      "textError": "Napište zprávu (nejvýš 4 000 znaků).",
+      "failed": "Odpověď se nepodařilo odeslat.",
+      "retry": "Zkusit znovu",
+      "offline": "Jste offline. Text zůstává tady; odešlete ho, až budete online.",
+      "sentTo": "Odpověď odeslána – {name}{hasUnits, select, yes {, jednotka {units}} other {}}.",
+      "sentOwner": "Zpráva odeslána výboru.",
+      "closed": "Požadavek je uzavřený. Novou zprávou ho znovu otevřete."
+    },
+    "draft": {
+      "start": "Navrhnout odpověď s AI",
+      "again": "Nový návrh",
+      "generating": "Píšu návrh z dokumentů, které vidí výbor…",
+      "stop": "Zastavit",
+      "header": "Návrh AI · {sources} · upravte a odešlete",
+      "edited": "Upraveno vámi · {sources}",
+      "sources": {
+        "one": "cituje 1 zdroj",
+        "few": "cituje {n} zdroje",
+        "many": "cituje {n} zdroje",
+        "other": "cituje {n} zdrojů"
+      },
+      "noSources": "bez zdrojů",
+      "sourcesTitle": "Zdroje návrhu",
+      "removeSource": "Odebrat zdroj {n}",
+      "page": "s. {page}",
+      "boardOnly": "jen výbor",
+      "warning": "Návrh cituje dokument jen pro výbor. {name} zdroj {n} neuvidí – zobrazí se jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.",
+      "removeSentence": "Odebrat zdroj {n} a větu",
+      "injection": "Zpráva obsahuje text, který vypadá jako pokyn pro AI. Návrh ho ignoroval.",
+      "legal": "Cituje dokumenty vašeho domu. Nejde o právní radu.",
+      "notFound": "Dokumenty, které vidí výbor, se k požadavku nevyjadřují. Odpovězte sami.",
+      "refused": "Na tento požadavek AI návrh nenapíše. Odpovězte sami.",
+      "failed": "Návrh se nepodařilo vytvořit. Můžete odpovědět sami.",
+      "overBudget": "Na návrh odpovědi teď nezbývá rozpočet AI. Odpovězte ručně, nebo zkuste zítra.",
+      "rateLimited": "Příliš mnoho návrhů za minutu. Zkuste to za chvíli.",
+      "confirmTitle": "Odeslat návrh beze změn?",
+      "confirmBody": "Text napsala AI a {name} ho uvidí jako odpověď výboru.",
+      "confirmSend": "Odeslat",
+      "confirmEdit": "Upravit",
+      "replace": "Nový návrh nahradí text v odpovědi."
+    },
+    "keys": {
+      "label": "Klávesové zkratky",
+      "hint": "j/k další a předchozí · r odpovědět · d návrh s AI · e uzavřít · Esc zpět"
+    }
+  },
+  "Announcements": {
+    "title": "Oznámení",
+    "empty": {
+      "title": "Zatím žádná oznámení.",
+      "boardBody": "Oznámení uvidí všichni vlastníci domu na přehledu i tady.",
+      "ownerBody": "Až výbor něco oznámí, najdete to tady i na přehledu."
+    },
+    "published": "Zveřejněno {date}",
+    "validUntil": "Platí do {date}",
+    "expired": "Platilo do {date}",
+    "by": "{name} za výbor",
+    "form": {
+      "open": "Nové oznámení",
+      "title": "Nové oznámení",
+      "titleField": "Nadpis",
+      "body": "Text oznámení",
+      "validUntil": "Platí do",
+      "validUntilHint": "Nepovinné. Po tomto dni zmizí z přehledu.",
+      "preview": "Náhled",
+      "back": "Upravit",
+      "publish": {
+        "one": "Zveřejnit pro 1 jednotku",
+        "few": "Zveřejnit pro všechny {n} jednotky",
+        "many": "Zveřejnit pro všech {n} jednotek",
+        "other": "Zveřejnit pro všech {n} jednotek"
+      },
+      "previewNote": "Takhle ho uvidí vlastníci. Po zveřejnění ho nelze upravit.",
+      "cancel": "Zrušit",
+      "close": "Zavřít",
+      "published": "Oznámení zveřejněno.",
+      "titleError": "Napište nadpis (nejvýš 140 znaků).",
+      "bodyError": "Napište text (nejvýš 4 000 znaků).",
+      "dateError": "Zadejte datum.",
+      "validUntilShown": "Platí do {date}"
+    }
   }
 }

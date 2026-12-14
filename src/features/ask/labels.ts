@@ -3,7 +3,7 @@
  * whole from the page. Templates keep their {placeholders}; plural forms
  * are picked with Intl.PluralRules.
  */
-type Forms = Record<"one" | "few" | "many" | "other", string>;
+export type Forms = Record<"one" | "few" | "many" | "other", string>;
 
 export interface AskLabels {
   header: { new: string; history: string; historyEmpty: string; boardScope: string };
