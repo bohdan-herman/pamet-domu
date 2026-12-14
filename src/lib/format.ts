@@ -75,3 +75,41 @@ export function daysUntil(today: string, day: string): number {
 export function pragueToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
 }
+
+const timeFormat = new Intl.DateTimeFormat("cs-CZ", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: TIME_ZONE,
+});
+const dayMonth: Record<Locale, Intl.DateTimeFormat> = {
+  cs: new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric", timeZone: TIME_ZONE }),
+  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: TIME_ZONE }),
+};
+
+/** `20:41` in Prague (both languages use the 24-hour clock in the app). */
+export function formatTime(date: Date): string {
+  return timeFormat.format(date);
+}
+
+/**
+ * When a message arrived, as the inbox list shows it (04-screens § 11):
+ * `20:41` today, `včera` / `yesterday`, `5. 12.` this year, else the date.
+ */
+export function formatWhen(locale: Locale, date: Date, now: Date = new Date()): string {
+  const day = pragueToday(date);
+  const today = pragueToday(now);
+  if (day === today) return formatTime(date);
+  const days = daysUntil(day, today);
+  if (days === 1) {
+    return new Intl.RelativeTimeFormat(intlLocale[locale], { numeric: "auto" }).format(-1, "day");
+  }
+  if (day.slice(0, 4) === today.slice(0, 4)) {
+    return dayMonth[locale].format(date).replace(/ /g, NBSP);
+  }
+  return formatDate(locale, date);
+}
+
+/** `8. 12. 2026 20:41` (titles, thread meta lines). */
+export function formatDateTime(locale: Locale, date: Date): string {
+  return `${formatDate(locale, date)}${NBSP}${formatTime(date)}`;
+}

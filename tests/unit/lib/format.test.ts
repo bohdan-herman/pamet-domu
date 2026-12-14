@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   daysUntil,
   formatDate,
+  formatDateTime,
   formatDay,
   formatMoney,
   formatPercent,
   formatShare,
+  formatWhen,
   pragueToday,
 } from "@/lib/format";
 
@@ -37,5 +39,18 @@ describe("format", () => {
     expect(daysUntil("2026-12-08", "2026-11-26")).toBe(-12);
     expect(daysUntil("2026-03-28", "2026-03-30")).toBe(2); // across the DST change
     expect(pragueToday(new Date("2026-12-08T23:30:00Z"))).toBe("2026-12-09");
+  });
+
+  it("says when an inbox message arrived (today, yesterday, this year, earlier)", () => {
+    const now = new Date("2026-12-08T20:00:00Z"); // 21:00 in Prague
+    expect(formatWhen("cs", new Date("2026-12-08T19:41:00Z"), now)).toBe("20:41");
+    expect(formatWhen("cs", new Date("2026-12-07T10:00:00Z"), now)).toBe("včera");
+    expect(formatWhen("en", new Date("2026-12-07T10:00:00Z"), now)).toBe("yesterday");
+    expect(formatWhen("cs", new Date("2026-12-05T10:00:00Z"), now)).toBe("5.\u00a012.");
+    expect(formatWhen("en", new Date("2026-12-05T10:00:00Z"), now)).toBe("5\u00a0Dec");
+    expect(formatWhen("cs", new Date("2025-03-01T10:00:00Z"), now)).toBe("1.\u00a03.\u00a02025");
+    expect(formatDateTime("cs", new Date("2026-12-08T19:41:00Z"))).toBe(
+      "8.\u00a012.\u00a02026\u00a020:41",
+    );
   });
 });
