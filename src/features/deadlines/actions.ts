@@ -1,0 +1,71 @@
+"use server";
+
+import { getTranslations } from "next-intl/server";
+import { revalidatePath } from "next/cache";
+import { keepValues, type FormState } from "@/lib/form-state";
+import { requireBoard } from "@/server/auth/guards";
+import { createObligation, setObligationStatus } from "@/server/dal/registers";
+import {
+  asLocale,
+  failure,
+  fieldErrors,
+  guarded,
+  localeOf,
+  typedFailure,
+  typedGuarded,
+  type ActionFailure,
+} from "@/features/shared/action";
+import { CreateObligationInput, SetObligationStatusInput } from "./schemas";
+
+/** [Hotovo], [Vrátit], [Skrýt] and the bulk "Označit hotové" (board only, US-09). */
+export async function setObligationStatusAction(
+  raw: unknown,
+  rawLocale: unknown,
+): Promise<{ ok: true; message: string } | ActionFailure> {
+  const locale = asLocale(rawLocale);
+  const input = SetObligationStatusInput.safeParse(raw);
+  if (!input.success) return typedFailure(locale, "invalid");
+  return typedGuarded(locale, async () => {
+    const board = await requireBoard(input.data.buildingId);
+    const result = await setObligationStatus(board, {
+      obligationIds: input.data.obligationIds,
+      status: input.data.status,
+    });
+    if (!result.ok) return typedFailure(locale, "not_found");
+    revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
+    const t = await getTranslations({ locale, namespace: "Deadlines" });
+    const count = input.data.obligationIds.length;
+    const message =
+      input.data.status === "done"
+        ? count === 1
+          ? t("toastDone")
+          : t("toastDoneMany", { count })
+        : input.data.status === "dismissed"
+          ? t("toastDismissed")
+          : (await getTranslations({ locale, namespace: "Review" }))("toastUndone");
+    return { ok: true as const, message };
+  });
+}
+
+export async function createObligationAction(_: FormState, formData: FormData): Promise<FormState> {
+  const locale = localeOf(formData);
+  const input = CreateObligationInput.safeParse(Object.fromEntries(formData));
+  if (!input.success) {
+    const t = await getTranslations({ locale, namespace: "Deadlines" });
+    return failure(locale, "invalid", {
+      fields: fieldErrors(input.error, { title: t("titleRequired"), dueOn: t("dateRequired") }),
+      values: keepValues(formData, ["title", "dueOn", "visibility"]),
+    });
+  }
+  return guarded(locale, async () => {
+    const board = await requireBoard(input.data.buildingId);
+    await createObligation(board, {
+      title: input.data.title,
+      dueOn: input.data.dueOn,
+      visibility: input.data.visibility,
+    });
+    revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
+    const t = await getTranslations({ locale, namespace: "Deadlines" });
+    return { status: "success" as const, message: t("added") };
+  });
+}

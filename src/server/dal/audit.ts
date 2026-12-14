@@ -11,7 +11,18 @@ export type AuditAction =
   | "document.visibility"
   | "document.publish"
   | "document.unpublish"
-  | "document.retry";
+  | "document.retry"
+  | "document.reviewed"
+  | "document.extract_retry"
+  | "review.confirm"
+  | "review.reject"
+  | "review.edit"
+  | "review.reset"
+  | "review.confirm_verified"
+  | "resolution.supersede"
+  | "resolution.keep"
+  | "obligation.create"
+  | "obligation.status";
 
 /**
  * Appends to audit_log inside the caller's transaction (threat model TB1 R).

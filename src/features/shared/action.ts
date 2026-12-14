@@ -71,3 +71,37 @@ export const SafeNext = z
   .regex(/^\/(cs|en)(\/[A-Za-z0-9-]+)*$/)
   .optional()
   .catch(undefined);
+
+/** The `{ ok:false, code, message }` shape of a typed (non-form) action. */
+export interface ActionFailure {
+  ok: false;
+  code: ActionErrorCode;
+  message: string;
+}
+
+/**
+ * `guarded` for typed actions: access errors become `not_found` (or
+ * `unauthenticated`), anything unexpected `internal`, never a stack trace.
+ */
+export async function typedGuarded<T>(
+  locale: Locale,
+  body: () => Promise<T>,
+): Promise<T | ActionFailure> {
+  try {
+    return await body();
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof AccessError) return typedFailure(locale, error.code);
+    createLogger().error("action.failed", { error });
+    return typedFailure(locale, "internal");
+  }
+}
+
+export async function typedFailure(
+  locale: Locale,
+  code: ActionErrorCode,
+  message?: string,
+): Promise<ActionFailure> {
+  const t = await getTranslations({ locale, namespace: "Errors" });
+  return { ok: false, code, message: message ?? t(MESSAGE_KEY[code]) };
+}
