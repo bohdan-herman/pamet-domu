@@ -1,4 +1,4 @@
-// M4.10 extraction eval: pass 1 on every labelled seed document (~218 gold
+// M4.9 extraction eval: pass 1 on every labelled seed document (~218 gold
 // fields over minutes, contracts and inspection reports) and the
 // deterministic verifier on the real PDF text, graded field by field
 // against seed-corpus/labels.json:
@@ -39,8 +39,9 @@ afterAll(() => disconnect());
 const MODE = process.env.EVAL_MODEL ?? "stub";
 const BUDGET_USD = Number(process.env.EVAL_BUDGET_USD ?? "2");
 const RECORDING = resolve(import.meta.dirname, "recordings/extraction.json");
-/** Acceptance (roadmap M4.10): accuracy and the verified-but-wrong ceiling. */
-const MIN_ACCURACY = 0.9;
+/** Acceptance (roadmap M4): ≥ 95 % value accuracy, ≥ 90 % verified; and the verified-but-wrong ceiling. */
+const MIN_ACCURACY = 0.95;
+const MIN_VERIFIED = 0.9;
 const MAX_VERIFIED_WRONG = 0.01;
 
 const Recording = z.record(z.string(), z.unknown());
@@ -231,6 +232,7 @@ describe("extraction eval (M4.10)", () => {
     expect(gold).toBeGreaterThanOrEqual(150);
     expect(skipped).toBe(0);
     expect(accuracy).toBeGreaterThanOrEqual(MIN_ACCURACY);
+    expect(verifiedRate).toBeGreaterThanOrEqual(MIN_VERIFIED);
     expect(wrongRate).toBeLessThanOrEqual(MAX_VERIFIED_WRONG);
   }, 1_800_000);
 });
