@@ -5,8 +5,11 @@
 // all owners, one board-only, one letter for unit 12 and one unpublished,
 // each with a page, a chunk and a done ingestion step. The unit-12 owner has
 // one conversation (a question and an answer citing the owners' document)
-// and one request to the board (M3). Every id is fresh, so test files never
-// collide.
+// and one request to the board (M3). The owners' document also carries the
+// M4 registers: a pending extracted field, a confirmed resolution, a
+// confirmed inspection and an owner-visible deadline; the board-only
+// document a contract and a queued batch item. Every id is fresh, so test
+// files never collide.
 import { randomBytes, randomUUID } from "node:crypto";
 import type { ClientBase } from "pg";
 import { testDb, withClient } from "./db";
@@ -52,6 +55,15 @@ export interface World {
   /** The owner's request to the board in building A and its first message. */
   request: string;
   requestMessage: string;
+  /** M4 rows in building A (see the header). */
+  registers: {
+    field: string;
+    resolution: string;
+    contract: string;
+    inspection: string;
+    obligation: string;
+    batchItem: string;
+  };
   /** OAuth server rows (auth_oauth_*, auth_jwks), all owned by Better Auth. */
   oauth: {
     clientId: string; // auth_oauth_clients.client_id
@@ -107,6 +119,14 @@ export async function createWorld(): Promise<World> {
     messages: { question: randomUUID(), answer: randomUUID() },
     request: randomUUID(),
     requestMessage: randomUUID(),
+    registers: {
+      field: randomUUID(),
+      resolution: randomUUID(),
+      contract: randomUUID(),
+      inspection: randomUUID(),
+      obligation: randomUUID(),
+      batchItem: randomUUID(),
+    },
     oauth: {
       clientId: `client-${randomHex(8)}`,
       client: randomUUID(),
@@ -229,6 +249,7 @@ export async function createWorld(): Promise<World> {
     );
     await insertDocuments(c, w);
     await insertAsk(c, w);
+    await insertRegisters(c, w);
     await c.query("commit");
   });
   return w;
@@ -345,5 +366,51 @@ async function insertAsk(c: ClientBase, w: World): Promise<void> {
     `insert into request_messages (id, request_id, building_id, author_id, body)
      values ($1, $2, $3, $4, 'Question?')`,
     [w.requestMessage, w.request, w.buildingA, w.users.owner],
+  );
+}
+
+/** The M4 rows (owner role; the triggers copy visibility from the document). */
+async function insertRegisters(c: ClientBase, w: World): Promise<void> {
+  const r = w.registers;
+  await c.query(
+    `insert into extracted_fields (id, document_id, building_id, entity_type, entity_key, ordinal,
+       field_key, value_json, quote, page_no, verification, verify_detail)
+     values ($1, $2, $3, 'resolution', 'resolution:1', 0, 'resolution.number', '"1"',
+             'canary text', 1, 'verified_exact', 'quote_exact')`,
+    [r.field, w.documents.owners, w.buildingA],
+  );
+  await c.query(
+    `insert into resolutions (id, building_id, document_id, visibility, published, entity_key,
+       meeting_date, number, title, text, outcome, topic, review_status)
+     values ($1, $2, $3, 'board', false, 'resolution:1', '2025-05-18', '1', 'Canary',
+             'canary text', 'adopted', 'pets', 'confirmed')`,
+    [r.resolution, w.buildingA, w.documents.owners],
+  );
+  await c.query(
+    `insert into contracts (id, building_id, document_id, entity_key, counterparty_name,
+       end_date, notice_period_amount, notice_period_unit, auto_renewal, next_notice_on)
+     values ($1, $2, $3, 'contract', 'Canary s.r.o.', '2027-03-31', 3, 'months', true,
+             '2026-12-31')`,
+    [r.contract, w.buildingA, w.documents.board],
+  );
+  await c.query(
+    `insert into inspections (id, building_id, document_id, visibility, published, entity_key,
+       equipment, performed_on, result, next_due_on, review_status)
+     values ($1, $2, $3, 'board', false, 'inspection', 'gas', '2025-11-18', 'pass',
+             '2026-11-18', 'confirmed')`,
+    [r.inspection, w.buildingA, w.documents.owners],
+  );
+  await c.query(
+    `insert into obligations (id, building_id, document_id, entity_key, source, title, due_on,
+       visibility, review_status, page_no)
+     values ($1, $2, $3, 'inspection:due', 'inspection_due', 'gas', '2026-11-18', 'owners',
+             'confirmed', 1)`,
+    [r.obligation, w.buildingA, w.documents.owners],
+  );
+  await c.query(
+    `insert into batch_items (id, building_id, document_id, content_version, ai_call_id,
+       actor_user_id)
+     values ($1, $2, $3, 1, gen_random_uuid(), $4)`,
+    [r.batchItem, w.buildingA, w.documents.board, w.users.board],
   );
 }

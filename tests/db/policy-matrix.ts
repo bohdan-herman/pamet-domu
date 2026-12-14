@@ -340,10 +340,11 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
           w.buildingA,
           randomHex(),
         ),
-      update: (w) => s("update chunks set text = text where id = $1", w.chunks.owners),
+      // Only the supersession flag is writable (M4.7); text is never updated.
+      update: (w) => s("update chunks set superseded = superseded where id = $1", w.chunks.owners),
       delete: (w) => s("delete from chunks where id = $1", w.chunks.owners),
     },
-    allow: { select: MEMBERS, insert: ["board"], delete: ["board"] },
+    allow: { select: MEMBERS, insert: ["board"], update: ["board"], delete: ["board"] },
   },
   ingest_steps: {
     statements: {
@@ -459,5 +460,114 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
       delete: (w) => s("delete from request_messages where id = $1", w.requestMessage),
     },
     allow: { select: ["board", "owner"], insert: ["board", "owner"] },
+  },
+
+  // ─── extraction and registers (M4) ───
+  // Fields are the board's working material; resolutions and inspections
+  // follow the document's audience once confirmed; deadlines reach owners
+  // only when marked for them; contracts and batch items are board-only.
+  extracted_fields: {
+    statements: {
+      select: (w) => s("select id from extracted_fields where id = $1", w.registers.field),
+      insert: (w) =>
+        s(
+          `insert into extracted_fields (document_id, building_id, entity_type, entity_key, ordinal,
+             field_key, value_json, verification, verify_detail)
+           values ($1, $2, 'obligation', $3, 0, 'defect.description', '"x"', 'unverified', 'judgement')`,
+          w.documents.owners,
+          w.buildingA,
+          `defect:${randomHex(4)}`,
+        ),
+      update: (w) =>
+        s("update extracted_fields set verify_detail = verify_detail where id = $1", w.registers.field),
+      delete: (w) => s("delete from extracted_fields where id = $1", w.registers.field),
+    },
+    allow: { select: ["board"], insert: ["board"], update: ["board"], delete: ["board"] },
+  },
+  resolutions: {
+    statements: {
+      select: (w) => s("select id from resolutions where id = $1", w.registers.resolution),
+      insert: (w) =>
+        s(
+          `insert into resolutions (building_id, document_id, visibility, published, entity_key,
+             number, title, text)
+           values ($1, $2, 'board', false, $3, '9', 'x', 'x')`,
+          w.buildingA,
+          w.documents.owners,
+          `resolution:${randomHex(4)}`,
+        ),
+      update: (w) =>
+        s("update resolutions set review_status = review_status where id = $1", w.registers.resolution),
+      delete: (w) => s("delete from resolutions where id = $1", w.registers.resolution),
+    },
+    allow: { select: MEMBERS, insert: ["board"], update: ["board"], delete: ["board"] },
+  },
+  contracts: {
+    statements: {
+      select: (w) => s("select id from contracts where id = $1", w.registers.contract),
+      insert: (w) =>
+        s(
+          `insert into contracts (building_id, document_id, entity_key, counterparty_name)
+           values ($1, $2, $3, 'x')`,
+          w.buildingA,
+          w.documents.board,
+          `contract:${randomHex(4)}`,
+        ),
+      update: (w) =>
+        s("update contracts set review_status = review_status where id = $1", w.registers.contract),
+      delete: (w) => s("delete from contracts where id = $1", w.registers.contract),
+    },
+    allow: { select: ["board"], insert: ["board"], update: ["board"], delete: ["board"] },
+  },
+  inspections: {
+    statements: {
+      select: (w) => s("select id from inspections where id = $1", w.registers.inspection),
+      insert: (w) =>
+        s(
+          `insert into inspections (building_id, document_id, visibility, published, entity_key,
+             equipment, performed_on)
+           values ($1, $2, 'board', false, $3, 'lift', '2025-01-01')`,
+          w.buildingA,
+          w.documents.owners,
+          `inspection:${randomHex(4)}`,
+        ),
+      update: (w) =>
+        s("update inspections set review_status = review_status where id = $1", w.registers.inspection),
+      delete: (w) => s("delete from inspections where id = $1", w.registers.inspection),
+    },
+    allow: { select: MEMBERS, insert: ["board"], update: ["board"], delete: ["board"] },
+  },
+  obligations: {
+    statements: {
+      select: (w) => s("select id from obligations where id = $1", w.registers.obligation),
+      insert: (w, actor) =>
+        s(
+          `insert into obligations (building_id, source, title, due_on, review_status, created_by_id)
+           values ($1, 'manual', 'x', '2027-01-01', 'confirmed', $2)`,
+          w.buildingA,
+          actor,
+        ),
+      update: (w) => s("update obligations set title = title where id = $1", w.registers.obligation),
+      delete: (w) => s("delete from obligations where id = $1", w.registers.obligation),
+    },
+    allow: { select: MEMBERS, insert: ["board"], update: ["board"], delete: ["board"] },
+  },
+  batch_items: {
+    statements: {
+      select: (w) => s("select id from batch_items where id = $1", w.registers.batchItem),
+      insert: (w, actor) =>
+        s(
+          `insert into batch_items (building_id, document_id, content_version, ai_call_id, actor_user_id)
+           values ($1, $2, $3, gen_random_uuid(), $4)`,
+          w.buildingA,
+          w.documents.board,
+          2 + Math.floor(Math.random() * 1_000_000),
+          actor,
+        ),
+      update: (w) =>
+        s("update batch_items set last_error = last_error where id = $1", w.registers.batchItem),
+      delete: (w) => s("delete from batch_items where id = $1", w.registers.batchItem),
+    },
+    allow: { select: ["board"], insert: ["board"], update: ["board"], delete: ["board"] },
   },
 };
