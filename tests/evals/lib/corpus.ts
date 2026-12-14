@@ -1,13 +1,16 @@
 // Files the seed corpus (seed-corpus/manifest.json) into building A of a
 // fresh DB test world through the real ingestion steps (text → classify by
-// rules → chunk_embed) with an in-memory bucket, then applies the
-// manifest's type, date and publication — the same result as `pnpm
-// db:seed`, without a running server. Returns document id ↔ manifest key.
+// rules → chunk_embed → extract → recheck → derive) with an in-memory
+// bucket, applying the manifest's type and date before extraction and its
+// publication at the end — the same result as `pnpm db:seed`, without a
+// running server. Documents marked `seeded: false` (uploaded by hand in the
+// demo) are left out unless asked for. Returns document id ↔ manifest key.
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { BoardViewer, MemberViewer } from "@/server/auth/guards";
 import { createUpload, markUploaded, setPublished } from "@/server/dal/documents";
+import { goldExtractor, type Extractor } from "@/server/ingest/extractor";
 import { runIngestStep, type PipelineDeps } from "@/server/ingest/pipeline";
 import { createLogger } from "@/server/platform/logger";
 import type { IngestMessage } from "@/server/queue/messages";
@@ -42,7 +45,11 @@ export function viewerOf(w: World, persona: EvalPersona): MemberViewer {
   } as MemberViewer;
 }
 
-export async function loadSeedCorpus(w: World, embed: Embedder): Promise<Corpus> {
+export async function loadSeedCorpus(
+  w: World,
+  embed: Embedder,
+  options: { extractor?: Extractor; includeUnseeded?: boolean } = {},
+): Promise<Corpus> {
   const board = viewerOf(w, "board") as BoardViewer;
   const objects = new Map<string, Uint8Array>();
   const queue: IngestMessage[] = [];
@@ -59,7 +66,9 @@ export async function loadSeedCorpus(w: World, embed: Embedder): Promise<Corpus>
     embed,
     claude: null,
     transcribe: false,
-    models: { classify: "rules", transcribe: "none" },
+    models: { classify: "rules", transcribe: "none", extract: "claude-opus-5-5" },
+    extractor: options.extractor ?? goldExtractor,
+    extractBatch: false,
     limits: { buildingMonthMicroUsd: 2_000_000, globalMonthMicroUsd: 20_000_000 },
     log: createLogger({}, () => undefined),
   };
@@ -67,6 +76,7 @@ export async function loadSeedCorpus(w: World, embed: Embedder): Promise<Corpus>
   const manifest = await readSeedManifest();
   const corpus: Corpus = { keyOf: new Map(), idOf: new Map() };
   for (const doc of manifest.documents) {
+    if (doc.seeded === false && !options.includeUnseeded) continue;
     const bytes = new Uint8Array(await readFile(resolve(SEED_ROOT, doc.file)));
     const unitId =
       doc.unitLabel === "12" ? w.units.a12 : doc.unitLabel === "7" ? w.units.a7 : undefined;
@@ -97,6 +107,13 @@ export async function loadSeedCorpus(w: World, embed: Embedder): Promise<Corpus>
       runId,
     });
     for (let message = queue.shift(); message; message = queue.shift()) {
+      if (message.step === "extract") {
+        // Extraction picks its family from the type; the manifest's is the truth.
+        await ownerQuery("update documents set doc_type = $2::doc_type where id = $1", [
+          created.documentId,
+          doc.docType,
+        ]);
+      }
       const outcome = await runIngestStep(message, deps);
       if (outcome !== "done") throw new Error(`${doc.key}: ${message.step} ${outcome}`);
     }

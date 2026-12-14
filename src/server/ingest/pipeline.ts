@@ -18,7 +18,6 @@ import {
   saveChunks,
   saveClassification,
   saveTextLayer,
-  type StepRef,
 } from "@/server/dal/ingest";
 import type { Viewer } from "@/server/db/rls";
 import { sha256BytesHex, sha256Hex } from "@/server/platform/crypto";
@@ -27,12 +26,21 @@ import type { IngestMessage, IngestStepName } from "@/server/queue/messages";
 import { toVectorLiteral, type Embedder } from "@/server/retrieval/embed";
 import { readObject } from "@/server/storage/r2";
 import { chunkPages } from "./chunker";
+import { deriveStep, extractStep, recheckStep } from "./extraction-steps";
+import {
+  permanent,
+  STEP_BUDGET_MS,
+  transient,
+  type Claimed,
+  type StepBody,
+  type StepResult,
+} from "./step";
+import type { Extractor } from "./extractor";
 import { injectionSignals } from "./injection";
 import { extractPdfText, isScannedPage, withTimeout } from "./pdf-text";
 import { transcribePages } from "./transcribe";
 
-/** Per-step time budget (M2.4): a step that runs longer is retried later. */
-export const STEP_BUDGET_MS = 60_000;
+export { STEP_BUDGET_MS } from "./step";
 const CLASSIFY_PAGES = 2;
 const CLASSIFY_MAX_CHARS = 12_000;
 
@@ -43,27 +51,16 @@ export interface PipelineDeps {
   /** Null when CLAUDE_MODE is off: classification falls back to rules, no transcription. */
   claude: Anthropic | null;
   transcribe: boolean;
-  models: { classify: string; transcribe: string };
+  models: { classify: string; transcribe: string; extract: string };
+  /** Pass 1 and 2 of extraction (M4): Claude, the seed gold labels, or a test script. */
+  extractor: Extractor;
+  /** M4.8: extraction of a large upload goes through the Message Batches API. */
+  extractBatch: boolean;
   limits: BudgetLimits;
   log: Logger;
 }
 
 export type StepOutcome = "done" | "skipped" | "retry" | "failed";
-
-type Claimed = StepRef & {
-  stepId: string;
-  attempt: number;
-  buildingId: string;
-  viewer: Viewer;
-  message: IngestMessage;
-};
-
-/** The result of one step body: done (with the next step queued), or an error code. */
-type StepResult =
-  { ok: true; next: IngestStepName | null } | { ok: false; code: string; transient: boolean };
-
-const permanent = (code: string): StepResult => ({ ok: false, code, transient: false });
-const transient = (code: string): StepResult => ({ ok: false, code, transient: true });
 
 /**
  * Runs one ingestion step as the uploader, under RLS (architecture § 7.1):
@@ -120,13 +117,6 @@ export async function runIngestStep(
   log.info("ingest.step.done", { attempt: step.attempt, next: result.next });
   return "done";
 }
-
-type StepBody = (
-  step: Claimed,
-  nextRunId: string,
-  deps: PipelineDeps,
-  log: Logger,
-) => Promise<StepResult>;
 
 // ─── text ──────────────────────────────────────────────────────────────────
 
@@ -226,7 +216,7 @@ const classifyStep: StepBody = async (step, nextRunId, deps, log) => {
 
 // ─── chunk_embed ───────────────────────────────────────────────────────────
 
-const chunkEmbedStep: StepBody = async (step, _nextRunId, deps, log) => {
+const chunkEmbedStep: StepBody = async (step, nextRunId, deps, log) => {
   const pages = await loadPages(step.viewer, step.documentId);
   const chunks = chunkPages(pages);
   let vectors: number[][];
@@ -246,13 +236,16 @@ const chunkEmbedStep: StepBody = async (step, _nextRunId, deps, log) => {
     })),
   );
   if (embedded.some((chunk) => chunk.embedding === "[]")) return transient("embedding_failed");
-  await saveChunks(step.viewer, step.stepId, step, embedded);
+  await saveChunks(step.viewer, step.stepId, { ...step, runId: nextRunId }, embedded);
   log.info("ingest.chunks", { count: embedded.length });
-  return { ok: true, next: null };
+  return { ok: true, next: "extract" };
 };
 
 const STEPS: Record<IngestStepName, StepBody> = {
   text: textStep,
   classify: classifyStep,
   chunk_embed: chunkEmbedStep,
+  extract: extractStep,
+  recheck: recheckStep,
+  derive: deriveStep,
 };

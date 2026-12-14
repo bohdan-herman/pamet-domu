@@ -39,12 +39,29 @@ export interface StageState {
   complete: boolean;
 }
 
-const STEP_STAGE: Record<string, number> = { text: 1, classify: 2, chunk_embed: 3 };
+/** The stage a step belongs to (shown while it runs or when it fails). */
+const STEP_STAGE: Record<string, number> = {
+  text: 1,
+  classify: 2,
+  chunk_embed: 3,
+  extract: 4,
+  recheck: 4,
+  derive: 4,
+};
+/** The stage reached once a step is done: extraction ends only with derive. */
+const DONE_STAGE: Record<string, number> = {
+  text: 2,
+  classify: 3,
+  chunk_embed: 4,
+  extract: 4,
+  recheck: 4,
+  derive: 5,
+};
 
 /**
- * Where a document is in the tracker. Extraction (stage 5) arrives with M4;
- * until then a document goes from indexing straight to review, and the
- * extraction stage shows as done.
+ * Where a document is in the tracker (C§18). Extraction (stage 5) covers
+ * pass 1, the citation recheck and deriving the registers (M4); review and
+ * ready documents have finished every stage.
  */
 export function stageOf(status: DocStatus, steps: StepState[]): StageState {
   if (status === "review" || status === "ready") {
@@ -60,8 +77,8 @@ export function stageOf(status: DocStatus, steps: StepState[]): StageState {
     };
   }
   const reached = steps
-    .filter((s) => s.status === "done")
-    .map((s) => (STEP_STAGE[s.step] ?? 0) + 1);
+    .filter((s) => s.status === "done" || s.status === "skipped")
+    .map((s) => DONE_STAGE[s.step] ?? 1);
   return { current: Math.max(1, ...reached), failed: false, complete: false };
 }
 

@@ -5,8 +5,8 @@ import { createLogger } from "@/server/platform/logger";
 /**
  * scheduled() handler. Production has one Cron Trigger (every 10 minutes);
  * the jobs run inside the app through internal dispatch (ADR 0011): stale
- * AI reservations and stuck ingestion steps every run. Batch polling (M4)
- * and the demo purge (M7) join them.
+ * AI reservations, stuck ingestion steps and extraction batches (M4.8)
+ * every run; the demo purge (M7) joins them.
  */
 export async function handleScheduled(
   controller: ScheduledController,

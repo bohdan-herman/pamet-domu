@@ -12,7 +12,15 @@ export const DiagnosticProbe = z.discriminatedUnion("name", [
 ]);
 export type DiagnosticProbe = z.infer<typeof DiagnosticProbe>;
 
-export const INGEST_STEPS = ["text", "classify", "chunk_embed"] as const;
+/** In pipeline order; `verify` of the enum runs inside `extract` (deterministic, no I/O). */
+export const INGEST_STEPS = [
+  "text",
+  "classify",
+  "chunk_embed",
+  "extract",
+  "recheck",
+  "derive",
+] as const;
 export const IngestStepName = z.enum(INGEST_STEPS);
 export type IngestStepName = z.infer<typeof IngestStepName>;
 
@@ -20,7 +28,7 @@ export type IngestStepName = z.infer<typeof IngestStepName>;
  * One ingestion step of one document version (architecture § 9.3). The step
  * runs as `actorUserId`, the board member who uploaded the document, under
  * RLS; it is claimed idempotently in ingest_steps, so a duplicate delivery
- * does no work. M4 adds extract, verify, recheck and derive.
+ * does no work.
  */
 export const IngestMessage = z.object({
   v: z.literal(1),

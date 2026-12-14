@@ -5,7 +5,7 @@ import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
 import type { Tx } from "@/server/db/context";
 import { withUser } from "@/server/db/rls";
 import type { DocStatus, DocType, Visibility } from "@/lib/documents";
-import type { IngestStepName } from "@/server/queue/messages";
+import { INGEST_STEPS, type IngestStepName } from "@/server/queue/messages";
 import { documentKey } from "@/server/storage/keys";
 import { audit } from "./audit";
 
@@ -604,8 +604,11 @@ export async function retryDocument(
       where: { documentId, contentVersion: document.contentVersion },
       select: { id: true, step: true, status: true },
     });
-    const order: IngestStepName[] = ["text", "classify", "chunk_embed"];
-    const next = order.find((name) => steps.find((s) => s.step === name)?.status !== "done");
+    const finished = (name: IngestStepName) => {
+      const status = steps.find((s) => s.step === name)?.status;
+      return status === "done" || status === "skipped";
+    };
+    const next = INGEST_STEPS.find((name) => !finished(name));
     if (!next) return { ok: false, code: "not_failed" };
     const existing = steps.find((s) => s.step === next);
     if (existing) {

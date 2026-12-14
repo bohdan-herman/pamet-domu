@@ -15,7 +15,20 @@ describe("stageOf (C§18 stage tracker)", () => {
     expect(stageOf("processing", [done("text"), done("classify")]).current).toBe(3);
   });
 
-  it("is complete in review or ready (extraction is a no-op until M4)", () => {
+  it("stays in extraction through pass 1, the recheck and derive (M4)", () => {
+    const indexed = [done("text"), done("classify"), done("chunk_embed")];
+    expect(stageOf("processing", indexed).current).toBe(4);
+    expect(stageOf("processing", [...indexed, done("extract")]).current).toBe(4);
+    expect(stageOf("processing", [...indexed, done("extract"), done("recheck")]).current).toBe(4);
+    expect(stageOf("processing", [...indexed, done("extract"), done("derive")]).current).toBe(5);
+    expect(stageOf("failed", [...indexed, { step: "extract", status: "failed" }])).toEqual({
+      current: 4,
+      failed: true,
+      complete: false,
+    });
+  });
+
+  it("is complete in review or ready", () => {
     for (const status of ["review", "ready"] as const) {
       expect(stageOf(status, [])).toEqual({ current: 5, failed: false, complete: true });
     }

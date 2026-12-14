@@ -2,7 +2,7 @@ import "server-only";
 import type { Tx } from "@/server/db/context";
 import { withJob, withUser, type Viewer } from "@/server/db/rls";
 import type { Chunk, PageText } from "@/server/ingest/chunker";
-import type { IngestStepName } from "@/server/queue/messages";
+import { IngestStepName } from "@/server/queue/messages";
 import type { Classification } from "@/server/ai/prompts/classify.v1";
 
 /** A step running longer than this is presumed dead and may be claimed again. */
@@ -65,26 +65,32 @@ export async function claimStep(viewer: Viewer, ref: StepRef, runId: string): Pr
   });
 }
 
-async function completeInTx(
+/**
+ * Marks a step done and queues the next one in the caller's transaction.
+ * `note` keeps an error code on a step that finished without its result
+ * (extraction that produced nothing: the review screen offers a retry).
+ */
+export async function completeStep(
   tx: Tx,
   stepId: string,
   next: (StepRef & { buildingId: string; runId: string }) | null,
+  note: string | null = null,
 ): Promise<void> {
   await tx.ingestStep.update({
     where: { id: stepId },
-    data: { status: "done", finishedAt: new Date(), lastError: null },
+    data: { status: "done", finishedAt: new Date(), lastError: note },
   });
   if (next) {
-    await tx.ingestStep.createMany({
-      data: {
-        documentId: next.documentId,
-        buildingId: next.buildingId,
-        contentVersion: next.contentVersion,
-        step: next.step,
-        runId: next.runId,
-      },
-      skipDuplicates: true,
-    });
+    // A re-run (retry of extraction) finds the next step already finished:
+    // it starts again with a fresh run id. A running one is left alone.
+    await tx.$executeRaw`
+      insert into public.ingest_steps (document_id, building_id, content_version, step, run_id)
+      values (${next.documentId}::uuid, ${next.buildingId}::uuid, ${next.contentVersion},
+              ${next.step}::public.ingest_step_kind, ${next.runId}::uuid)
+      on conflict (document_id, content_version, step) do update
+        set status = 'pending', attempts = 0, run_id = excluded.run_id, last_error = null,
+            started_at = null, finished_at = null
+      where ingest_steps.status <> 'running'`;
   }
 }
 
@@ -180,7 +186,7 @@ export async function saveTextLayer(
         suspiciousContent: layer.suspicious,
       },
     });
-    await completeInTx(tx, stepId, { ...ref, step: "classify" });
+    await completeStep(tx, stepId, { ...ref, step: "classify" });
   });
 }
 
@@ -217,7 +223,7 @@ export async function saveClassification(
         documentDate: result.documentDate ? new Date(`${result.documentDate}T00:00:00Z`) : null,
       },
     });
-    await completeInTx(tx, stepId, { ...ref, step: "chunk_embed" });
+    await completeStep(tx, stepId, { ...ref, step: "chunk_embed" });
   });
 }
 
@@ -230,13 +236,12 @@ export interface EmbeddedChunk extends Chunk {
 
 /**
  * Replaces the document's chunks in one statement (unnest; a few hundred
- * rows at most) and moves the document to `review`, the end of M2's
- * pipeline (M4 adds extraction before it).
+ * rows at most) and queues extraction (M4).
  */
 export async function saveChunks(
   viewer: Viewer,
   stepId: string,
-  ref: StepRef & { buildingId: string },
+  ref: StepRef & { buildingId: string; runId: string },
   chunks: EmbeddedChunk[],
 ): Promise<void> {
   await withUser(viewer, async (tx) => {
@@ -263,11 +268,7 @@ export async function saveChunks(
             as t(ordinal, page_from, page_to, char_start, char_end, heading, text,
                  token_count, content_hash, embedding)`;
     }
-    await tx.document.update({
-      where: { id: ref.documentId },
-      data: { status: "review", processingError: null },
-    });
-    await completeInTx(tx, stepId, null);
+    await completeStep(tx, stepId, { ...ref, step: "extract" });
   });
 }
 
@@ -298,19 +299,20 @@ export async function findStaleSteps(limit: number): Promise<StaleStep[]> {
         from app.stale_ingest_steps(interval '10 minutes',
                make_interval(mins => ${STEP_LEASE_MINUTES}), ${MAX_STEP_ATTEMPTS}, ${limit})`,
   );
-  return rows.flatMap((row) =>
-    row.step === "text" || row.step === "classify" || row.step === "chunk_embed"
+  return rows.flatMap((row) => {
+    const step = IngestStepName.safeParse(row.step);
+    return step.success
       ? [
           {
             documentId: row.document_id,
             buildingId: row.building_id,
             contentVersion: row.content_version,
-            step: row.step,
+            step: step.data,
             actorUserId: row.actor_user_id,
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }
 
 /** Releases AI budget reservations that a crashed call never settled. */

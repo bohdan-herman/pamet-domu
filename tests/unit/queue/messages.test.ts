@@ -37,14 +37,14 @@ describe("QueueMessage", () => {
     ).toBe(false);
   });
 
-  it("accepts an ingestion step of the M2 pipeline", () => {
-    for (const step of ["text", "classify", "chunk_embed"]) {
+  it("accepts every step of the pipeline (M2 + M4 extraction)", () => {
+    for (const step of ["text", "classify", "chunk_embed", "extract", "recheck", "derive"]) {
       expect(QueueMessage.safeParse({ ...ingest, step }).success).toBe(true);
     }
   });
 
-  it("rejects ingestion steps of later milestones, bad ids and versions", () => {
-    expect(IngestMessage.safeParse({ ...ingest, step: "extract" }).success).toBe(false);
+  it("rejects unknown steps (verify runs inside extract), bad ids and versions", () => {
+    expect(IngestMessage.safeParse({ ...ingest, step: "verify" }).success).toBe(false);
     expect(IngestMessage.safeParse({ ...ingest, documentId: "1" }).success).toBe(false);
     expect(IngestMessage.safeParse({ ...ingest, contentVersion: 0 }).success).toBe(false);
     const { actorUserId: _, ...anonymous } = ingest;

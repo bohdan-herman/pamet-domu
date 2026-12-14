@@ -1,5 +1,5 @@
 // M2 end to end below the UI, against real Postgres: upload → confirm →
-// the three ingestion steps (fake R2, fake embedder, Claude off) → review →
+// the ingestion steps (fake R2, fake embedder, Claude off) → review →
 // publish → an owner sees it. Also: step idempotency (a redelivered message
 // is skipped), duplicates (AC8), the server-side checksum (ADR 0007), keyset
 // paging, and a forged viewer getting nothing (threat T6, SQL half).
@@ -17,6 +17,7 @@ import {
   PAGE_SIZE,
   setPublished,
 } from "@/server/dal/documents";
+import { goldExtractor } from "@/server/ingest/extractor";
 import { runIngestStep, type PipelineDeps } from "@/server/ingest/pipeline";
 import { createLogger } from "@/server/platform/logger";
 import type { IngestMessage } from "@/server/queue/messages";
@@ -69,7 +70,13 @@ const deps: PipelineDeps = {
   embed: fakeEmbedder,
   claude: null,
   transcribe: false,
-  models: { classify: "claude-haiku-5-5", transcribe: "claude-haiku-5-5" },
+  models: {
+    classify: "claude-haiku-5-5",
+    transcribe: "claude-haiku-5-5",
+    extract: "claude-opus-5-5",
+  },
+  extractor: goldExtractor,
+  extractBatch: false,
   limits: { buildingMonthMicroUsd: 2_000_000, globalMonthMicroUsd: 20_000_000 },
   log: createLogger({}, () => undefined),
 };
@@ -132,8 +139,14 @@ describe("upload → ingestion → publication (US-04, US-05)", () => {
     ({ documentId, message: first } = await upload(bylaws()));
   });
 
-  it("runs text, classify and chunk_embed, then waits for review", async () => {
-    expect(await drain(first)).toEqual(["text:done", "classify:done", "chunk_embed:done"]);
+  it("runs every step (bylaws: nothing to extract), then waits for review", async () => {
+    expect(await drain(first)).toEqual([
+      "text:done",
+      "classify:done",
+      "chunk_embed:done",
+      "extract:done",
+      "derive:done",
+    ]);
     const [doc] = await ownerQuery<{
       status: string;
       page_count: number;
@@ -180,6 +193,8 @@ describe("upload → ingestion → publication (US-04, US-05)", () => {
       ["text", "done"],
       ["classify", "done"],
       ["chunk_embed", "done"],
+      ["extract", "done"],
+      ["derive", "done"],
     ]);
     expect(detail?.units.map((u) => u.label).sort()).toEqual(["12", "7"]);
   });
