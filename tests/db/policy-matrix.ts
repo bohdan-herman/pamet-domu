@@ -393,4 +393,71 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
     },
     allow: { select: ["board"] },
   },
+
+  // ─── ask (M3): private to their user; requests to the author and the board ───
+  conversations: {
+    statements: {
+      select: (w) => s("select id from conversations where id = $1", w.conversation),
+      insert: (w, actor) =>
+        s(
+          "insert into conversations (building_id, user_id, title) values ($1, $2, 'x')",
+          w.buildingA,
+          actor,
+        ),
+      update: (w) => s("update conversations set title = title where id = $1", w.conversation),
+      delete: (w) => s("delete from conversations where id = $1", w.conversation),
+    },
+    allow: { select: ["owner"], insert: MEMBERS, update: ["owner"] },
+  },
+  messages: {
+    statements: {
+      select: (w) => s("select id from messages where id = $1", w.messages.answer),
+      insert: (w, actor) =>
+        s(
+          `insert into messages (conversation_id, building_id, user_id, role, content, idempotency_key)
+           values ($1, $2, $3, 'user', 'x', $4)`,
+          w.conversation,
+          w.buildingA,
+          actor,
+          randomUUID(),
+        ),
+      update: (w) => s("update messages set content = content where id = $1", w.messages.answer),
+      delete: (w) => s("delete from messages where id = $1", w.messages.answer),
+    },
+    allow: { select: ["owner"], insert: ["owner"] },
+  },
+  requests: {
+    statements: {
+      select: (w) => s("select id from requests where id = $1", w.request),
+      insert: (w, actor) =>
+        s(
+          `insert into requests (building_id, author_id, subject, idempotency_key)
+           values ($1, $2, 'x', $3)`,
+          w.buildingA,
+          actor,
+          randomUUID(),
+        ),
+      update: (w) => s("update requests set subject = subject where id = $1", w.request),
+      delete: (w) => s("delete from requests where id = $1", w.request),
+    },
+    allow: { select: ["board", "owner"], insert: MEMBERS },
+  },
+  request_messages: {
+    statements: {
+      select: (w) => s("select id from request_messages where id = $1", w.requestMessage),
+      insert: (w, actor) =>
+        s(
+          `insert into request_messages (request_id, building_id, author_id, body, is_board_reply)
+           values ($1, $2, $3, 'x', $4)`,
+          w.request,
+          w.buildingA,
+          actor,
+          actor === w.users.board || actor === w.users.otherBoard,
+        ),
+      update: (w) =>
+        s("update request_messages set body = body where id = $1", w.requestMessage),
+      delete: (w) => s("delete from request_messages where id = $1", w.requestMessage),
+    },
+    allow: { select: ["board", "owner"], insert: ["board", "owner"] },
+  },
 };

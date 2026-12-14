@@ -3,8 +3,10 @@
 // and a revoked owner; building B has its own board member; one user belongs
 // nowhere. Building A holds four processed documents (M2): one published for
 // all owners, one board-only, one letter for unit 12 and one unpublished,
-// each with a page, a chunk and a done ingestion step. Every id is fresh, so
-// test files never collide.
+// each with a page, a chunk and a done ingestion step. The unit-12 owner has
+// one conversation (a question and an answer citing the owners' document)
+// and one request to the board (M3). Every id is fresh, so test files never
+// collide.
 import { randomBytes, randomUUID } from "node:crypto";
 import type { ClientBase } from "pg";
 import { testDb, withClient } from "./db";
@@ -44,6 +46,12 @@ export interface World {
   ingestStep: string; // the `text` step of documents.owners
   aiCall: string; // a settled call of building A by the board member
   budgetCounter: string; // building A's month
+  /** The owner's conversation in building A, with one question and its answer. */
+  conversation: string;
+  messages: { question: string; answer: string };
+  /** The owner's request to the board in building A and its first message. */
+  request: string;
+  requestMessage: string;
   /** OAuth server rows (auth_oauth_*, auth_jwks), all owned by Better Auth. */
   oauth: {
     clientId: string; // auth_oauth_clients.client_id
@@ -95,6 +103,10 @@ export async function createWorld(): Promise<World> {
     ingestStep: randomUUID(),
     aiCall: randomUUID(),
     budgetCounter: randomUUID(),
+    conversation: randomUUID(),
+    messages: { question: randomUUID(), answer: randomUUID() },
+    request: randomUUID(),
+    requestMessage: randomUUID(),
     oauth: {
       clientId: `client-${randomHex(8)}`,
       client: randomUUID(),
@@ -216,6 +228,7 @@ export async function createWorld(): Promise<World> {
       [o.jwk],
     );
     await insertDocuments(c, w);
+    await insertAsk(c, w);
     await c.query("commit");
   });
   return w;
@@ -278,5 +291,59 @@ async function insertDocuments(c: ClientBase, w: World): Promise<void> {
     `insert into budget_counters (id, scope, building_id, period_start, limit_micro_usd)
      values ($1, 'building_month', $2, date_trunc('month', now())::date, 2000000)`,
     [w.budgetCounter, w.buildingA],
+  );
+}
+
+/** The owner's conversation and request in building A (owner role). */
+async function insertAsk(c: ClientBase, w: World): Promise<void> {
+  await c.query(
+    `insert into conversations (id, building_id, user_id, title, turn_count)
+     values ($1, $2, $3, 'Question', 1)`,
+    [w.conversation, w.buildingA, w.users.owner],
+  );
+  const citation = {
+    n: 1,
+    chunkId: w.chunks.owners,
+    documentId: w.documents.owners,
+    title: "Document owners",
+    documentDate: null,
+    heading: "Čl. 1",
+    page: 1,
+    charStart: 6,
+    charEnd: 17,
+    quote: "canary text",
+    visibility: "owners",
+    unitLabel: null,
+    superseded: false,
+  };
+  await c.query(
+    `insert into messages (id, conversation_id, building_id, user_id, role, status, content,
+       idempotency_key)
+     values ($1, $2, $3, $4, 'user', 'complete', 'Question?', gen_random_uuid())`,
+    [w.messages.question, w.conversation, w.buildingA, w.users.owner],
+  );
+  await c.query(
+    `insert into messages (id, conversation_id, building_id, user_id, role, status, content,
+       citations, cited_document_ids, created_at)
+     values ($1, $2, $3, $4, 'assistant', 'complete', 'Answer.', $5, $6,
+             now() + interval '1 millisecond')`,
+    [
+      w.messages.answer,
+      w.conversation,
+      w.buildingA,
+      w.users.owner,
+      JSON.stringify([citation]),
+      [w.documents.owners],
+    ],
+  );
+  await c.query(
+    `insert into requests (id, building_id, author_id, subject, from_message_id, idempotency_key)
+     values ($1, $2, $3, 'Question?', $4, gen_random_uuid())`,
+    [w.request, w.buildingA, w.users.owner, w.messages.question],
+  );
+  await c.query(
+    `insert into request_messages (id, request_id, building_id, author_id, body)
+     values ($1, $2, $3, $4, 'Question?')`,
+    [w.requestMessage, w.request, w.buildingA, w.users.owner],
   );
 }
