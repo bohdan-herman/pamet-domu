@@ -1,0 +1,1223 @@
+{
+  "version": 1,
+  "documents": {
+    "2021-zapis-mimoradne-shromazdeni": {
+      "sha256": "95d556bf5b1186d84d3ecb9b8481799fce8b4539eb45ab71d773c8138ead41bc",
+      "family": "minutes",
+      "extraction": {
+        "meetingDate": {
+          "value": "2021-06-14",
+          "quote": "konaného dne 14. června 2021 od 18:00 hodin v zasedací místnosti Základní školy Lipová",
+          "page": 1
+        },
+        "totalVotes": {
+          "value": 10000,
+          "quote": "Celkový počet hlasů v domě: 10 000 (48 jednotek).",
+          "page": 1
+        },
+        "presentShare": {
+          "value": 0.6412,
+          "quote": "Konstatoval, že podle prezenční listiny jsou přítomni vlastníci jednotek s 6 412 hlasy z 10 000, tj. 64,12 % všech hlasů.",
+          "page": 1
+        },
+        "resolutions": [
+          {
+            "number": {
+              "value": "1",
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Volba předsedajícího a zapisovatele",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka a zapisovatelem Tomáše Beneše.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění volí předsedajícím Marka Hájka a zapisovatelem Tomáše Beneše.",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka a zapisovatelem Tomáše Beneše.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 6412,
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka a zapisovatelem Tomáše Beneše.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "2",
+              "quote": "Hlasování: pro 5 985 hlasů, proti 0, zdrželo se 427 hlasů. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Volba ověřovatelů zápisu",
+              "quote": "Shromáždění volí ověřovateli zápisu Petra Šimka a Jiřinu Bartákovou.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění volí ověřovateli zápisu Petra Šimka a Jiřinu Bartákovou.",
+              "quote": "Shromáždění volí ověřovateli zápisu Petra Šimka a Jiřinu Bartákovou.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 985 hlasů, proti 0, zdrželo se 427 hlasů. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5985,
+              "quote": "Hlasování: pro 5 985 hlasů, proti 0, zdrželo se 427 hlasů. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 985 hlasů, proti 0, zdrželo se 427 hlasů. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 427,
+              "quote": "Hlasování: pro 5 985 hlasů, proti 0, zdrželo se 427 hlasů. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění volí ověřovateli zápisu Petra Šimka a Jiřinu Bartákovou.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "3",
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Schválení programu zasedání",
+              "quote": "Shromáždění schvaluje program zasedání v znění uvedeném v pozvánce.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění schvaluje program zasedání v znění uvedeném v pozvánce.",
+              "quote": "Shromáždění schvaluje program zasedání v znění uvedeném v pozvánce.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 6412,
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 412 hlasů, proti 0, zdržel se 0. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění schvaluje program zasedání v znění uvedeném v pozvánce.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "4",
+              "quote": "Hlasování: pro 5 218 hlasů, proti 894, zdrželo se 300. Usnesení č. 4 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Souhlas s venkovními jednotkami klimatizace na balkonech a lodžiích",
+              "quote": "Shromáždění souhlasí s umístěním venkovních jednotek klimatizace na balkonech a lodžiích za podmínky, že jednotka nepřesahuje vnější líc zábradlí a kondenzát je sveden tak, aby nestékal po fasádě.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění souhlasí s umístěním venkovních jednotek klimatizace na balkonech a lodžiích za podmínky, že jednotka nepřesahuje vnější líc zábradlí a kondenzát je sveden tak, aby nestékal po fasádě. Montáž smí provést pouze osoba s příslušným oprávněním. Za škody na společných částech domu způsobené instalací odpovídá vlastník jednotky. Ustanovení čl. 9.2 domovního řádu z roku 2016 se v rozsahu tohoto usnesení nepoužije.",
+              "quote": "Shromáždění souhlasí s umístěním venkovních jednotek klimatizace na balkonech a lodžiích za podmínky, že jednotka nepřesahuje vnější líc zábradlí a kondenzát je sveden tak, aby nestékal po fasádě. Montáž smí provést pouze osoba s příslušným oprávněním. Za škody na společných částech domu způsobené instalací odpovídá vlastník jednotky. Ustanovení čl. 9.2 domovního řádu z roku 2016 se v rozsahu tohoto usnesení nepoužije.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 218 hlasů, proti 894, zdrželo se 300. Usnesení č. 4 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5218,
+              "quote": "Hlasování: pro 5 218 hlasů, proti 894, zdrželo se 300. Usnesení č. 4 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 894,
+              "quote": "Hlasování: pro 5 218 hlasů, proti 894, zdrželo se 300. Usnesení č. 4 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 300,
+              "quote": "Hlasování: pro 5 218 hlasů, proti 894, zdrželo se 300. Usnesení č. 4 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "ac_units_and_facade",
+              "quote": "Shromáždění souhlasí s umístěním venkovních jednotek klimatizace na balkonech a lodžiích za podmínky, že jednotka nepřesahuje vnější líc zábradlí a kondenzát je sveden tak, aby nestékal po fasádě.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "5",
+              "quote": "Hlasování: pro 5 104 hlasů, proti 1 008, zdrželo se 300. Tříčtvrtinová většina (4 809 hlasů) byla dosažena. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Změna stanov – nové odstavce 14.3 a 14.4",
+              "quote": "Shromáždění schvaluje změnu stanov spočívající ve vložení nových odstavců 14.3 a 14.4 do čl. 14 v znění, které je přílohou č. 2 tohoto zápisu, s účinností ode dne 14. června 2021.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění schvaluje změnu stanov spočívající ve vložení nových odstavců 14.3 a 14.4 do čl. 14 v znění, které je přílohou č. 2 tohoto zápisu, s účinností ode dne 14. června 2021.",
+              "quote": "Shromáždění schvaluje změnu stanov spočívající ve vložení nových odstavců 14.3 a 14.4 do čl. 14 v znění, které je přílohou č. 2 tohoto zápisu, s účinností ode dne 14. června 2021.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 104 hlasů, proti 1 008, zdrželo se 300. Tříčtvrtinová většina (4 809 hlasů) byla dosažena. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 5104,
+              "quote": "Hlasování: pro 5 104 hlasů, proti 1 008, zdrželo se 300. Tříčtvrtinová většina (4 809 hlasů) byla dosažena. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 1008,
+              "quote": "Hlasování: pro 5 104 hlasů, proti 1 008, zdrželo se 300. Tříčtvrtinová většina (4 809 hlasů) byla dosažena. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 300,
+              "quote": "Hlasování: pro 5 104 hlasů, proti 1 008, zdrželo se 300. Tříčtvrtinová většina (4 809 hlasů) byla dosažena. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění schvaluje změnu stanov spočívající ve vložení nových odstavců 14.3 a 14.4 do čl. 14 v znění, které je přílohou č. 2 tohoto zápisu, s účinností ode dne 14. června 2021.",
+              "page": 2
+            }
+          },
+          {
+            "number": {
+              "value": "6",
+              "quote": "Hlasování: pro 6 012 hlasů, proti 0, zdrželo se 400. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Oprava zateplení severní štítové stěny vchodu B",
+              "quote": "Shromáždění schvaluje opravu zateplení severní štítové stěny vchodu B včetně opravy soklu a ochranných opatření proti ptactvu s rozpočtem nejvýše 486 000 Kč včetně DPH, hrazenou z fondu oprav.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění schvaluje opravu zateplení severní štítové stěny vchodu B včetně opravy soklu a ochranných opatření proti ptactvu s rozpočtem nejvýše 486 000 Kč včetně DPH, hrazenou z fondu oprav. Shromáždění pověřuje výbor výběrem zhotovitele z nejméně tří nabídek a uzavřením smlouvy o dílo s termínem dokončení do 30. září 2021.",
+              "quote": "Shromáždění schvaluje opravu zateplení severní štítové stěny vchodu B včetně opravy soklu a ochranných opatření proti ptactvu s rozpočtem nejvýše 486 000 Kč včetně DPH, hrazenou z fondu oprav. Shromáždění pověřuje výbor výběrem zhotovitele z nejméně tří nabídek a uzavřením smlouvy o dílo s termínem dokončení do 30. září 2021.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 6 012 hlasů, proti 0, zdrželo se 400. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 6012,
+              "quote": "Hlasování: pro 6 012 hlasů, proti 0, zdrželo se 400. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 012 hlasů, proti 0, zdrželo se 400. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 400,
+              "quote": "Hlasování: pro 6 012 hlasů, proti 0, zdrželo se 400. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "renovations_and_alterations",
+              "quote": "Shromáždění schvaluje opravu zateplení severní štítové stěny vchodu B včetně opravy soklu a ochranných opatření proti ptactvu s rozpočtem nejvýše 486 000 Kč včetně DPH, hrazenou z fondu oprav.",
+              "page": 2
+            }
+          }
+        ]
+      }
+    },
+    "2023-zapis-shromazdeni": {
+      "sha256": "9babbb12c5fc80fc1c7ae9ae8430bac2d4d7f86ce4ac1d1107dc39161a652f44",
+      "family": "minutes",
+      "extraction": {
+        "meetingDate": {
+          "value": "2023-05-24",
+          "quote": "výroční shromáždění konané dne 24. května 2023 od 18:00 hodin v zasedací místnosti Základní školy Lipová",
+          "page": 1
+        },
+        "totalVotes": {
+          "value": 10000,
+          "quote": "Celkový počet hlasů v domě: 10 000 (48 jednotek).",
+          "page": 1
+        },
+        "presentShare": {
+          "value": 0.6105,
+          "quote": "Podle prezenční listiny jsou přítomni osobně nebo v zastoupení vlastníci jednotek s 6 105 hlasy z 10 000, tj. 61,05 % všech hlasů.",
+          "page": 1
+        },
+        "resolutions": [
+          {
+            "number": {
+              "value": "1",
+              "quote": "Hlasování: pro 5 678 hlasů, proti 0, zdrželo se 427. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Volba předsedajícího, zapisovatele a ověřovatelů zápisu",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Jiřinu Bartákovou (jednotka 26).",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Jiřinu Bartákovou (jednotka 26).",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Jiřinu Bartákovou (jednotka 26).",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 678 hlasů, proti 0, zdrželo se 427. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5678,
+              "quote": "Hlasování: pro 5 678 hlasů, proti 0, zdrželo se 427. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 678 hlasů, proti 0, zdrželo se 427. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 427,
+              "quote": "Hlasování: pro 5 678 hlasů, proti 0, zdrželo se 427. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Jiřinu Bartákovou (jednotka 26).",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "2",
+              "quote": "Hlasování: pro 6 105 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Schválení programu zasedání",
+              "quote": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "quote": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 6 105 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 6105,
+              "quote": "Hlasování: pro 6 105 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 105 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 0,
+              "quote": "Hlasování: pro 6 105 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "3",
+              "quote": "Hlasování: pro 5 841 hlasů, proti 0, zdrželo se 264. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Schválení účetní závěrky za rok 2022",
+              "quote": "Shromáždění schvaluje účetní závěrku společenství za rok 2022 a zprávu o hospodaření za rok 2022.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění schvaluje účetní závěrku společenství za rok 2022 a zprávu o hospodaření za rok 2022.",
+              "quote": "Shromáždění schvaluje účetní závěrku společenství za rok 2022 a zprávu o hospodaření za rok 2022.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 841 hlasů, proti 0, zdrželo se 264. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5841,
+              "quote": "Hlasování: pro 5 841 hlasů, proti 0, zdrželo se 264. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 841 hlasů, proti 0, zdrželo se 264. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 264,
+              "quote": "Hlasování: pro 5 841 hlasů, proti 0, zdrželo se 264. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění schvaluje účetní závěrku společenství za rok 2022 a zprávu o hospodaření za rok 2022.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "4",
+              "quote": "Hlasování: pro 5 204 hlasů, proti 437, zdrželo se 464. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Plán oprav domu na roky 2023–2026",
+              "quote": "Shromáždění schvaluje plán oprav domu na roky 2023–2026: výměna osvětlení chodeb obou vchodů za úsporná svítidla (2024), výměna vstupních dveří vchodu B (2025) a oprava střešního pláště nad 5. NP (2026) s předpokládanými náklady 1.150.000,- Kč včetně DPH.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění schvaluje plán oprav domu na roky 2023–2026: výměna osvětlení chodeb obou vchodů za úsporná svítidla (2024), výměna vstupních dveří vchodu B (2025) a oprava střešního pláště nad 5. NP (2026) s předpokládanými náklady 1.150.000,- Kč včetně DPH. Opravy budou hrazeny z fondu oprav. Rozpočet a zhotovitele opravy střešního pláště předloží výbor ke schválení shromáždění.",
+              "quote": "Shromáždění schvaluje plán oprav domu na roky 2023–2026: výměna osvětlení chodeb obou vchodů za úsporná svítidla (2024), výměna vstupních dveří vchodu B (2025) a oprava střešního pláště nad 5. NP (2026) s předpokládanými náklady 1.150.000,- Kč včetně DPH. Opravy budou hrazeny z fondu oprav. Rozpočet a zhotovitele opravy střešního pláště předloží výbor ke schválení shromáždění.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 204 hlasů, proti 437, zdrželo se 464. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 5204,
+              "quote": "Hlasování: pro 5 204 hlasů, proti 437, zdrželo se 464. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 437,
+              "quote": "Hlasování: pro 5 204 hlasů, proti 437, zdrželo se 464. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 464,
+              "quote": "Hlasování: pro 5 204 hlasů, proti 437, zdrželo se 464. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "renovations_and_alterations",
+              "quote": "Shromáždění schvaluje plán oprav domu na roky 2023–2026: výměna osvětlení chodeb obou vchodů za úsporná svítidla (2024), výměna vstupních dveří vchodu B (2025) a oprava střešního pláště nad 5. NP (2026) s předpokládanými náklady 1.150.000,- Kč včetně DPH.",
+              "page": 2
+            }
+          },
+          {
+            "number": {
+              "value": "5",
+              "quote": "Hlasování: pro 5 388 hlasů, proti 293, zdrželo se 424. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Pověření výboru výběrem dodavatele úklidu",
+              "quote": "Shromáždění pověřuje výbor výběrem dodavatele úklidu společných prostor domu z nejméně tří nabídek a uzavřením smlouvy o úklidu na dobu určitou nejvýše tří let s možností automatického prodloužení, s cenou nejvýše 5.000,- Kč bez DPH měsíčně za jeden vchod.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění pověřuje výbor výběrem dodavatele úklidu společných prostor domu z nejméně tří nabídek a uzavřením smlouvy o úklidu na dobu určitou nejvýše tří let s možností automatického prodloužení, s cenou nejvýše 5.000,- Kč bez DPH měsíčně za jeden vchod.",
+              "quote": "Shromáždění pověřuje výbor výběrem dodavatele úklidu společných prostor domu z nejméně tří nabídek a uzavřením smlouvy o úklidu na dobu určitou nejvýše tří let s možností automatického prodloužení, s cenou nejvýše 5.000,- Kč bez DPH měsíčně za jeden vchod.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 388 hlasů, proti 293, zdrželo se 424. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 5388,
+              "quote": "Hlasování: pro 5 388 hlasů, proti 293, zdrželo se 424. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 293,
+              "quote": "Hlasování: pro 5 388 hlasů, proti 293, zdrželo se 424. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 424,
+              "quote": "Hlasování: pro 5 388 hlasů, proti 293, zdrželo se 424. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "common_areas_use",
+              "quote": "Shromáždění pověřuje výbor výběrem dodavatele úklidu společných prostor domu z nejméně tří nabídek a uzavřením smlouvy o úklidu na dobu určitou nejvýše tří let s možností automatického prodloužení, s cenou nejvýše 5.000,- Kč bez DPH měsíčně za jeden vchod.",
+              "page": 2
+            }
+          },
+          {
+            "number": {
+              "value": "6",
+              "quote": "Hlasování: pro 5 512 hlasů, proti 221, zdrželo se 372. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Schválení domovního řádu s účinností od 1. 7. 2023",
+              "quote": "Shromáždění schvaluje domovní řád v znění, které je přílohou č. 2 tohoto zápisu, s účinností od 1. července 2023. Dnem účinnosti se ruší domovní řád ze dne 26. dubna 2016.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění schvaluje domovní řád v znění, které je přílohou č. 2 tohoto zápisu, s účinností od 1. července 2023. Dnem účinnosti se ruší domovní řád ze dne 26. dubna 2016.",
+              "quote": "Shromáždění schvaluje domovní řád v znění, které je přílohou č. 2 tohoto zápisu, s účinností od 1. července 2023. Dnem účinnosti se ruší domovní řád ze dne 26. dubna 2016.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 512 hlasů, proti 221, zdrželo se 372. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 5512,
+              "quote": "Hlasování: pro 5 512 hlasů, proti 221, zdrželo se 372. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 221,
+              "quote": "Hlasování: pro 5 512 hlasů, proti 221, zdrželo se 372. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 372,
+              "quote": "Hlasování: pro 5 512 hlasů, proti 221, zdrželo se 372. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "common_areas_use",
+              "quote": "Shromáždění schvaluje domovní řád v znění, které je přílohou č. 2 tohoto zápisu, s účinností od 1. července 2023. Dnem účinnosti se ruší domovní řád ze dne 26. dubna 2016.",
+              "page": 2
+            }
+          },
+          {
+            "number": {
+              "value": "7",
+              "quote": "Hlasování: pro 2 486 hlasů, proti 3 247, zdrželo se 372. Usnesení č. 7 nebylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Zákaz kouření ve společných prostorách, na balkonech a lodžiích",
+              "quote": "Shromáždění doplňuje domovní řád o nový čl. 2.4 v tomto znění: „Ve společných prostorách domu, na balkonech a lodžiích je zakázáno kouřit.“",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění doplňuje domovní řád o nový čl. 2.4 v tomto znění: „Ve společných prostorách domu, na balkonech a lodžiích je zakázáno kouřit.“",
+              "quote": "Shromáždění doplňuje domovní řád o nový čl. 2.4 v tomto znění: „Ve společných prostorách domu, na balkonech a lodžiích je zakázáno kouřit.“",
+              "page": 2
+            },
+            "outcome": {
+              "value": "rejected",
+              "quote": "Hlasování: pro 2 486 hlasů, proti 3 247, zdrželo se 372. Usnesení č. 7 nebylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 2486,
+              "quote": "Hlasování: pro 2 486 hlasů, proti 3 247, zdrželo se 372. Usnesení č. 7 nebylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 3247,
+              "quote": "Hlasování: pro 2 486 hlasů, proti 3 247, zdrželo se 372. Usnesení č. 7 nebylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 372,
+              "quote": "Hlasování: pro 2 486 hlasů, proti 3 247, zdrželo se 372. Usnesení č. 7 nebylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "smoking",
+              "quote": "Shromáždění doplňuje domovní řád o nový čl. 2.4 v tomto znění: „Ve společných prostorách domu, na balkonech a lodžiích je zakázáno kouřit.“",
+              "page": 2
+            }
+          }
+        ]
+      }
+    },
+    "2025-zapis-shromazdeni": {
+      "sha256": "76c83eb6bd38c0ccb494b53b388e13bef58a7a744bbfcc91a346c64effd4c292",
+      "family": "minutes",
+      "extraction": {
+        "meetingDate": {
+          "value": "2025-05-21",
+          "quote": "výroční shromáždění konané dne 21. května 2025 od 18:00 hodin v zasedací místnosti Základní školy Lipová",
+          "page": 1
+        },
+        "totalVotes": {
+          "value": 10000,
+          "quote": "Celkový počet hlasů v domě: 10 000 (48 jednotek).",
+          "page": 1
+        },
+        "presentShare": {
+          "value": 0.587,
+          "quote": "Podle prezenční listiny jsou přítomni osobně nebo v zastoupení vlastníci jednotek s 5 870 hlasy z 10 000, tj. 58,70 % všech hlasů.",
+          "page": 1
+        },
+        "resolutions": [
+          {
+            "number": {
+              "value": "1",
+              "quote": "Hlasování: pro 5 366 hlasů, proti 0, zdrželo se 504. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Volba předsedajícího, zapisovatele a ověřovatelů zápisu",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Janu Vlčkovou (jednotka 12).",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Janu Vlčkovou (jednotka 12).",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Janu Vlčkovou (jednotka 12).",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 366 hlasů, proti 0, zdrželo se 504. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5366,
+              "quote": "Hlasování: pro 5 366 hlasů, proti 0, zdrželo se 504. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 366 hlasů, proti 0, zdrželo se 504. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 504,
+              "quote": "Hlasování: pro 5 366 hlasů, proti 0, zdrželo se 504. Usnesení č. 1 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění volí předsedajícím Marka Hájka, zapisovatelem Tomáše Beneše a ověřovateli zápisu Petra Šimka (jednotka 7) a Janu Vlčkovou (jednotka 12).",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "2",
+              "quote": "Hlasování: pro 5 870 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Schválení programu zasedání",
+              "quote": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "quote": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 870 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5870,
+              "quote": "Hlasování: pro 5 870 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 870 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 870 hlasů, proti 0, zdržel se 0. Usnesení č. 2 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění schvaluje program zasedání podle pozvánky.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "3",
+              "quote": "Hlasování: pro 5 612 hlasů, proti 0, zdrželo se 258. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "title": {
+              "value": "Schválení účetní závěrky za rok 2024",
+              "quote": "Shromáždění schvaluje účetní závěrku společenství za rok 2024 a zprávu o hospodaření za rok 2024.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění schvaluje účetní závěrku společenství za rok 2024 a zprávu o hospodaření za rok 2024.",
+              "quote": "Shromáždění schvaluje účetní závěrku společenství za rok 2024 a zprávu o hospodaření za rok 2024.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 612 hlasů, proti 0, zdrželo se 258. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesFor": {
+              "value": 5612,
+              "quote": "Hlasování: pro 5 612 hlasů, proti 0, zdrželo se 258. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 612 hlasů, proti 0, zdrželo se 258. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "votesAbstain": {
+              "value": 258,
+              "quote": "Hlasování: pro 5 612 hlasů, proti 0, zdrželo se 258. Usnesení č. 3 bylo přijato.",
+              "page": 1
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění schvaluje účetní závěrku společenství za rok 2024 a zprávu o hospodaření za rok 2024.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "4",
+              "quote": "Hlasování: pro 4 105 hlasů, proti 1 405, zdrželo se 360. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Zvýšení fondu oprav na 25,00 Kč/m² od 1. 7. 2025",
+              "quote": "Shromáždění stanovuje s účinností od 1. července 2025 dlouhodobou zálohu na opravy (fond oprav) ve výši 25,00 Kč za 1 m² podlahové plochy bytu měsíčně.",
+              "page": 1
+            },
+            "text": {
+              "value": "Shromáždění stanovuje s účinností od 1. července 2025 dlouhodobou zálohu na opravy (fond oprav) ve výši 25,00 Kč za 1 m² podlahové plochy bytu měsíčně. Příspěvek na činnost správy ve výši 400 Kč za jednotku měsíčně se nemění.",
+              "quote": "Shromáždění stanovuje s účinností od 1. července 2025 dlouhodobou zálohu na opravy (fond oprav) ve výši 25,00 Kč za 1 m² podlahové plochy bytu měsíčně. Příspěvek na činnost správy ve výši 400 Kč za jednotku měsíčně se nemění.",
+              "page": 1
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 4 105 hlasů, proti 1 405, zdrželo se 360. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 4105,
+              "quote": "Hlasování: pro 4 105 hlasů, proti 1 405, zdrželo se 360. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 1405,
+              "quote": "Hlasování: pro 4 105 hlasů, proti 1 405, zdrželo se 360. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 360,
+              "quote": "Hlasování: pro 4 105 hlasů, proti 1 405, zdrželo se 360. Usnesení č. 4 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "contributions_and_repair_fund",
+              "quote": "Shromáždění stanovuje s účinností od 1. července 2025 dlouhodobou zálohu na opravy (fond oprav) ve výši 25,00 Kč za 1 m² podlahové plochy bytu měsíčně.",
+              "page": 1
+            }
+          },
+          {
+            "number": {
+              "value": "5",
+              "quote": "Hlasování: pro 5 330 hlasů, proti 312, zdrželo se 228. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Schválení smlouvy o servisu výtahů s Výtahy Morava s.r.o.",
+              "quote": "Shromáždění schvaluje smlouvu o servisu výtahů uzavřenou dne 28. listopadu 2024 se společností Výtahy Morava s.r.o., IČO 29615739, na dobu od 1. ledna 2025 do 31. prosince 2028, s paušální cenou 3 200 Kč bez DPH měsíčně za každý výtah.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění schvaluje smlouvu o servisu výtahů uzavřenou dne 28. listopadu 2024 se společností Výtahy Morava s.r.o., IČO 29615739, na dobu od 1. ledna 2025 do 31. prosince 2028, s paušální cenou 3 200 Kč bez DPH měsíčně za každý výtah.",
+              "quote": "Shromáždění schvaluje smlouvu o servisu výtahů uzavřenou dne 28. listopadu 2024 se společností Výtahy Morava s.r.o., IČO 29615739, na dobu od 1. ledna 2025 do 31. prosince 2028, s paušální cenou 3 200 Kč bez DPH měsíčně za každý výtah.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 330 hlasů, proti 312, zdrželo se 228. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 5330,
+              "quote": "Hlasování: pro 5 330 hlasů, proti 312, zdrželo se 228. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 312,
+              "quote": "Hlasování: pro 5 330 hlasů, proti 312, zdrželo se 228. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 228,
+              "quote": "Hlasování: pro 5 330 hlasů, proti 312, zdrželo se 228. Usnesení č. 5 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "other",
+              "quote": "Shromáždění schvaluje smlouvu o servisu výtahů uzavřenou dne 28. listopadu 2024 se společností Výtahy Morava s.r.o., IČO 29615739, na dobu od 1. ledna 2025 do 31. prosince 2028, s paušální cenou 3 200 Kč bez DPH měsíčně za každý výtah.",
+              "page": 2
+            }
+          },
+          {
+            "number": {
+              "value": "6",
+              "quote": "Hlasování: pro 5 466 hlasů, proti 0, zdrželo se 404. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "title": {
+              "value": "Volba členů výboru na pět let od 26. 6. 2025",
+              "quote": "Shromáždění volí členy výboru Marka Hájka, Tomáše Beneše a Lucii Navrátilovou na funkční období pěti let počínající dnem 26. června 2025.",
+              "page": 2
+            },
+            "text": {
+              "value": "Shromáždění volí členy výboru Marka Hájka, Tomáše Beneše a Lucii Navrátilovou na funkční období pěti let počínající dnem 26. června 2025.",
+              "quote": "Shromáždění volí členy výboru Marka Hájka, Tomáše Beneše a Lucii Navrátilovou na funkční období pěti let počínající dnem 26. června 2025.",
+              "page": 2
+            },
+            "outcome": {
+              "value": "adopted",
+              "quote": "Hlasování: pro 5 466 hlasů, proti 0, zdrželo se 404. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesFor": {
+              "value": 5466,
+              "quote": "Hlasování: pro 5 466 hlasů, proti 0, zdrželo se 404. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesAgainst": {
+              "value": 0,
+              "quote": "Hlasování: pro 5 466 hlasů, proti 0, zdrželo se 404. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "votesAbstain": {
+              "value": 404,
+              "quote": "Hlasování: pro 5 466 hlasů, proti 0, zdrželo se 404. Usnesení č. 6 bylo přijato.",
+              "page": 2
+            },
+            "topic": {
+              "value": "governance",
+              "quote": "Shromáždění volí členy výboru Marka Hájka, Tomáše Beneše a Lucii Navrátilovou na funkční období pěti let počínající dnem 26. června 2025.",
+              "page": 2
+            }
+          }
+        ]
+      }
+    },
+    "2023-smlouva-uklid": {
+      "sha256": "e275a52f885d2e5989ebb506cfa0922ae1ecfefbc31f0035115fdc2278aab9ba",
+      "family": "contract",
+      "extraction": {
+        "counterpartyName": {
+          "value": "Čisté schody s.r.o.",
+          "quote": "Poskytovatel: Čisté schody s.r.o., se sídlem Kolonie u Mlýna 7, 614 00 Brno, IČO 28741633, DIČ CZ28741633",
+          "page": 1
+        },
+        "counterpartyIco": {
+          "value": "28741633",
+          "quote": "Poskytovatel: Čisté schody s.r.o., se sídlem Kolonie u Mlýna 7, 614 00 Brno, IČO 28741633, DIČ CZ28741633",
+          "page": 1
+        },
+        "subject": {
+          "value": "Pravidelný úklid společných prostor obou vchodů domu",
+          "quote": "Poskytovatel se zavazuje provádět pravidelný úklid společných prostor domu U Tří lip 1480/14 (vchod A) a 1481/16 (vchod B), Brno, v rozsahu podle čl. III a objednatel se zavazuje platit sjednanou cenu.",
+          "page": 1
+        },
+        "signedOn": {
+          "value": "2023-12-15",
+          "quote": "V Brně dne 15. prosince 2023",
+          "page": 2
+        },
+        "startDate": {
+          "value": "2024-04-01",
+          "quote": "Smlouva se uzavírá na dobu určitou od 1. dubna 2024 do 31. března 2027.",
+          "page": 1
+        },
+        "endDate": {
+          "value": "2027-03-31",
+          "quote": "Smlouva se uzavírá na dobu určitou od 1. dubna 2024 do 31. března 2027.",
+          "page": 1
+        },
+        "price": {
+          "value": 4850,
+          "quote": "Cena za pravidelný úklid podle čl. III odst. 1, s výjimkou mytí oken, činí 4.850,- Kč měsíčně bez DPH za každý vchod, tj. 9.700,- Kč měsíčně bez DPH za oba vchody.",
+          "page": 1
+        },
+        "pricePeriod": {
+          "value": "monthly",
+          "quote": "Cena za pravidelný úklid podle čl. III odst. 1, s výjimkou mytí oken, činí 4.850,- Kč měsíčně bez DPH za každý vchod, tj. 9.700,- Kč měsíčně bez DPH za oba vchody.",
+          "page": 1
+        },
+        "vatIncluded": {
+          "value": false,
+          "quote": "Cena za pravidelný úklid podle čl. III odst. 1, s výjimkou mytí oken, činí 4.850,- Kč měsíčně bez DPH za každý vchod, tj. 9.700,- Kč měsíčně bez DPH za oba vchody.",
+          "page": 1
+        },
+        "noticePeriod": {
+          "value": {
+            "amount": 3,
+            "unit": "months"
+          },
+          "quote": "Smlouva se automaticky prodlužuje vždy o jeden rok, pokud žádná ze smluvních stran nejpozději 3 měsíce před uplynutím doby jejího trvání písemně neoznámí druhé straně, že na dalším trvání smlouvy nemá zájem.",
+          "page": 1
+        },
+        "autoRenewal": {
+          "value": true,
+          "quote": "Smlouva se automaticky prodlužuje vždy o jeden rok, pokud žádná ze smluvních stran nejpozději 3 měsíce před uplynutím doby jejího trvání písemně neoznámí druhé straně, že na dalším trvání smlouvy nemá zájem.",
+          "page": 1
+        }
+      }
+    },
+    "2024-smlouva-servis-vytahu": {
+      "sha256": "da74ebef19484dd61b7457ffa96817393e3b222fabbfd8dc83bea0ba7e5357d4",
+      "family": "contract",
+      "extraction": {
+        "counterpartyName": {
+          "value": "Výtahy Morava s.r.o.",
+          "quote": "Zhotovitel: Výtahy Morava s.r.o., se sídlem Strojírenská 2210/8, 621 00 Brno, IČO 29615739, DIČ CZ29615739",
+          "page": 1
+        },
+        "counterpartyIco": {
+          "value": "29615739",
+          "quote": "Zhotovitel: Výtahy Morava s.r.o., se sídlem Strojírenská 2210/8, 621 00 Brno, IČO 29615739, DIČ CZ29615739",
+          "page": 1
+        },
+        "subject": {
+          "value": "Servis, odborné prohlídky, zkoušky a opravy dvou výtahů",
+          "quote": "Zhotovitel se zavazuje provádět pravidelný servis, odborné prohlídky, odborné zkoušky a opravy výtahů v domě U Tří lip 1480/14 a 1481/16, Brno (dále jen „výtahy“)",
+          "page": 1
+        },
+        "signedOn": {
+          "value": "2024-11-28",
+          "quote": "V Brně dne 28. listopadu 2024",
+          "page": 2
+        },
+        "startDate": {
+          "value": "2025-01-01",
+          "quote": "Smlouva se uzavírá na dobu určitou od 1. ledna 2025 do 31. prosince 2028.",
+          "page": 2
+        },
+        "endDate": {
+          "value": "2028-12-31",
+          "quote": "Smlouva se uzavírá na dobu určitou od 1. ledna 2025 do 31. prosince 2028.",
+          "page": 2
+        },
+        "price": {
+          "value": 3200,
+          "quote": "Paušální cena servisu činí 3 200 Kč bez DPH měsíčně za každý výtah, tj. 6 400 Kč bez DPH měsíčně za oba výtahy.",
+          "page": 1
+        },
+        "pricePeriod": {
+          "value": "monthly",
+          "quote": "Paušální cena servisu činí 3 200 Kč bez DPH měsíčně za každý výtah, tj. 6 400 Kč bez DPH měsíčně za oba výtahy.",
+          "page": 1
+        },
+        "vatIncluded": {
+          "value": false,
+          "quote": "Paušální cena servisu činí 3 200 Kč bez DPH měsíčně za každý výtah, tj. 6 400 Kč bez DPH měsíčně za oba výtahy.",
+          "page": 1
+        },
+        "noticePeriod": {
+          "value": {
+            "amount": 3,
+            "unit": "months"
+          },
+          "quote": "Každá ze stran může smlouvu vypovědět i bez udání důvodu; výpovědní doba činí 3 měsíce a počíná běžet prvním dnem měsíce následujícího po doručení výpovědi.",
+          "page": 2
+        },
+        "autoRenewal": {
+          "value": false,
+          "quote": "Smlouva se uzavírá na dobu určitou od 1. ledna 2025 do 31. prosince 2028.",
+          "page": 2
+        }
+      }
+    },
+    "2022-revize-hromosvodu": {
+      "sha256": "25231477231017b35a643880460ae292140724ce58eb2e2a4008b3d18285c626",
+      "family": "inspection",
+      "extraction": {
+        "equipment": {
+          "value": "lightning_protection",
+          "quote": "Zpráva o revizi hromosvodu",
+          "page": 1
+        },
+        "performedOn": {
+          "value": "2022-11-26",
+          "quote": "datum provedení revize: 26. listopadu 2022",
+          "page": 1
+        },
+        "result": {
+          "value": "pass",
+          "quote": "Hromosvod je schopný bezpečného provozu.",
+          "page": 1
+        },
+        "nextDueOn": {
+          "value": "2026-11-26",
+          "quote": "Příští pravidelnou revizi je nutné provést nejpozději do 26. 11. 2026.",
+          "page": 1
+        },
+        "inspectorName": {
+          "value": "Ing. Aleš Kučera",
+          "quote": "Ing. Aleš Kučera, revizní technik elektrických zařízení, osvědčení č. 1185/22/E2-A",
+          "page": 1
+        },
+        "defects": []
+      }
+    },
+    "2025-revize-plynu": {
+      "sha256": "6c33c391ae4cc9c2d39613a8ac8e3830599c5b648ce973b68f9e3918cd060c69",
+      "family": "inspection",
+      "extraction": {
+        "equipment": {
+          "value": "gas",
+          "quote": "Zpráva o kontrole plynového zařízení",
+          "page": 1
+        },
+        "performedOn": {
+          "value": "2025-11-18",
+          "quote": "datum provedení kontroly: 18. listopadu 2025",
+          "page": 1
+        },
+        "result": {
+          "value": "pass_with_defects",
+          "quote": "Plynové zařízení je schopné bezpečného provozu za předpokladu odstranění zjištěných závad v uvedených termínech.",
+          "page": 1
+        },
+        "nextDueOn": {
+          "value": "2026-11-18",
+          "quote": "Kontrola plynového zařízení 1 rok 18. 11. 2026",
+          "page": 1
+        },
+        "inspectorName": {
+          "value": "Ing. Pavel Doležal",
+          "quote": "Ing. Pavel Doležal, revizní technik plynových zařízení, osvědčení č. 4417/7/22/PZ-R-E2",
+          "page": 1
+        },
+        "defects": [
+          {
+            "description": {
+              "value": "Vchod B: skříňka HUP na fasádě není trvale označena nápisem „HUP“ a symbolem plynu; nálepka je poškozená a nečitelná.",
+              "quote": "Vchod B: skříňka HUP na fasádě není trvale označena nápisem „HUP“ a symbolem plynu; nálepka je poškozená a nečitelná.",
+              "page": 1
+            },
+            "fixBy": {
+              "value": "2026-01-31",
+              "quote": "Vchod B: skříňka HUP na fasádě není trvale označena nápisem „HUP“ a symbolem plynu; nálepka je poškozená a nečitelná. nebrání bezpečnému provozu do 31. 1. 2026",
+              "page": 1
+            }
+          },
+          {
+            "description": {
+              "value": "Vchod A, instalační šachta mezi 3. NP a 4. NP: povrchová koroze stoupacího potrubí v délce cca 1,2 m, poškozený ochranný nátěr. Nutno očistit a opatřit ochranným nátěrem.",
+              "quote": "Vchod A, instalační šachta mezi 3. NP a 4. NP: povrchová koroze stoupacího potrubí v délce cca 1,2 m, poškozený ochranný nátěr. Nutno očistit a opatřit ochranným nátěrem.",
+              "page": 1
+            },
+            "fixBy": {
+              "value": "2026-03-31",
+              "quote": "Vchod A, instalační šachta mezi 3. NP a 4. NP: povrchová koroze stoupacího potrubí v délce cca 1,2 m, poškozený ochranný nátěr. Nutno očistit a opatřit ochranným nátěrem. nebrání bezpečnému provozu; při neodstranění hrozí zhoršení do 31. 3. 2026",
+              "page": 1
+            }
+          }
+        ]
+      }
+    },
+    "2025-kontrola-spalinovych-cest": {
+      "sha256": "d76ef3da7a24f063b45d1d9156128e1a60914ca43a1aae611b312bc6fd91b5b3",
+      "family": "inspection",
+      "extraction": {
+        "equipment": {
+          "value": "chimney",
+          "quote": "Zpráva o kontrole spalinové cesty",
+          "page": 1
+        },
+        "performedOn": {
+          "value": "2025-12-15",
+          "quote": "datum provedení kontroly: 15. prosince 2025",
+          "page": 1
+        },
+        "result": {
+          "value": "pass_with_defects",
+          "quote": "Spalinová cesta je schopná bezpečného provozu za předpokladu odstranění zjištěné závady v uvedeném termínu.",
+          "page": 1
+        },
+        "nextDueOn": {
+          "value": "2026-12-15",
+          "quote": "Příští kontrola spalinové cesty: nejpozději do 15. 12. 2026.",
+          "page": 1
+        },
+        "inspectorName": {
+          "value": "Miroslav Komárek",
+          "quote": "Miroslav Komárek, kominík, odborně způsobilá osoba v oboru kominictví",
+          "page": 1
+        },
+        "defects": [
+          {
+            "description": {
+              "value": "Vchod A, 1. PP: dvířka čisticího otvoru průduchu č. 2 jsou zkorodovaná a netěsní; je nutné je vyměnit za nová těsná dvířka.",
+              "quote": "Vchod A, 1. PP: dvířka čisticího otvoru průduchu č. 2 jsou zkorodovaná a netěsní; je nutné je vyměnit za nová těsná dvířka.",
+              "page": 1
+            },
+            "fixBy": {
+              "value": "2026-03-31",
+              "quote": "Termín odstranění závady č. 1: do 31. 3. 2026.",
+              "page": 1
+            }
+          }
+        ]
+      }
+    },
+    "2025-kontrola-hasicich-pristroju": {
+      "sha256": "e51e56d5612dcb70465b3f8285ffce128bb81ee39d9ab677e2849ebe836363ea",
+      "family": "inspection",
+      "extraction": {
+        "equipment": {
+          "value": "fire_extinguishers",
+          "quote": "Zpráva o kontrole provozuschopnosti hasicích přístrojů",
+          "page": 1
+        },
+        "performedOn": {
+          "value": "2025-12-20",
+          "quote": "datum provedení kontroly: 20. 12. 2025",
+          "page": 1
+        },
+        "result": {
+          "value": "pass",
+          "quote": "Všechny kontrolované hasicí přístroje jsou provozuschopné. Nebyly zjištěny žádné závady.",
+          "page": 1
+        },
+        "nextDueOn": {
+          "value": "2026-12-20",
+          "quote": "Příští kontrola provozuschopnosti: nejpozději do 20. 12. 2026.",
+          "page": 1
+        },
+        "inspectorName": {
+          "value": "Martin Vybíral",
+          "quote": "Martin Vybíral, technik požární ochrany, osvědčení č. TPO-1876/2019",
+          "page": 1
+        },
+        "defects": []
+      }
+    },
+    "2026-revize-plynu": {
+      "sha256": "2b3fa91b243326cf4c4114c6556fcd40997dd6cf6ee594afe144f75ebbf9f745",
+      "family": "inspection",
+      "extraction": {
+        "equipment": {
+          "value": "gas",
+          "quote": "Zpráva o revizi plynového zařízení",
+          "page": 1
+        },
+        "performedOn": {
+          "value": "2026-11-12",
+          "quote": "datum provedení revize: 12. listopadu 2026",
+          "page": 1
+        },
+        "result": {
+          "value": "pass_with_defects",
+          "quote": "Plynové zařízení je schopné bezpečného provozu za předpokladu odstranění zjištěných závad v uvedeném termínu.",
+          "page": 1
+        },
+        "nextDueOn": {
+          "value": "2029-11-12",
+          "quote": "Termín příští pravidelné revize: 12. 11. 2029.",
+          "page": 2
+        },
+        "inspectorName": {
+          "value": "Ing. Pavel Doležal",
+          "quote": "Ing. Pavel Doležal, revizní technik plynových zařízení, osvědčení č. 4417/7/22/PZ-R-E2",
+          "page": 1
+        },
+        "defects": [
+          {
+            "description": {
+              "value": "Vchod A, 3. NP: v místě prostupu plynového potrubí stropní konstrukcí chybí ochranná trubka (chránička).",
+              "quote": "Vchod A, 3. NP: v místě prostupu plynového potrubí stropní konstrukcí chybí ochranná trubka (chránička).",
+              "page": 1
+            },
+            "fixBy": {
+              "value": "2027-01-31",
+              "quote": "Zjištěné závady je nutné odstranit nejpozději do konce ledna 2027.",
+              "page": 1
+            }
+          },
+          {
+            "description": {
+              "value": "Vchod B: potrubí v blízkosti hlavního uzávěru plynu (HUP) je nedostatečně upevněno, chybí objímka a potrubí se při manipulaci s uzávěrem pohybuje.",
+              "quote": "Vchod B: potrubí v blízkosti hlavního uzávěru plynu (HUP) je nedostatečně upevněno, chybí objímka a potrubí se při manipulaci s uzávěrem pohybuje.",
+              "page": 1
+            },
+            "fixBy": {
+              "value": "2027-01-31",
+              "quote": "Zjištěné závady je nutné odstranit nejpozději do konce ledna 2027.",
+              "page": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

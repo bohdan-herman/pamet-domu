@@ -18,6 +18,8 @@ export const SeedDocument = z
     published: z.boolean(),
     provenance: z.enum(["synthetic", "official"]),
     sourceNote: z.string().max(300).nullable(),
+    /** false: not filed by `pnpm db:seed` (the demo and e2e upload it by hand, M4). */
+    seeded: z.boolean().optional(),
   })
   .refine((doc) => (doc.visibility === "unit") === (doc.unitLabel !== null), {
     message: "unitLabel is required exactly for unit documents",

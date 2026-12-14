@@ -4,9 +4,11 @@
 // through the real ingestion steps of the running dev server (`pnpm dev`):
 // objects go to the local R2 (Miniflare state shared with `next dev`), rows
 // are written with the local owner role, and every step is POSTed to
-// /api/internal/ingest with the internal dispatch token. Finally the
-// manifest's type, date and publication are applied. Idempotent: a file
-// already in the building (same SHA-256) is skipped.
+// /api/internal/ingest with the internal dispatch token, following the
+// chain of pending steps to its end (M4: extract → recheck → derive). The
+// manifest's type and date are applied before extraction, its publication
+// at the end. Idempotent: a file already in the building (same SHA-256) is
+// skipped; documents marked `seeded: false` are left for a hand upload.
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -50,6 +52,10 @@ try {
   if (!userId) throw new Error("No active board member with that e-mail in the building.");
 
   for (const doc of manifest.documents) {
+    if (doc.seeded === false) {
+      console.log(`${doc.key}: uploaded by hand in the demo, skipped`);
+      continue;
+    }
     const bytes = await readFile(resolve(SEED_ROOT, doc.file));
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     const existing = await db.query(
@@ -106,7 +112,15 @@ try {
     );
     await db.query("commit");
 
-    for (const step of ["text", "classify", "chunk_embed"] as const) {
+    for (let step: string | undefined = "text"; step;) {
+      if (step === "extract") {
+        // The manifest knows the type and date for certain; rules only guess.
+        await db.query(`update documents set doc_type = $2, document_date = $3 where id = $1`, [
+          documentId,
+          doc.docType,
+          doc.documentDate,
+        ]);
+      }
       const pendingRun = await db.query<{ run_id: string }>(
         `select run_id from ingest_steps where document_id = $1 and step = $2`,
         [documentId, step],
@@ -130,13 +144,17 @@ try {
       if (!response.ok || result.outcome !== "done") {
         throw new Error(`${doc.key}: step ${step} answered ${response.status} ${result.outcome}`);
       }
+      const next = await db.query<{ step: string }>(
+        `select step::text from ingest_steps where document_id = $1 and status = 'pending'`,
+        [documentId],
+      );
+      step = next.rows[0]?.step;
     }
 
-    // The manifest knows the type and date for certain; rules only guess.
-    await db.query(
-      `update documents set doc_type = $2, document_date = $3, published = $4 where id = $1`,
-      [documentId, doc.docType, doc.documentDate, doc.published],
-    );
+    await db.query(`update documents set published = $2 where id = $1`, [
+      documentId,
+      doc.published,
+    ]);
     console.log(`${doc.key}: ingested${doc.published ? " and published" : ""}`);
   }
 } finally {

@@ -420,3 +420,139 @@ board members, meeting officers and speakers by unit number.
   leak repair cost share.
 - The 2025 accounts key says 2025 (the fiscal year); its document date is
   2026-03-24.
+
+## 14. Corpus v2 (M4 — extraction)
+
+Six documents added for verified extraction (M4). Gold extraction labels for
+every assembly minutes, contract and inspection report of v1 + v2 are in
+`seed-corpus/labels.json` (keyed by manifest key, with the PDF's sha256; a
+re-render changes the hash). Facts below are new unless marked as repeating
+v1. Where v2 states a fact that § 1–13 called *outside corpus v1*, v2 is now
+its source.
+
+### 14.1 Lightning protection revize 2022 (`2022-revize-hromosvodu`)
+
+Zpráva o revizi hromosvodu č. H-22/311, performed **2022-11-26** by
+Ing. Aleš Kučera (revizní technik elektrických zařízení, osvědčení
+č. 1185/22/E2-A); handed to Tomáš Beneš (člen výboru). Previous revize
+2018-11-19, no defects.
+
+| Fact | Value |
+|---|---|
+| System | mesh air-termination (FeZn 8 mm) on the flat roof over 5. NP + rods at chimneys and lift machine-room superstructures; 4 down-conductors (S1–S4, two per entrance) on stand-offs over the 2019 ETICS; ring earth electrode FeZn 30 × 4 mm |
+| Earth resistances | S1 3.9 Ω, S2 4.2 Ω, S3 5.1 Ω, S4 4.6 Ω (limit ≤ 10 Ω) |
+| Defects | none |
+| Conclusion | capable of safe operation (result `pass`) |
+| Next revize | interval 4 years, **by 2026-11-26** — overdue on the demo's "today" (2026-12-08); no document records a 2026 revize |
+
+### 14.2 Assembly 2023-05-24 (`2023-zapis-shromazdeni`)
+
+Annual assembly, Wednesday, 18:04–20:10, ZŠ Lipová; invitation 2023-05-05;
+minutes written 2023-05-29. Present **6 105** (61.05 %); majority ≥ 3 053.
+Chair Hájek, recorder Beneš, verifiers Šimek (7, 252) and Bartáková (26, 175).
+Board at the time: Hájek, Beneš, Musilová.
+
+| Usn. | Agenda | Content | For | Against | Abstain | Result |
+|---:|---|---|---:|---:|---:|---|
+| 1 | Bod 2 | chair, recorder, verifiers | 5 678 | 0 | 427 (= 252 + 175) | adopted |
+| 2 | Bod 3 | agenda | 6 105 | 0 | 0 | adopted |
+| 3 | Bod 5 | accounts 2022 approved (fond oprav 2022-12-31: **1 562 318.70**; správa surplus 6 210 carried to 2023) | 5 841 | 0 | 264 | adopted |
+| 4 | Bod 6 | **repair plan 2023–2026**: LED corridor lighting (2024), entrance doors vchod B (2025), roof over 5. NP (2026) estimated **1.150.000,- Kč incl. VAT**; paid from fond oprav; roof budget and contractor go to a later assembly | 5 204 | 437 | 464 | adopted |
+| 5 | Bod 7 | board to pick a cleaning supplier from ≥ 3 offers; fixed term ≤ 3 years, auto-renewal allowed, **≤ 5 000 Kč excl. VAT per entrance per month** | 5 388 | 293 | 424 | adopted |
+| 6 | Bod 8 | **house rules 2023 adopted, effective 2023-07-01**; 2016-04-26 rules repealed | 5 512 | 221 | 372 | adopted |
+| 7 | Bod 9 | new house-rules art. 2.4 banning smoking in common areas, on balconies and loggias (proposed by unit 33) | 2 486 | 3 247 | 372 | **not adopted** |
+
+Context: Bod 4 — 9 board meetings in 2022; lightning revize 2022-11-26
+(next by 2026-11-26) and new door locks; the old cleaning contract ends
+2024-03-31 and will not be renewed. Bod 6 — estimates: lighting 96 000 Kč,
+doors vchod B 190 000 Kč incl. VAT (both within the board's 200 000 Kč
+limit); fond oprav 22.00 Kč/m². Bod 8 — the e-bike charging ban (art. 5.3)
+was added after debate. Bod 10 — question about an EV charger (the house has
+no parking); unit 26 reported broken lighting in the kočárkárna.
+**No smoking ban exists** in the house rules (usn. 7 rejected). The 2026
+assembly's roof budget (≤ 1 240 000 Kč, § 6.3) is later and higher than the
+2023 estimate.
+
+### 14.3 Cleaning contract (`2023-smlouva-uklid`, board-only, unpublished)
+
+Smlouva o zajištění úklidu společných prostor č. 2023/118.
+
+| Fact | Value |
+|---|---|
+| Parties | SVJ (Hájek, předseda + Beneš, člen výboru) and **Čisté schody s.r.o.**, Kolonie u Mlýna 7, 614 00 Brno, IČO **28741633** (fictional, mod-11 valid), DIČ CZ28741633, KS Brno C 118254, jednatelka Monika Šustrová |
+| Basis | assembly 2023-05-24 usn. č. 5; chosen from three offers |
+| Signed | **2023-12-15**, Brno |
+| Term | **2024-04-01 – 2027-03-31**; renews automatically by one year (repeatedly) unless either party gives written notice **at least 3 months before the end** → for the current term **by 2026-12-31** (upcoming on the demo's "today") |
+| Termination | either party without reason, **tříměsíční výpovědní lhůta** from the 1st of the following month; immediate termination by the SVJ after two failures in three months despite a written warning |
+| Price | **4.850,- Kč excl. VAT per entrance per month** (9 700 for both), VAT on top, fixed for the term; window cleaning 2× a year (April, October) 9 400 Kč excl. VAT per occasion; invoiced monthly in arrears, due 14 days |
+| Scope | stairs/corridors weekly; lift cabins and entrance areas 2× a week; handrails weekly; bin area weekly; bike/pram rooms and cellar corridors monthly |
+| Other | two key sets; supplier pays lock changes after a lost key; liability insurance ≥ 1 000 000 Kč |
+
+The 2025 cleaning cost of 168 000 Kč (§ 9) covers the flat fee
+(2 × 4 850 × 12 + 21 % VAT = 140 844), window cleaning and extra cleaning not
+itemised in the corpus.
+
+### 14.4 Chimney / flue kontrola 2025 (`2025-kontrola-spalinovych-cest`)
+
+Zpráva o kontrole spalinové cesty č. 2025/1215-07 (NV 34/2016 Sb.),
+performed **2025-12-15** ("15. prosince 2025") by Miroslav Komárek, kominík
+(osvědčení č. KOM-0731/2014); handed to Tomáš Beneš (místopředseda).
+
+| Fact | Value |
+|---|---|
+| Flues | two chimney bodies (one per entrance), four flues with ceramic liners Ø 160 mm; gas appliances in flats are connected to flue 2 (vchod A) and flue 4 (vchod B); flues 1 and 3 permanently blanked. New fact: some flats have flue-connected gas appliances (which flats is not stated) |
+| Work | draught and passage checked, flues 2 and 4 swept |
+| Defect 1 | vchod A, 1. PP: corroded, leaking cleaning door of flue 2 — replace, **fix by 2026-03-31** (minor) |
+| Conclusion | capable of safe operation provided the defect is fixed (`pass_with_defects`) |
+| Next kontrola | **by 2026-12-15** (1-year interval) — upcoming on the demo's "today" |
+| Price | 3 630 Kč incl. VAT incl. sweeping |
+
+### 14.5 Fire extinguishers 2025 (`2025-kontrola-hasicich-pristroju`)
+
+Zpráva o kontrole provozuschopnosti hasicích přístrojů č. HP-2025/0942
+(vyhl. 246/2001 Sb.), performed **2025-12-20** by Martin Vybíral, technik
+požární ochrany (osvědčení č. TPO-1876/2019); handed to Tomáš Beneš.
+Eight extinguishers: per entrance 1. PP (cellar entrance), 1. NP (by the
+lift), 3. NP landing — powder 6 kg (2019) — and 5. NP by the lift machine
+room — CO₂ 5 kg (2021). All operational, **no defects** (`pass`). Next
+kontrola **by 2026-12-20** (1 year). Price 1 452 Kč incl. VAT.
+
+The 2025 "revize a kontroly" of 21 450 Kč (§ 9) thus includes gas 6 776,
+chimney 3 630 and extinguishers 1 452; the remaining 9 592 is not itemised.
+
+### 14.6 Gas revize 2026 (`2026-revize-plynu`, the demo upload)
+
+Zpráva o revizi plynového zařízení č. R-2026/104, the 3-yearly **revize**
+(not a kontrola), performed **2026-11-12** by Ing. Pavel Doležal (booked in
+the board minutes of 2026-11-03, bod 2); handed to Tomáš Beneš
+(místopředseda). Manifest: owners, **published false**, `"seeded": false` —
+the demo and the e2e test upload it by hand; the seed script skips it.
+
+| Fact | Value |
+|---|---|
+| Scope | as the 2025 kontrola, incl. the ceiling penetrations; sources: revize R-2023/087 (2023-11-14), kontrola K-2025/118 (2025-11-18); the 2025 defects are confirmed fixed |
+| Results | pressure leak test at operating pressure — tight; HUP and branch valves working; HUP label vchod B fine; ventilation and documentation OK |
+| Defect 1 | vchod A, 3. NP: **missing protective sleeve (chránička)** where the gas pipe passes through the ceiling |
+| Defect 2 | vchod B: **pipe near the HUP insufficiently fixed** (missing clamp, moves when the valve is operated) |
+| Deadline | both: "Zjištěné závady je nutné odstranit nejpozději do konce ledna 2027." → **2027-01-31** |
+| Conclusion | capable of safe operation provided the defects are fixed (`pass_with_defects`) |
+| Next revize | "Termín příští pravidelné revize: 12. 11. 2029." (page 2) |
+| Next kontrola | yearly, the next **by 2027-11-12** |
+| Price | 9 438 Kč incl. VAT |
+
+### 14.7 Document index (corpus v2 additions)
+
+| Key | Type | Date | Visibility | Published | Pages |
+|---|---|---|---|---|---:|
+| 2022-revize-hromosvodu | inspection_report | 2022-11-26 | owners | yes | 1 |
+| 2023-zapis-shromazdeni | assembly_minutes | 2023-05-24 | owners | yes | 2 |
+| 2023-smlouva-uklid | contract | 2023-12-15 | board | no | 2 |
+| 2025-kontrola-spalinovych-cest | inspection_report | 2025-12-15 | owners | yes | 1 |
+| 2025-kontrola-hasicich-pristroju | inspection_report | 2025-12-20 | owners | yes | 1 |
+| 2026-revize-plynu | inspection_report | 2026-11-12 | owners | no (not seeded) | 2 |
+
+Notes for the labels: the 2025-revize-plynu key is a kontrola, so its gold
+`nextDueOn` is the next **kontrola** (2026-11-18), not the revize
+(2026-11-14). In `2025-zapis-shromazdeni` the text of usnesení č. 4 runs
+from page 1 onto page 2; its gold `page` is 1 (where it starts). The
+lift contract's gold `autoRenewal` is false (fixed term, no renewal clause).

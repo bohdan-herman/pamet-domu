@@ -46,6 +46,19 @@
       "sourceNote": null
     },
     {
+      "key": "2022-revize-hromosvodu",
+      "source": "source/2022-revize-hromosvodu.html",
+      "file": "pdf/2022-revize-hromosvodu.pdf",
+      "title": "Zpráva o revizi hromosvodu – listopad 2022",
+      "docType": "inspection_report",
+      "documentDate": "2022-11-26",
+      "visibility": "owners",
+      "unitLabel": null,
+      "published": true,
+      "provenance": "synthetic",
+      "sourceNote": null
+    },
+    {
       "key": "2023-domovni-rad",
       "source": "source/2023-domovni-rad.html",
       "file": "pdf/2023-domovni-rad.pdf",
@@ -55,6 +68,32 @@
       "visibility": "owners",
       "unitLabel": null,
       "published": true,
+      "provenance": "synthetic",
+      "sourceNote": null
+    },
+    {
+      "key": "2023-zapis-shromazdeni",
+      "source": "source/2023-zapis-shromazdeni.html",
+      "file": "pdf/2023-zapis-shromazdeni.pdf",
+      "title": "Zápis z výročního shromáždění vlastníků jednotek 24. 5. 2023 – plán oprav, úklid, domovní řád",
+      "docType": "assembly_minutes",
+      "documentDate": "2023-05-24",
+      "visibility": "owners",
+      "unitLabel": null,
+      "published": true,
+      "provenance": "synthetic",
+      "sourceNote": null
+    },
+    {
+      "key": "2023-smlouva-uklid",
+      "source": "source/2023-smlouva-uklid.html",
+      "file": "pdf/2023-smlouva-uklid.pdf",
+      "title": "Smlouva o zajištění úklidu společných prostor – Čisté schody s.r.o.",
+      "docType": "contract",
+      "documentDate": "2023-12-15",
+      "visibility": "board",
+      "unitLabel": null,
+      "published": false,
       "provenance": "synthetic",
       "sourceNote": null
     },
@@ -91,6 +130,32 @@
       "title": "Zpráva o kontrole plynového zařízení – listopad 2025",
       "docType": "inspection_report",
       "documentDate": "2025-11-18",
+      "visibility": "owners",
+      "unitLabel": null,
+      "published": true,
+      "provenance": "synthetic",
+      "sourceNote": null
+    },
+    {
+      "key": "2025-kontrola-spalinovych-cest",
+      "source": "source/2025-kontrola-spalinovych-cest.html",
+      "file": "pdf/2025-kontrola-spalinovych-cest.pdf",
+      "title": "Zpráva o kontrole spalinové cesty – prosinec 2025",
+      "docType": "inspection_report",
+      "documentDate": "2025-12-15",
+      "visibility": "owners",
+      "unitLabel": null,
+      "published": true,
+      "provenance": "synthetic",
+      "sourceNote": null
+    },
+    {
+      "key": "2025-kontrola-hasicich-pristroju",
+      "source": "source/2025-kontrola-hasicich-pristroju.html",
+      "file": "pdf/2025-kontrola-hasicich-pristroju.pdf",
+      "title": "Zpráva o kontrole hasicích přístrojů – prosinec 2025",
+      "docType": "inspection_report",
+      "documentDate": "2025-12-20",
       "visibility": "owners",
       "unitLabel": null,
       "published": true,
@@ -135,6 +200,20 @@
       "published": true,
       "provenance": "synthetic",
       "sourceNote": null
+    },
+    {
+      "key": "2026-revize-plynu",
+      "source": "source/2026-revize-plynu.html",
+      "file": "pdf/2026-revize-plynu.pdf",
+      "title": "Zpráva o revizi plynového zařízení – listopad 2026",
+      "docType": "inspection_report",
+      "documentDate": "2026-11-12",
+      "visibility": "owners",
+      "unitLabel": null,
+      "published": false,
+      "provenance": "synthetic",
+      "sourceNote": null,
+      "seeded": false
     }
   ]
 }
