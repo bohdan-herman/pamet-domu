@@ -49,7 +49,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: "db",
-          include: ["tests/db/**/*.test.ts", "tests/integration/**/*.test.ts"],
+          include: [
+            "tests/db/**/*.test.ts",
+            "tests/integration/**/*.test.ts",
+            "tests/security/**/*.test.ts",
+          ],
           environment: "node",
           globalSetup: ["tests/support/db-global-setup.ts"],
           // One database, shared settings (the context key): run files one by one.

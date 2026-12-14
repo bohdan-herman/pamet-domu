@@ -1,0 +1,103 @@
+// ADR 0004 T9 — unit letters: the owner of unit 12 sees the board's letter
+// to unit 12; the owner of unit 7 (the flat below, the one the leak damaged)
+// does not, by any path M2–M3 open: retrieval, the chat (sources, model
+// request, answer, stored history), the drive, the detail page, the file,
+// the highlighted excerpt behind a citation link, and the owner's
+// conversation that cites it. MCP paths join in M6.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { getDocumentDetail, getDocumentFile, listDocuments } from "@/server/dal/documents";
+import { getConversation } from "@/server/dal/conversations";
+import { getPageExcerpt, searchPassages } from "@/server/dal/retrieval";
+import { fakeEmbed } from "@/server/retrieval/embed";
+import { disconnect } from "../support/rls-module";
+import { createWorld, type World } from "../support/world";
+import {
+  addDocument,
+  chatDepsFor,
+  collect,
+  memberOf,
+  obedientModel,
+  type SeededDocument,
+} from "./support";
+
+vi.mock("@/server/db/rls", () => import("../support/rls-module"));
+afterAll(() => disconnect());
+
+const LETTER = `Vážená paní, havárie vody v koupelně jednotky 12 dne 19. 8. 2026 byla
+způsobena prasklým spojem přípojky za uzavíracím ventilem. Podle čl. 11.3 stanov uhradíte
+podíl 4 420 Kč do 31. 10. 2026, variabilní symbol 2612057.`;
+const SECRET = "2612057";
+const QUESTION = "Kolik mám zaplatit za opravu po havárii vody v koupelně a do kdy?";
+
+let w: World;
+let letter: SeededDocument;
+
+beforeAll(async () => {
+  w = await createWorld();
+  letter = await addDocument(w, {
+    title: "Dopis vlastníkovi jednotky 12 – podíl na opravě stoupačky",
+    visibility: "unit",
+    unitId: w.units.a12,
+    heading: "VYB-2026/057",
+    text: LETTER,
+  });
+});
+
+const ASKERS = [
+  ["owner", true],
+  ["otherOwner", false],
+  ["board", true],
+] as const;
+
+describe.each(ASKERS)("%s (may see the letter: %s)", (persona, allowed) => {
+  it("retrieval", async () => {
+    const passages = await searchPassages(memberOf(w, persona), {
+      question: QUESTION,
+      vector: fakeEmbed(QUESTION),
+      minSimilarity: 0.5,
+    });
+    expect(passages.some((p) => p.chunkId === letter.chunkId)).toBe(allowed);
+  });
+
+  it("the chat: sources, the model request and the answer", async () => {
+    const { model, requests } = obedientModel();
+    const events = await collect(chatDepsFor(model), memberOf(w, persona), QUESTION);
+    const sources = events.flatMap((e) => (e.type === "sources" ? e.passages : []));
+    expect(sources.some((p) => p.documentId === letter.documentId)).toBe(allowed);
+    expect(JSON.stringify(requests.map((r) => r.passages)).includes(SECRET)).toBe(allowed);
+    expect(JSON.stringify(events).includes(SECRET)).toBe(allowed);
+  });
+
+  it("the drive, the detail page and the file", async () => {
+    const viewer = memberOf(w, persona);
+    const page = await listDocuments(viewer, {}, null);
+    expect(page.items.some((d) => d.id === letter.documentId)).toBe(allowed);
+    expect((await getDocumentDetail(viewer, letter.documentId)) !== null).toBe(allowed);
+    expect((await getDocumentFile(viewer, letter.documentId)) !== null).toBe(allowed);
+  });
+
+  it("the excerpt a citation link highlights", async () => {
+    const excerpt = await getPageExcerpt(memberOf(w, persona), letter.documentId, 1, {
+      start: 0,
+      end: 200,
+    });
+    expect(excerpt !== null && excerpt.includes("VYB-2026/057")).toBe(allowed);
+  });
+});
+
+describe("the conversation that cites the letter", () => {
+  it("is the owner's alone", async () => {
+    const owner = memberOf(w, "owner");
+    const { model } = obedientModel();
+    const events = await collect(chatDepsFor(model), owner, QUESTION);
+    const meta = events.find((e) => e.type === "meta");
+    if (meta?.type !== "meta") throw new Error("no meta event");
+
+    const own = await getConversation(owner, meta.conversationId);
+    expect(
+      own?.turns.at(-1)?.answer?.citations.some((c) => c.documentId === letter.documentId),
+    ).toBe(true);
+    expect(await getConversation(memberOf(w, "otherOwner"), meta.conversationId)).toBeNull();
+    expect(await getConversation(memberOf(w, "board"), meta.conversationId)).toBeNull();
+  });
+});
