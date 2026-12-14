@@ -26,6 +26,7 @@
     "eval:retrieval": "vitest run --project evals retrieval",
     "eval:qa": "vitest run --project evals qa",
     "eval:injection": "vitest run --project evals injection",
+    "eval:extraction": "vitest run --project evals extraction",
     "size": "size-limit",
     "check:worker-size": "node scripts/check-worker-size.ts",
     "db:up": "docker compose up -d --wait db",
