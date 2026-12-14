@@ -5,7 +5,7 @@ Maps each requirement area to the code or test that satisfies it. Status:
 engineer; the threat model ([`threat-model.md`](threat-model.md)) says *why*,
 this file says *where*. Updated at the end of every milestone.
 
-Last update: M2 (2026-12-09, build mode). Status **written** = code and
+Last update: M3 (2026-12-14, build mode). Status **written** = code and
 tests exist but the tests run only in M8 (verification).
 
 ## V1 Encoding and sanitisation / V2 Validation
@@ -109,3 +109,18 @@ tests exist but the tests run only in M8 (verification).
 | TB4 S/I: Claude only through an authenticated AI Gateway with payload logging off; key and gateway token are secrets; logs carry ids, counts and codes, never document text | written | `src/server/ai/client.ts`, `src/server/platform/env.ts` (`claudeConfig`), logger fields in `pipeline.ts` |
 | Audit log: upload, visibility change, publish / unpublish, retry | written | `src/server/dal/audit.ts`, `src/server/dal/documents.ts` |
 
+## M3 — retrieval, chat, "Ask the board" (written, unverified until M8)
+
+| Requirement | Status | Where |
+|---|---|---|
+| Retrieval returns only passages the asker may see: one statement under `withUser`, RLS on `chunks`, no application-side filtering to forget (TB6 I, LLM08, AC1) | written | `src/server/dal/retrieval.ts`; `tests/db/retrieval.test.ts` (each role), `tests/db/retrieval-property.test.ts` (T11, 1,000 random cases) |
+| Canary: board-only text never reaches an owner's answer, sources, quotes or stored messages, even when the model repeats every passage it gets (T5, AC2) | written | `src/server/chat/{stream,passages}.ts`; `tests/security/canary-chat.test.ts` |
+| Unit letters stay with their unit through retrieval, chat, the drive, page excerpts and stored conversations (T9) | written | `tests/security/unit-letters.test.ts` |
+| Conversations, messages and requests: owner-only rows under forced RLS; another member's conversation is `not_found` | written | migration `20261209200000_ask_and_requests`; `tests/db/conversations.test.ts`, policy matrix (four tables), `tests/integration/chat.test.ts` |
+| Citations verified server-side: only markers that point into the retrieved set become citations; forged markers, sources and offsets are dropped; a source the reader loses is flagged `citations_revoked` and its quote and title hidden (LLM05, AC7) | written | `src/server/chat/citations.ts`, visibility trigger in `20261209200000_ask_and_requests`, `getConversation`; `tests/unit/chat/citations.test.ts`, `tests/security/injection.test.ts`, `tests/integration/chat.test.ts` |
+| Model output rendered without HTML, images or foreign links (LLM05, AC6) | written | `src/lib/markdown.ts`, `src/features/ask/components/markdown-view.tsx`; `tests/unit/lib/markdown.test.ts` (exfiltration payloads), `tests/security/injection.test.ts` |
+| LLM01 in chat: passages only as `search_result` blocks, versioned system prompt treats them as data, no tools, no side effects from an answer; "Ask the board" sends the user's question, never the conversation or model text | written | `src/server/ai/prompts/chat.v1.ts`, `src/server/chat/assemble.ts`, `src/features/ask/actions.ts`; `tests/unit/chat/assemble.test.ts`, `tests/integration/requests.test.ts`; injection eval v1 (`tests/evals/injection.eval.ts`, live run pending) |
+| Refusal and failure: server-side fallback beta, a final refusal drops the partial answer, a failed call releases its reservation | written | `src/server/ai/chat-model.ts`, `src/server/chat/stream.ts`; `tests/integration/chat.test.ts` |
+| LLM10: `RL_CHAT` 10 per minute per user; budget reserved before the call (user day, building month, global month) and settled after; no passages ⇒ no model call, no charge | written | `src/app/api/chat/route.ts`, `app.try_reserve_ai_budget`; `tests/integration/chat.test.ts` |
+| `POST /api/chat`: same origin and JSON only, 16 KiB body cap, zod, live membership, idempotency key per user | written | `src/app/api/chat/route.ts`, `src/features/ask/schemas.ts`, migration `20261209200200_question_idempotency_per_user` |
+| Logs carry ids, counts and codes; never the question, the answer or passages | written | `src/server/chat/stream.ts`; `tests/integration/chat.test.ts` ("never logs the question or the answer") |

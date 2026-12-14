@@ -3,6 +3,30 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M3 — 2026-12-14, written in build mode (nothing measured yet)
+
+No measurement in M3 (build mode: M8 measures). What the code does for the
+budgets:
+
+- **`/ask` JS.** The roadmap's 130 KB gzip is below the framework floor
+  (140 KB, M0), so `tests/e2e/budgets.spec.ts` checks `/ask` at floor + 40 KB,
+  as proposed for the architect below (M0). The client gets the streaming
+  view, the source panel and the restricted Markdown renderer (no Markdown
+  library); the Anthropic SDK is server-only. The all-chunks guard stays
+  280 KB (≈ 276.9 KB after M2): M3 adds client code, so it may need to move
+  in M8 — the reason will be written here if it does.
+- **Worker upload.** No new server dependency; the SDK was already in the
+  bundle in M2. The chat streams from inside the request and keeps no
+  transaction open across the model call (two short `withUser`
+  transactions: retrieval, then persistence).
+- **Retrieval.** One statement per question: exact cosine over the
+  building's chunks (no ANN index; ADR 0009, exact at this scale) and FTS on
+  the generated `tsv`, each branch limited to 40 before fusion. The
+  `EXPLAIN ANALYZE` test in `tests/db/retrieval.test.ts` seeds 5,000 chunks
+  and asserts the plan uses `chunks_tsv_gin` and runs under 150 ms locally;
+  the p95 on Neon and the first-token p95 (≤ 3.5 s) are M8 measurements on
+  preview.
+
 ## M2 — 2026-12-09, written in build mode (nothing measured yet)
 
 No measurement in M2 (build mode: M8 measures). What the code does for the

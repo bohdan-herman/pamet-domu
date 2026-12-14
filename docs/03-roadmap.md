@@ -230,28 +230,32 @@ redelivery, duplicates, checksum, paging, forged viewer), e2e
 **Goal:** an owner asks in Czech, gets a streamed answer cited only from
 passages they may see; the guarantee is proven by the canary suite.
 
-- [ ] **M3.1** Hybrid retrieval SQL in the DAL (exact vector scan + FTS + RRF,
-  superseded weighting, relevance floor); `EXPLAIN ANALYZE` snapshot test.
-- [ ] **M3.2** `POST /api/chat` (SSE): Viewer → `RL_CHAT` → budget reserve →
+- [x] **M3.1** Hybrid retrieval SQL in the DAL (exact vector scan + FTS + RRF,
+  superseded weighting, relevance floor); `EXPLAIN ANALYZE` snapshot test. — *written (unverified until M8)*
+- [x] **M3.2** `POST /api/chat` (SSE): Viewer → `RL_CHAT` → budget reserve →
   embed → tx1 retrieval → Claude stream with `search_result` blocks and
   citations → tx2 persist → settle; `not_found` without a model call;
-  idempotency key.
-- [ ] **M3.3** Citation mapping (chunk → document, page, offsets) → chips →
-  viewer highlight; `citations_revoked` handling.
-- [ ] **M3.4** Restricted Markdown renderer (no HTML, no images, same-origin
-  links only) with unit tests incl. exfiltration payloads.
-- [ ] **M3.5** System prompt v1 (versioned), not-legal-advice line, language
-  following, superseded labelling; refusal handling with the fallback beta.
-- [ ] **M3.6** Permission lens panel (board + demo): retrieved passages with
-  visibility labels.
-- [ ] **M3.7** Budget meter (own daily allowance) and usage page (own; board:
-  building month).
+  idempotency key. — *written (unverified until M8)*
+- [x] **M3.3** Citation mapping (chunk → document, page, offsets) → chips →
+  viewer highlight; `citations_revoked` handling. — *written (unverified until M8)*
+- [x] **M3.4** Restricted Markdown renderer (no HTML, no images, same-origin
+  links only) with unit tests incl. exfiltration payloads. — *written (unverified until M8)*
+- [x] **M3.5** System prompt v1 (versioned), not-legal-advice line, language
+  following, superseded labelling; refusal handling with the fallback beta. — *written (unverified until M8)*
+- [x] **M3.6** Permission lens panel (board + demo): retrieved passages with
+  visibility labels. — *written (unverified until M8)*
+- [x] **M3.7** Budget meter (own daily allowance) and usage page (own; board:
+  building month). — *written (unverified until M8)*
 - [ ] **M3.8** Security: canary chat suite (T5), unit letters (T9), property
-  test (T11); injection eval v1 (15 prompts, live, manual budget ≤ $1).
+  test (T11); injection eval v1 (15 prompts, live, manual budget ≤ $1). — *suites
+  and the injection harness written (unverified until M8); the live run needs
+  the user's approval*
 - [ ] **M3.9** Retrieval eval (recall@8, MRR vs FTS-only) and QA eval v1 (60
-  owner questions) — live, manual budget ≤ $5; results in `docs/evals.md`.
-- [ ] **M3.10** "Ask the board" creates a minimal `requests` row (table + RLS
-  here; inbox UI in M5).
+  owner questions) — live, manual budget ≤ $5; results in `docs/evals.md`. —
+  *harness and datasets written (stub / replay / live modes); not run; the live
+  run needs the user's approval*
+- [x] **M3.10** "Ask the board" creates a minimal `requests` row (table + RLS
+  here; inbox UI in M5). — *written (unverified until M8)*
 
 **Acceptance:** US-10, US-11, US-12; first token p95 ≤ 3.5 s on preview; 0
 canary leaks; demo question about AC units answered with ≥ 2 correct citations.
@@ -262,6 +266,39 @@ under each role), integration (SSE contract with mocked Claude), security
 AC17 (part).
 **Performance checks:** retrieval p95 ≤ 150 ms at 5 K chunks (seeded synthetic
 load); `/ask` JS ≤ 130 KB gzip; INP ≤ 200 ms while streaming.
+
+**As built (M3, written 2026-12-09 – 2026-12-14, unverified until M8).**
+Migrations `20261209200000_ask_and_requests` (`conversations`, `messages`,
+`requests`, `request_messages` with forced RLS and their policies; the
+visibility trigger that flags `citations_revoked`; `app.try_reserve_ai_budget`,
+which answers over-budget instead of raising), `20261209200100_insert_updated_at`
+and `20261209200200_question_idempotency_per_user` — local Docker only.
+Retrieval (`src/server/dal/retrieval.ts`) is one tagged statement under
+`withUser`: exact cosine over `halfvec(1024)` and FTS on `public.cs_simple`
+(unaccent + simple; the query is folded, stopwords dropped, prefixes
+matched), fused by RRF (k = 60), superseded passages weighted 0.5; the floor
+keeps a passage only with an FTS hit or similarity ≥ `RETRIEVAL_MIN_SIMILARITY`.
+The fusion constants are cast in SQL (an untyped `0.5` in a `case` was
+inferred as integer). `POST /api/chat` streams `meta → sources → delta /
+citation → done`; the model writes markers as private-use characters that the
+server maps to verified citations and strips from any other text; no
+passages ⇒ `not_found` with no model call and no charge. Refusals go through
+the server-side fallback beta (`fallbacks: "default"`); effort `medium`; the
+model gets no tools. The lens is offered on every answer, not only to the
+board and the demo: an owner's lens lists only what the owner may see, and
+the design specifies it for both (`04-screens.md`). "Ask the board" sends the
+question and a fixed note, never the conversation. `/ask` JS is checked at
+floor + 40 KB in `tests/e2e/budgets.spec.ts`, because 130 KB is below the
+framework floor (`docs/perf.md`). Not built: the INP and first-token
+measurements (M8 on preview) and the 5 K-chunk retrieval load. Tests written,
+not yet run: unit (`tests/unit/lib/{markdown,ask}.test.ts`,
+`tests/unit/chat/{citations,assemble}.test.ts`, `tests/unit/evals`), DB
+(`tests/db/{conversations,retrieval,retrieval-property}.test.ts`, policy
+matrix for the four tables), integration (`tests/integration/{chat,requests}.test.ts`:
+SSE contract with a scripted model, budget, idempotency, not-found, refusal, failure, revoked sources),
+security (`tests/security/{canary-chat,unit-letters,injection}.test.ts`: T5,
+T9, hostile model output), e2e (`tests/e2e/ask.spec.ts`), evals
+(`tests/evals`, `docs/evals.md`).
 
 ---
 
