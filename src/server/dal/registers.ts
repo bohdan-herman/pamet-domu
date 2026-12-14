@@ -1,6 +1,7 @@
 import "server-only";
 import type { Equipment, RuleTopic } from "@/lib/extraction";
 import type { BoardViewer, BuildingMember } from "@/server/auth/guards";
+import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
 import { withUser } from "@/server/db/rls";
 import { audit } from "./audit";
 
@@ -239,6 +240,8 @@ export interface ObligationDto {
   reviewStatus: "pending" | "confirmed" | "rejected";
   completedAt: string | null;
   document: { id: string; title: string; page: number | null } | null;
+  /** The board member taking care of it (board views only; owners never get a name). */
+  assignee: { id: string; name: string } | null;
 }
 
 /**
@@ -248,13 +251,18 @@ export interface ObligationDto {
  */
 export async function listObligations(
   viewer: BuildingMember,
-  options: { limit?: number; openOnly?: boolean; dueBefore?: string } = {},
+  options: { limit?: number; openOnly?: boolean; dueBefore?: string; withDismissed?: boolean } = {},
 ): Promise<ObligationDto[]> {
-  const rows = await withUser(viewer, (tx) =>
-    tx.obligation.findMany({
+  const board = viewer.role === "board";
+  const { rows, names } = await withUser(viewer, async (tx) => {
+    const rows = await tx.obligation.findMany({
       where: {
         buildingId: viewer.buildingId,
-        status: options.openOnly ? "open" : { not: "dismissed" },
+        status: options.openOnly
+          ? "open"
+          : options.withDismissed && board
+            ? undefined
+            : { not: "dismissed" },
         reviewStatus: { not: "rejected" },
         ...(options.dueBefore
           ? { dueOn: { lte: new Date(`${options.dueBefore}T00:00:00Z`) } }
@@ -274,10 +282,22 @@ export async function listObligations(
         reviewStatus: true,
         completedAt: true,
         pageNo: true,
+        assigneeId: true,
         document: { select: { id: true, title: true } },
       },
-    }),
-  );
+    });
+    const assigneeIds = board
+      ? [...new Set(rows.flatMap((o) => (o.assigneeId ? [o.assigneeId] : [])))]
+      : [];
+    const profiles =
+      assigneeIds.length > 0
+        ? await tx.profile.findMany({
+            where: { id: { in: assigneeIds } },
+            select: { id: true, displayName: true },
+          })
+        : [];
+    return { rows, names: new Map(profiles.map((p) => [p.id, p.displayName])) };
+  });
   return rows.map((o) => ({
     id: o.id,
     source: o.source,
@@ -289,6 +309,8 @@ export async function listObligations(
     reviewStatus: o.reviewStatus,
     completedAt: o.completedAt?.toISOString() ?? null,
     document: o.document ? { ...o.document, page: o.pageNo } : null,
+    assignee:
+      board && o.assigneeId ? { id: o.assigneeId, name: names.get(o.assigneeId) ?? "" } : null,
   }));
 }
 
@@ -312,6 +334,57 @@ export async function setObligationStatus(
         metadata: { status: input.status },
       });
     }
+    return { ok: true };
+  });
+}
+
+/**
+ * "Přiřadit" (C§25): an active board member of the building, or nobody.
+ * RLS refuses anyone else, so a forged id changes nothing.
+ */
+export async function assignObligation(
+  board: BoardViewer,
+  input: { obligationId: string; assigneeId: string | null },
+): Promise<ObligationChange> {
+  try {
+    return await withUser(board, async (tx) => {
+      const updated = await tx.obligation.updateMany({
+        where: { id: input.obligationId, buildingId: board.buildingId },
+        data: { assigneeId: input.assigneeId },
+      });
+      if (updated.count === 0) return { ok: false, code: "not_found" };
+      await audit(tx, {
+        buildingId: board.buildingId,
+        action: "obligation.assign",
+        target: { type: "obligation", id: input.obligationId },
+        metadata: { assigned: input.assigneeId !== null },
+      });
+      return { ok: true };
+    });
+  } catch (error) {
+    if (dbErrorInfo(error).sqlState === SQLSTATE.insufficientPrivilege) {
+      return { ok: false, code: "not_found" };
+    }
+    throw error;
+  }
+}
+
+/** "Odložit…" (C§25): a new due date; the deadline stays open. */
+export async function postponeObligation(
+  board: BoardViewer,
+  input: { obligationId: string; dueOn: string },
+): Promise<ObligationChange> {
+  return withUser(board, async (tx) => {
+    const updated = await tx.obligation.updateMany({
+      where: { id: input.obligationId, buildingId: board.buildingId },
+      data: { dueOn: new Date(`${input.dueOn}T00:00:00Z`), status: "open", completedAt: null },
+    });
+    if (updated.count === 0) return { ok: false, code: "not_found" };
+    await audit(tx, {
+      buildingId: board.buildingId,
+      action: "obligation.postpone",
+      target: { type: "obligation", id: input.obligationId },
+    });
     return { ok: true };
   });
 }

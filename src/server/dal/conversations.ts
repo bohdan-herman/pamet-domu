@@ -309,7 +309,7 @@ const storedCitations = (citations: Citation[]) =>
 
 // ─── reading ───────────────────────────────────────────────────────────────
 
-const StoredCitation = z.object({
+export const StoredCitation = z.object({
   n: z.number().int(),
   chunkId: z.uuid(),
   documentId: z.uuid(),

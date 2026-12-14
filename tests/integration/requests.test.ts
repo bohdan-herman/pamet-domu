@@ -1,9 +1,10 @@
-// M3.10 "Ask the board" against real Postgres: the request carries the
-// asker's own question and nothing else of the conversation, the same key
-// creates one request, and someone else's question is not found.
+// Requests against real Postgres (M3.10, M5.1–M5.3): the request from Ask
+// carries the asker's own question and her edited message, never the
+// answer or the conversation; the same key creates one request; someone
+// else's question is not found; the answer link opens only for the author.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createRequestFromQuestion } from "@/server/dal/requests";
+import { createRequest, getRequestThread, requestsFromQuestions } from "@/server/dal/requests";
 import { ownerQuery } from "../support/db";
 import { disconnect } from "../support/rls-module";
 import { createWorld, type World } from "../support/world";
@@ -24,35 +25,49 @@ const member = (persona: "owner" | "otherOwner" | "board") => ({
   unitIds: persona === "owner" ? [w.units.a12] : [],
 });
 
-describe("createRequestFromQuestion", () => {
-  it("opens a request with the question and the note, never the answer", async () => {
-    const key = randomUUID();
-    const result = await createRequestFromQuestion(member("owner"), {
-      questionId: w.messages.question,
-      idempotencyKey: key,
-      note: "Odesláno z Paměti domu.",
-    });
+const escalation = (answerLink: boolean) => ({
+  subject: "Question?",
+  category: "question" as const,
+  body: "Question?\n\n(Odesláno z Paměti domu; dokumenty na otázku neodpověděly.)",
+  idempotencyKey: randomUUID(),
+  fromQuestion: { questionId: w.messages.question, answerLink },
+});
+
+describe("createRequest from Ask", () => {
+  it("opens a request with the question and the message, never the answer", async () => {
+    const result = await createRequest(member("owner"), escalation(false));
     if (!result.ok) throw new Error(result.code);
-    const [request] = await ownerQuery<{ subject: string; status: string; author_id: string }>(
-      "select subject, status::text, author_id from requests where id = $1",
+    const [request] = await ownerQuery<{
+      subject: string;
+      status: string;
+      author_id: string;
+      origin_question: string;
+      answer_link: boolean;
+    }>(
+      "select subject, status::text, author_id, origin_question, answer_link from requests where id = $1",
       [result.requestId],
     );
-    expect(request).toEqual({ subject: "Question?", status: "open", author_id: w.users.owner });
+    expect(request).toEqual({
+      subject: "Question?",
+      status: "open",
+      author_id: w.users.owner,
+      origin_question: "Question?",
+      answer_link: false,
+    });
     const bodies = await ownerQuery<{ body: string; is_board_reply: boolean }>(
       "select body, is_board_reply from request_messages where request_id = $1",
       [result.requestId],
     );
-    expect(bodies).toEqual([
-      { body: "Question?\n\nOdesláno z Paměti domu.", is_board_reply: false },
-    ]);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]?.is_board_reply).toBe(false);
     expect(bodies[0]?.body).not.toContain("Answer.");
   });
 
   it("creates one request for a repeated key", async () => {
-    const input = { questionId: w.messages.question, idempotencyKey: randomUUID(), note: "n" };
+    const input = escalation(false);
     const [a, b] = await Promise.all([
-      createRequestFromQuestion(member("owner"), input),
-      createRequestFromQuestion(member("owner"), input),
+      createRequest(member("owner"), input),
+      createRequest(member("owner"), input),
     ]);
     expect(a).toEqual(b);
     const [count] = await ownerQuery<{ n: string }>(
@@ -64,13 +79,33 @@ describe("createRequestFromQuestion", () => {
 
   it("does not find someone else's question", async () => {
     for (const persona of ["otherOwner", "board"] as const) {
-      expect(
-        await createRequestFromQuestion(member(persona), {
-          questionId: w.messages.question,
-          idempotencyKey: randomUUID(),
-          note: "n",
-        }),
-      ).toEqual({ ok: false, code: "not_found" });
+      expect(await createRequest(member(persona), escalation(false))).toEqual({
+        ok: false,
+        code: "not_found",
+      });
     }
+  });
+
+  it("links the answer for its author only, and only when she chose to", async () => {
+    const linked = await createRequest(member("owner"), escalation(true));
+    const unlinked = await createRequest(member("owner"), escalation(false));
+    if (!linked.ok || !unlinked.ok) throw new Error("not created");
+
+    const own = await getRequestThread(member("owner"), linked.requestId);
+    expect(own?.answerConversationId).toBe(w.conversation);
+    expect(own?.originQuestion).toBe("Question?");
+    const board = await getRequestThread(member("board"), linked.requestId);
+    expect(board?.answerConversationId).toBeNull();
+    expect(board?.originQuestion).toBe("Question?");
+    expect(
+      (await getRequestThread(member("owner"), unlinked.requestId))?.answerConversationId,
+    ).toBeNull();
+    expect(await getRequestThread(member("otherOwner"), linked.requestId)).toBeNull();
+  });
+
+  it("tells the asker which of her questions she already sent", async () => {
+    const sent = await requestsFromQuestions(member("owner"), [w.messages.question]);
+    expect(sent.get(w.messages.question)?.requestId).toEqual(expect.any(String));
+    expect((await requestsFromQuestions(member("otherOwner"), [w.messages.question])).size).toBe(0);
   });
 });

@@ -46,8 +46,8 @@ describe("who sees a request", () => {
   it("the author and the board, nobody else", async () => {
     const id = await newRequest("otherOwner");
     const seen = async (p: Persona) =>
-      attempt(p, "select 1 from requests where id = $1", [id]) &&
-      attempt(p, "select 1 from request_messages where request_id = $1", [id]);
+      (await attempt(p, "select 1 from requests where id = $1", [id])) &&
+      (await attempt(p, "select 1 from request_messages where request_id = $1", [id]));
     expect(await seen("otherOwner")).toBe(true);
     expect(await seen("board")).toBe(true);
     for (const p of ["owner", "revoked", "otherBoard", "outsider"] as const) {

@@ -117,3 +117,22 @@ export async function revokeMember(
     throw error;
   }
 }
+
+/** Active board members, for the deadline row's "Přiřadit" picker (C§25). */
+export async function listBoardPeople(
+  viewer: BoardViewer,
+): Promise<{ userId: string; name: string }[]> {
+  return withUser(viewer, async (tx) => {
+    const board = await tx.membership.findMany({
+      where: { buildingId: viewer.buildingId, role: "board", status: "active" },
+      orderBy: { createdAt: "asc" },
+      select: { userId: true },
+    });
+    const profiles = await tx.profile.findMany({
+      where: { id: { in: board.map((m) => m.userId) } },
+      select: { id: true, displayName: true },
+    });
+    const names = new Map(profiles.map((p) => [p.id, p.displayName]));
+    return board.map((m) => ({ userId: m.userId, name: names.get(m.userId) ?? "" }));
+  });
+}

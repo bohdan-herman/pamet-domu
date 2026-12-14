@@ -22,7 +22,10 @@ export type AuditAction =
   | "resolution.supersede"
   | "resolution.keep"
   | "obligation.create"
-  | "obligation.status";
+  | "obligation.status"
+  | "obligation.assign"
+  | "obligation.postpone"
+  | "announcement.publish";
 
 /**
  * Appends to audit_log inside the caller's transaction (threat model TB1 R).

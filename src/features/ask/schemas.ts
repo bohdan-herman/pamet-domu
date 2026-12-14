@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RequestBody, RequestSubject } from "@/features/inbox/schemas";
 import { QUESTION_MAX } from "@/lib/ask";
 
 /** Body of POST /api/chat (architecture § 9.2). */
@@ -16,5 +17,8 @@ export type AskRequest = z.infer<typeof AskRequest>;
 export const AskBoardInput = z.object({
   buildingId: z.uuid(),
   questionId: z.uuid(),
+  subject: RequestSubject,
+  body: RequestBody,
+  answerLink: z.boolean(),
   idempotencyKey: z.uuid(),
 });
