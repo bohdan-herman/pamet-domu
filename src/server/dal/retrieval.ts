@@ -96,7 +96,7 @@ export function hybridSearchSql(args: {
         from public.chunks c, q
        where c.building_id = ${args.buildingId}::uuid and c.embedding is not null
        order by c.embedding <=> q.v
-       limit ${BRANCH_LIMIT}
+       limit ${BRANCH_LIMIT}::int
     ),
     fts as (
       select c.id, ts_rank_cd(c.tsv, q.tq) as rank,
@@ -104,13 +104,13 @@ export function hybridSearchSql(args: {
         from public.chunks c, q
        where c.building_id = ${args.buildingId}::uuid and c.tsv @@ q.tq
        order by ts_rank_cd(c.tsv, q.tq) desc
-       limit ${BRANCH_LIMIT}
+       limit ${BRANCH_LIMIT}::int
     ),
     fused as (
       select id, sum(score) as score, max(sim) as sim, max(rank) as rank
-        from (select id, 1.0 / (${RRF_K} + r) as score, sim, null::real as rank from vec
+        from (select id, 1.0 / (${RRF_K}::int + r) as score, sim, null::real as rank from vec
               union all
-              select id, 1.0 / (${RRF_K} + r) as score, null::float8 as sim, rank from fts) u
+              select id, 1.0 / (${RRF_K}::int + r) as score, null::float8 as sim, rank from fts) u
        group by id
     )
     select c.id as "chunkId", c.document_id as "documentId", d.title, d.doc_type as "docType",
@@ -122,13 +122,13 @@ export function hybridSearchSql(args: {
              where p.document_id = c.document_id
                and p.page_no between c.page_from and c.page_to) as "pageTexts",
            f.sim::float8 as similarity, f.rank::float8 as "ftsRank",
-           (f.score * case when c.superseded then ${SUPERSEDED_WEIGHT} else 1 end)::float8 as score
+           (f.score * case when c.superseded then ${SUPERSEDED_WEIGHT}::float8 else 1 end)::float8 as score
       from fused f
       join public.chunks c on c.id = f.id
       join public.documents d on d.id = c.document_id and d.deleted_at is null
       left join public.units un on un.id = d.unit_id
      order by score desc, c.id
-     limit ${args.limit}`;
+     limit ${args.limit}::int`;
 }
 
 /**
