@@ -150,6 +150,24 @@ wrapped in `<document>` tags with closing tags defused. With
 classification by keyword rules, no transcription. Unknown models are priced
 as the most expensive one.
 
+## As built (M3, written 2026-12-14, unverified until M8)
+
+Chat as decided, with these differences. `max_tokens` is 1,500, not 1,200:
+Opus 5.5 always thinks and thinking counts against `max_tokens`
+(`src/server/ai/models.ts`). History is not appended unchanged: each request
+re-sends the last six complete, unrevoked turns as plain text (answers
+without markers or citations) and the 12-turn cap is enforced on the
+conversation. Re-sending the stored assistant blocks would replay citations
+to passages the asker may since have lost, and the passages of earlier turns
+are not re-retrieved; plain-text history costs the cache on the history
+prefix only, the system prompt stays cached. The model marks claims with
+private-use characters that the server maps to verified citations
+(`src/server/chat/citations.ts`) and strips from all other text. The
+not-legal-advice line is fixed UI copy under every answer rather than model
+output, so it cannot be dropped or reworded. With `CLAUDE_MODE=off` a stub
+model answers with an explicit "not an AI answer" text and real citations
+(`src/server/chat/stub-model.ts`), so the whole flow runs without a key.
+
 ## Links
 
 - https://platform.claude.com/docs/en/build-with-claude/citations
