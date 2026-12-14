@@ -68,6 +68,10 @@ const EnvSchema = z
     AI_MODEL_CLASSIFY: z.string().regex(/^claude-[a-z0-9-]+$/),
     AI_MODEL_TRANSCRIBE: z.string().regex(/^claude-[a-z0-9-]+$/),
     AI_MODEL_CHAT: z.string().regex(/^claude-[a-z0-9-]+$/),
+    AI_MODEL_EXTRACT: z.string().regex(/^claude-[a-z0-9-]+$/),
+    AI_MODEL_RECHECK: z.string().regex(/^claude-[a-z0-9-]+$/),
+    // M4.8: extraction of large uploads through the Message Batches API (50 % price).
+    AI_EXTRACT_BATCH: z.enum(["on", "off"]).default("off"),
     AI_GLOBAL_MONTHLY_LIMIT_USD: usd,
     AI_BUILDING_MONTHLY_LIMIT_USD: usd,
     // Each member's own daily allowance for answers (ADR 0008), by role.

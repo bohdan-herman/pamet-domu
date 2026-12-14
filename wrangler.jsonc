@@ -59,6 +59,8 @@
     "AI_MODEL_DRAFT": "claude-opus-5-5",
     "AI_MODEL_EXTRACT": "claude-opus-5-5", // D3: claude-sonnet-5-5 if the M4 eval holds
     "AI_MODEL_RECHECK": "claude-opus-5-5", // D3: claude-sonnet-5-5
+    // M4.8: large uploads extracted through the Message Batches API; off until M8 verifies it.
+    "AI_EXTRACT_BATCH": "off",
     "AI_MODEL_CLASSIFY": "claude-haiku-5-5", // D3 (confirmed 2026-12-08)
     "AI_MODEL_TRANSCRIBE": "claude-haiku-5-5", // D3 (confirmed 2026-12-08)
     "AI_GLOBAL_MONTHLY_LIMIT_USD": "5",
@@ -132,6 +134,7 @@
         "AI_MODEL_DRAFT": "claude-opus-5-5",
         "AI_MODEL_EXTRACT": "claude-opus-5-5",
         "AI_MODEL_RECHECK": "claude-opus-5-5",
+        "AI_EXTRACT_BATCH": "off",
         "AI_MODEL_CLASSIFY": "claude-haiku-5-5",
         "AI_MODEL_TRANSCRIBE": "claude-haiku-5-5",
         "AI_GLOBAL_MONTHLY_LIMIT_USD": "5",
@@ -201,6 +204,7 @@
         "AI_MODEL_DRAFT": "claude-opus-5-5",
         "AI_MODEL_EXTRACT": "claude-opus-5-5",
         "AI_MODEL_RECHECK": "claude-opus-5-5",
+        "AI_EXTRACT_BATCH": "off",
         "AI_MODEL_CLASSIFY": "claude-haiku-5-5",
         "AI_MODEL_TRANSCRIBE": "claude-haiku-5-5",
         "AI_GLOBAL_MONTHLY_LIMIT_USD": "20",

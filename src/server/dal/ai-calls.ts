@@ -1,11 +1,11 @@
 import "server-only";
 import { dbErrorInfo } from "@/server/db/errors";
 import { withUser, type Viewer } from "@/server/db/rls";
-import type { TokenUsage } from "@/server/ai/models";
+import type { IngestPurpose, TokenUsage } from "@/server/ai/models";
 
 export interface Reservation {
   buildingId: string;
-  purpose: "classify" | "transcribe";
+  purpose: IngestPurpose;
   model: string;
   promptVersion: string;
   estimateMicroUsd: number;

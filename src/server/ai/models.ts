@@ -5,7 +5,7 @@ import "server-only";
  * from env vars; effort and max_tokens live here. Haiku 5.5 runs adaptive
  * thinking by default, so max_tokens leaves room for it.
  */
-export type IngestPurpose = "classify" | "transcribe";
+export type IngestPurpose = "classify" | "transcribe" | "extract" | "recheck";
 
 export const PURPOSE_SETTINGS: Record<
   IngestPurpose,
@@ -15,6 +15,13 @@ export const PURPOSE_SETTINGS: Record<
   classify: { effort: "low", maxTokens: 1_500, estimateMicroUsd: 5_000 },
   // Up to four scanned pages per request (~6 K in as PDF, ≤ 12 K out).
   transcribe: { effort: "low", maxTokens: 12_000, estimateMicroUsd: 60_000 },
+  // Pass 1 (M4): all pages in (~8 K tokens for 6 pages), fields with quotes
+  // out (~3 K typical, 8 K cap) ≈ $0.10 on Opus 5.5.
+  extract: { effort: "medium", maxTokens: 8_000, estimateMicroUsd: 150_000 },
+  // Pass 2, per unverified field: the cached document plus one question; a
+  // verdict and a citation out. ADR 0008 planned 400 tokens; thinking cannot
+  // be disabled on Opus 5.5 and counts against max_tokens, so 1,000.
+  recheck: { effort: "low", maxTokens: 1_000, estimateMicroUsd: 40_000 },
 };
 
 /**

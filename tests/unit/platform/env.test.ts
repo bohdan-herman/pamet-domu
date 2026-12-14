@@ -37,6 +37,8 @@ const valid = {
   AI_MODEL_CLASSIFY: "claude-haiku-5-5",
   AI_MODEL_TRANSCRIBE: "claude-haiku-5-5",
   AI_MODEL_CHAT: "claude-opus-5-5",
+  AI_MODEL_EXTRACT: "claude-opus-5-5",
+  AI_MODEL_RECHECK: "claude-opus-5-5",
   AI_GLOBAL_MONTHLY_LIMIT_USD: "20",
   AI_BUILDING_MONTHLY_LIMIT_USD: "2",
   AI_OWNER_DAILY_LIMIT_USD: "0.30",
