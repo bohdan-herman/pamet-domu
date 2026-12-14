@@ -5,6 +5,7 @@ node_modules/
 .wrangler/
 dist/
 coverage/
+tests/evals/results/
 playwright-report/
 test-results/
 src/generated/

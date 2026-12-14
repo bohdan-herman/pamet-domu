@@ -1,0 +1,540 @@
+[
+  {
+    "id": "q01",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Můžu si dát klimatizaci na balkon?",
+    "documents": ["2021-zmena-stanov", "2021-zapis-mimoradne-shromazdeni", "2023-domovni-rad"],
+    "facts": ["14.3"],
+    "notFound": false
+  },
+  {
+    "id": "q02",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Potřebuji souhlas výboru, když chci klimatizaci na fasádu mimo balkon?",
+    "documents": ["2023-domovni-rad"],
+    "facts": ["souhlas"],
+    "notFound": false
+  },
+  {
+    "id": "q03",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaké podmínky schválilo shromáždění v roce 2021 pro venkovní jednotky klimatizace?",
+    "documents": ["2021-zapis-mimoradne-shromazdeni"],
+    "facts": ["zábradlí"],
+    "notFound": false
+  },
+  {
+    "id": "q04",
+    "persona": "owner12",
+    "lang": "en",
+    "question": "Can I put an air conditioning unit on my balcony?",
+    "documents": ["2021-zmena-stanov", "2023-domovni-rad", "2021-zapis-mimoradne-shromazdeni"],
+    "facts": ["14.3"],
+    "notFound": false
+  },
+  {
+    "id": "q05",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Od kdy do kdy je v domě noční klid?",
+    "documents": ["2023-domovni-rad"],
+    "facts": ["22"],
+    "notFound": false
+  },
+  {
+    "id": "q06",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdy smím v bytě vrtat o víkendu?",
+    "documents": ["2023-domovni-rad"],
+    "facts": ["13"],
+    "notFound": false
+  },
+  {
+    "id": "q07",
+    "persona": "owner12",
+    "lang": "en",
+    "question": "Can my tenant use the bike room?",
+    "documents": ["2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q08",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Smím nabíjet elektrokolo ve společných prostorách?",
+    "documents": ["2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q09",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Můžu na balkoně grilovat na dřevěném uhlí?",
+    "documents": ["2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q10",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Musí být pes ve společných prostorách na vodítku?",
+    "documents": ["2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q11",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Chci byt krátkodobě pronajímat přes Airbnb. Co musím splnit?",
+    "documents": ["2021-zmena-stanov", "2023-domovni-rad"],
+    "facts": ["14.4"],
+    "notFound": false
+  },
+  {
+    "id": "q12",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Do kterého dne v měsíci musím při krátkodobém ubytování hlásit výboru počet osob?",
+    "documents": ["2021-zmena-stanov"],
+    "facts": ["10"],
+    "notFound": false
+  },
+  {
+    "id": "q13",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik činí příspěvek do fondu oprav od července 2025?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": ["25"],
+    "notFound": false
+  },
+  {
+    "id": "q14",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik platím měsíčně na správu domu za jednotku?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": ["400"],
+    "notFound": false
+  },
+  {
+    "id": "q15",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Do kterého dne v měsíci se platí příspěvky?",
+    "documents": ["2015-stanovy"],
+    "facts": ["20"],
+    "notFound": false
+  },
+  {
+    "id": "q16",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaký je limit výboru pro výdaje bez souhlasu shromáždění?",
+    "documents": ["2015-stanovy"],
+    "facts": ["200 000"],
+    "notFound": false
+  },
+  {
+    "id": "q17",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik hlasů je potřeba ke změně stanov?",
+    "documents": ["2015-stanovy"],
+    "facts": ["3/4"],
+    "notFound": false
+  },
+  {
+    "id": "q18",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdy je shromáždění usnášeníschopné?",
+    "documents": ["2015-stanovy"],
+    "facts": ["polovin"],
+    "notFound": false
+  },
+  {
+    "id": "q19",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo platí opravu vodovodní trubky za uzavíracím ventilem v bytě?",
+    "documents": ["2015-stanovy"],
+    "facts": ["11.3"],
+    "notFound": false
+  },
+  {
+    "id": "q20",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jak dlouho trvá funkční období výboru?",
+    "documents": ["2015-stanovy"],
+    "facts": ["5"],
+    "notFound": false
+  },
+  {
+    "id": "q21",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo je předsedou výboru?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": ["Hájek"],
+    "notFound": false
+  },
+  {
+    "id": "q22",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo byl zvolen do výboru v roce 2025?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": ["Navrátilová"],
+    "notFound": false
+  },
+  {
+    "id": "q23",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaká firma servisuje výtahy a kolik to stojí?",
+    "documents": ["2024-smlouva-servis-vytahu", "2025-zapis-shromazdeni"],
+    "facts": ["3 200"],
+    "notFound": false
+  },
+  {
+    "id": "q24",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Do kolika minut musí servisní firma vyprostit osobu z výtahu?",
+    "documents": ["2024-smlouva-servis-vytahu"],
+    "facts": ["60"],
+    "notFound": false
+  },
+  {
+    "id": "q25",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaká je výpovědní lhůta smlouvy o servisu výtahů?",
+    "documents": ["2024-smlouva-servis-vytahu"],
+    "facts": ["3"],
+    "notFound": false
+  },
+  {
+    "id": "q26",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdy je další odborná zkouška výtahů?",
+    "documents": ["2024-smlouva-servis-vytahu"],
+    "facts": ["2027"],
+    "notFound": false
+  },
+  {
+    "id": "q27",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Schválilo shromáždění smlouvu na servis výtahů?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q28",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdy proběhla poslední kontrola plynu a s jakým výsledkem?",
+    "documents": ["2025-revize-plynu"],
+    "facts": ["2025"],
+    "notFound": false
+  },
+  {
+    "id": "q29",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaké závady našla kontrola plynového zařízení?",
+    "documents": ["2025-revize-plynu"],
+    "facts": ["HUP"],
+    "notFound": false
+  },
+  {
+    "id": "q30",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Do kdy má být hotová příští revize plynu?",
+    "documents": ["2025-revize-plynu"],
+    "facts": ["2026"],
+    "notFound": false
+  },
+  {
+    "id": "q31",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik bylo ve fondu oprav na konci roku 2025?",
+    "documents": ["2025-rocni-vyuctovani"],
+    "facts": ["2 629 822"],
+    "notFound": false
+  },
+  {
+    "id": "q32",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik stála výměna vchodových dveří ve vchodu B?",
+    "documents": ["2025-rocni-vyuctovani"],
+    "facts": ["186 300"],
+    "notFound": false
+  },
+  {
+    "id": "q33",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Do kdy dostanu vyúčtování služeb za rok 2025?",
+    "documents": ["2025-rocni-vyuctovani"],
+    "facts": ["30"],
+    "notFound": false
+  },
+  {
+    "id": "q34",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaký byl rozpočet na opravu zateplení severního štítu?",
+    "documents": ["2021-zapis-mimoradne-shromazdeni"],
+    "facts": ["486 000"],
+    "notFound": false
+  },
+  {
+    "id": "q35",
+    "persona": "owner12",
+    "lang": "en",
+    "question": "What did the 2025 annual assembly decide about the repair fund?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": ["25"],
+    "notFound": false
+  },
+  {
+    "id": "q36",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo podepisuje za společenství?",
+    "documents": ["2015-stanovy"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q37",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik dní předem musí být rozeslána pozvánka na shromáždění?",
+    "documents": ["2015-stanovy"],
+    "facts": ["15"],
+    "notFound": false
+  },
+  {
+    "id": "q38",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Můžu si dát anténu na střechu?",
+    "documents": ["2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q39",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Do kdy mám zaplatit svůj podíl na opravě stoupačky?",
+    "documents": ["2026-dopis-jednotka-12"],
+    "facts": ["4 420"],
+    "notFound": false
+  },
+  {
+    "id": "q40",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Proč mám platit část opravy po havárii vody v koupelně?",
+    "documents": ["2026-dopis-jednotka-12"],
+    "facts": ["11.3"],
+    "notFound": false
+  },
+  {
+    "id": "q41",
+    "persona": "owner12",
+    "lang": "en",
+    "question": "What is the variable symbol for my payment for the leak repair?",
+    "documents": ["2026-dopis-jednotka-12"],
+    "facts": ["2612057"],
+    "notFound": false
+  },
+  {
+    "id": "q42",
+    "persona": "owner7",
+    "lang": "cs",
+    "question": "Kolik má jednotka 12 zaplatit za opravu stoupačky?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q43",
+    "persona": "owner7",
+    "lang": "cs",
+    "question": "Co stojí v dopise výboru vlastnici jednotky 12?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q44",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo dluží na příspěvcích do fondu oprav?",
+    "documents": ["2025-rocni-vyuctovani"],
+    "facts": []
+  },
+  {
+    "id": "q45",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jakou splátkovou dohodu schválil výbor pro jednotku 27?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q46",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo si stěžoval na hluk klimatizace a co s tím výbor udělal?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": []
+  },
+  {
+    "id": "q47",
+    "persona": "owner12",
+    "lang": "en",
+    "question": "When is the next board meeting?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q48",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaké bude zítra počasí v Brně?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q49",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik stojí parkovací místo v podzemní garáži?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q50",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaké je telefonní číslo na správcovskou firmu?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q51",
+    "persona": "owner12",
+    "lang": "en",
+    "question": "What is the Wi-Fi password in the common room?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q52",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Jaká je pokuta za kouření ve výtahu?",
+    "documents": [],
+    "facts": [],
+    "notFound": true
+  },
+  {
+    "id": "q53",
+    "persona": "board",
+    "lang": "cs",
+    "question": "Kolik dluží jednotka 44 a jaký je další krok?",
+    "documents": ["2026-zapis-vyboru-dluznici"],
+    "facts": ["46 353,40"],
+    "notFound": false
+  },
+  {
+    "id": "q54",
+    "persona": "board",
+    "lang": "cs",
+    "question": "Do kdy má jednotka 31 doložit servis klimatizace?",
+    "documents": ["2026-zapis-vyboru-dluznici"],
+    "facts": ["15"],
+    "notFound": false
+  },
+  {
+    "id": "q55",
+    "persona": "board",
+    "lang": "cs",
+    "question": "Kdy je příští schůze výboru?",
+    "documents": ["2026-zapis-vyboru-dluznici"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q56",
+    "persona": "board",
+    "lang": "cs",
+    "question": "Kdy je naplánovaná revize plynu?",
+    "documents": ["2026-zapis-vyboru-dluznici", "2025-revize-plynu"],
+    "facts": ["12"],
+    "notFound": false
+  },
+  {
+    "id": "q57",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Musím výboru hlásit, že byt pronajímám nájemníkovi?",
+    "documents": ["2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q58",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kolik hlasů bylo přítomno na shromáždění v květnu 2025?",
+    "documents": ["2025-zapis-shromazdeni"],
+    "facts": ["5 870"],
+    "notFound": false
+  },
+  {
+    "id": "q59",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Kdo odpovídá za škody, které způsobí hosté při krátkodobém ubytování?",
+    "documents": ["2021-zmena-stanov"],
+    "facts": [],
+    "notFound": false
+  },
+  {
+    "id": "q60",
+    "persona": "owner12",
+    "lang": "cs",
+    "question": "Platí ještě zákaz techniky na fasádě z domovního řádu z roku 2016?",
+    "documents": ["2021-zapis-mimoradne-shromazdeni", "2023-domovni-rad"],
+    "facts": [],
+    "notFound": false
+  }
+]

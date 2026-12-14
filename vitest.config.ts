@@ -62,6 +62,20 @@ export default defineConfig({
           hookTimeout: 60_000,
         },
       },
+      {
+        // M3.9 evals: run by hand (pnpm eval:*), never in CI; the live mode
+        // calls paid APIs and needs the user's approval (docs/evals.md).
+        extends: true,
+        test: {
+          name: "evals",
+          include: ["tests/evals/**/*.eval.ts"],
+          environment: "node",
+          globalSetup: ["tests/support/db-global-setup.ts"],
+          fileParallelism: false,
+          testTimeout: 1_800_000,
+          hookTimeout: 600_000,
+        },
+      },
     ],
   },
 });
