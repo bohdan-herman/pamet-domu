@@ -117,3 +117,11 @@ export function callCostMicroUsd(
   }
   return { usage: total, costMicroUsd: cost };
 }
+
+/**
+ * Drafted replies (architecture § 8): the chat's request shape and settings
+ * (Opus 5.5, effort medium, 1,500 tokens, search results with citations, no
+ * tools) with the board's retrieval set; the estimate allows for the thread
+ * in the prompt.
+ */
+export const DRAFT_SETTINGS = { ...CHAT_SETTINGS, estimateMicroUsd: 60_000 } as const;
