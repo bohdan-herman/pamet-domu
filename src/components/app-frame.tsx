@@ -1,4 +1,19 @@
-import { Building2, FileText, House, LogOut, MessageCircleQuestion, Settings } from "lucide-react";
+import {
+  Building2,
+  CalendarClock,
+  ClipboardCheck,
+  Ellipsis,
+  FileSignature,
+  FileText,
+  Gavel,
+  House,
+  Lock,
+  LogOut,
+  MessageCircleQuestion,
+  Settings,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountMenu, type AccountMenuLabels } from "@/components/account-menu";
@@ -13,6 +28,14 @@ export interface AppFrameLabels {
   home: string;
   ask: string;
   documents: string;
+  review: string;
+  deadlines: string;
+  registers: string;
+  resolutions: string;
+  contracts: string;
+  inspections: string;
+  more: string;
+  boardOnly: string;
   settings: string;
   signOut: string;
   otherBuildings: string;
@@ -27,30 +50,91 @@ export interface AppFrameLabels {
  * 768–1279 px, top bar + tab bar on phones. Every width shows who is signed
  * in and offers sign-out without scrolling (design review M1, M-1): the
  * sidebar in its footer, the rail and the phone top bar in the account menu.
- * M2 adds Documents, M3 Ask; Inbox comes with M5.
+ * M2 adds Documents, M3 Ask, M4 review, deadlines and the registers;
+ * Inbox (Požadavky) comes with M5. Phones get four tabs, the fourth one
+ * "Více" with everything else.
  */
+interface Item {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  exact: boolean;
+  board?: boolean;
+}
+
 export function AppFrame({
   locale,
   building,
   user,
   buildingCount,
+  isBoard,
   labels,
   children,
 }: {
   locale: Locale;
   building: { id: string; name: string };
+  isBoard: boolean;
   user: { name: string; email: string };
   buildingCount: number;
   labels: AppFrameLabels;
   children: ReactNode;
 }) {
   const base = `/${locale}/b/${building.id}`;
-  const items = [
+  const visible = (list: Item[]) => list.filter((item) => isBoard || !item.board);
+  const primary = visible([
     { href: base, label: labels.home, icon: House, exact: true },
     { href: `${base}/ask`, label: labels.ask, icon: MessageCircleQuestion, exact: false },
     { href: `${base}/documents`, label: labels.documents, icon: FileText, exact: false },
-    { href: `${base}/settings`, label: labels.settings, icon: Settings, exact: false },
-  ];
+    {
+      href: `${base}/review`,
+      label: labels.review,
+      icon: ClipboardCheck,
+      exact: false,
+      board: true,
+    },
+    { href: `${base}/deadlines`, label: labels.deadlines, icon: CalendarClock, exact: false },
+  ]);
+  const registers = visible([
+    { href: `${base}/registers/resolutions`, label: labels.resolutions, icon: Gavel, exact: false },
+    {
+      href: `${base}/registers/contracts`,
+      label: labels.contracts,
+      icon: FileSignature,
+      exact: false,
+      board: true,
+    },
+    {
+      href: `${base}/registers/inspections`,
+      label: labels.inspections,
+      icon: ShieldCheck,
+      exact: false,
+    },
+  ]);
+  const settings: Item = {
+    href: `${base}/settings`,
+    label: labels.settings,
+    icon: Settings,
+    exact: false,
+  };
+  const items = [...primary, ...registers, settings];
+  const tabs = primary.filter(
+    (item) => !item.href.endsWith("/review") && !item.href.endsWith("/deadlines"),
+  );
+  const moreHref = `${base}/more`;
+  const moreAlso = [`${base}/review`, `${base}/deadlines`, `${base}/registers`, `${base}/settings`];
+  const sidebarItem = ({ href, label, icon: Icon, exact, board }: Item) => (
+    <NavLink key={href} href={href} exact={exact} className="navitem">
+      <Icon aria-hidden strokeWidth={1.75} />
+      {label}
+      {board && href.includes("/registers/") ? (
+        <Lock
+          aria-label={labels.boardOnly}
+          className="ml-auto size-3.5! text-ink-muted"
+          strokeWidth={1.75}
+        />
+      ) : null}
+    </NavLink>
+  );
   const account = (placement: "bar" | "rail") => (
     <AccountMenu
       locale={locale}
@@ -79,13 +163,13 @@ export function AppFrame({
           <p className="text-sm font-semibold text-balance">{building.name}</p>
           <p className="text-caption text-ink-muted">{labels.summary}</p>
         </div>
-        <nav aria-label={labels.main} className="flex flex-1 flex-col gap-0.5">
-          {items.map(({ href, label, icon: Icon, exact }) => (
-            <NavLink key={href} href={href} exact={exact} className="navitem">
-              <Icon aria-hidden strokeWidth={1.75} />
-              {label}
-            </NavLink>
-          ))}
+        <nav aria-label={labels.main} className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+          {primary.map(sidebarItem)}
+          <p className="px-2.5 pt-4 pb-1 text-caption font-medium text-ink-muted">
+            {labels.registers}
+          </p>
+          {registers.map(sidebarItem)}
+          <div className="pt-4">{sidebarItem(settings)}</div>
         </nav>
         <div className="flex flex-col gap-0.5">
           <div className="px-2.5 pb-2">
@@ -108,7 +192,7 @@ export function AppFrame({
 
       {/* Rail (768–1279 px) */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-2 border-r border-line bg-surface px-1.5 py-3 md:flex xl:hidden">
-        <nav aria-label={labels.main} className="flex flex-1 flex-col gap-1">
+        <nav aria-label={labels.main} className="flex flex-1 flex-col gap-1 overflow-y-auto">
           {items.map(({ href, label, icon: Icon, exact }) => (
             <NavLink key={href} href={href} exact={exact} className="railitem">
               <Icon aria-hidden strokeWidth={1.75} />
@@ -146,12 +230,16 @@ export function AppFrame({
         aria-label={labels.main}
         className="fixed inset-x-0 bottom-0 z-(--z-nav) flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {items.map(({ href, label, icon: Icon, exact }) => (
+        {tabs.map(({ href, label, icon: Icon, exact }) => (
           <NavLink key={href} href={href} exact={exact} className="tabitem">
             <Icon aria-hidden strokeWidth={1.75} />
             {label}
           </NavLink>
         ))}
+        <NavLink href={moreHref} also={moreAlso} className="tabitem">
+          <Ellipsis aria-hidden strokeWidth={1.75} />
+          {labels.more}
+        </NavLink>
       </nav>
     </div>
   );

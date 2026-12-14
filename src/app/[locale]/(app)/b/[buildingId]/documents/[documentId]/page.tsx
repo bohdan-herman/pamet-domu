@@ -1,4 +1,4 @@
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -77,6 +77,15 @@ export default async function DocumentPage({ params, searchParams }: Props) {
           {typeset(locale, document.title)}
         </h1>
         <p className="text-sm text-ink-muted">{meta.join(" · ")}</p>
+        {board && (document.status === "review" || document.status === "ready") ? (
+          <Link
+            href={`/${locale}/b/${buildingId}/review/${documentId}`}
+            className={`btn btn-sm self-start ${document.status === "review" ? "btn-primary" : "btn-quiet -ml-2.5"}`}
+          >
+            <ClipboardCheck aria-hidden strokeWidth={1.75} />
+            {t("reviewFields")}
+          </Link>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           {showMark ? (
             <VisibilityMark

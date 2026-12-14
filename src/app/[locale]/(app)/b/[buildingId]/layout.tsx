@@ -22,12 +22,21 @@ export default async function BuildingLayout({
       building={{ id: building.id, name: typesetText(locale, building.name) }}
       user={{ name: viewer.name, email: viewer.email }}
       buildingCount={building.viewerBuildingCount}
+      isBoard={viewer.role === "board"}
       labels={{
         main: t("main"),
         skip: t("skip"),
         home: t("home"),
         ask: t("ask"),
         documents: t("documents"),
+        review: t("review"),
+        deadlines: t("deadlines"),
+        registers: t("registers"),
+        resolutions: t("resolutions"),
+        contracts: t("contracts"),
+        inspections: t("inspections"),
+        more: t("more"),
+        boardOnly: t("boardOnly"),
         settings: t("settings"),
         signOut: t("signOut"),
         otherBuildings: t("otherBuildings"),

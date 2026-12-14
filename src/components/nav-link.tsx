@@ -8,16 +8,20 @@ import type { ReactNode } from "react";
 export function NavLink({
   href,
   exact = false,
+  also = [],
   className,
   children,
 }: {
   href: string;
   exact?: boolean;
+  /** Other sections this item stands for (the phone "Více" tab). */
+  also?: string[];
   className: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const current = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const current = exact ? pathname === href : under(href) || also.some(under);
   return (
     <Link href={href} className={className} aria-current={current ? "page" : undefined}>
       {children}
