@@ -129,7 +129,19 @@
     "askTitle": "Ask",
     "askLink": "Ask about the house rules",
     "stepDocumentsAction": "Upload a document",
-    "stepDocumentsNow": "Upload the bylaws and the latest minutes."
+    "stepDocumentsNow": "Upload the bylaws and the latest minutes.",
+    "askExamples": "Example questions",
+    "requestsBoardTitle": "Unread requests",
+    "requestsOwnerTitle": "My requests",
+    "noUnread": "No unread requests.",
+    "noOwnRequests": "You haven’t written to the board yet.",
+    "allRequests": "All requests",
+    "writeBoard": "Write to the board",
+    "announcementsTitle": "Announcements",
+    "noAnnouncements": "No current announcements.",
+    "allAnnouncements": "All announcements",
+    "aiSpendTitle": "AI this month",
+    "aiSpendLink": "AI usage"
   },
   "Units": {
     "title": "Units",

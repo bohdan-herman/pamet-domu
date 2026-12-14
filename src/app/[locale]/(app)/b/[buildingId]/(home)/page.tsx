@@ -1,4 +1,4 @@
-import { Check, MessageCircleQuestion } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { buildingPageTitle } from "@/features/buildings/page-title";
 import { DeadlineList } from "@/features/deadlines/components/deadline-list";
 import { deadlineListLabels } from "@/features/deadlines/labels";
 import { deadlineRows } from "@/features/deadlines/rows";
+import { HomeAskBox } from "@/features/home/components/home-ask-box";
 import { pageLocale } from "@/i18n/locale";
 import type { Locale } from "@/i18n/routing";
 import { formatDay, pragueToday } from "@/lib/format";
@@ -18,6 +19,12 @@ import { countInvites } from "@/server/dal/invites";
 import { loadHomeSummary, type HomeSummary } from "@/server/dal/registers";
 import { listUnits } from "@/server/dal/units";
 import { ClearJoined } from "./clear-joined";
+import {
+  HomeAnnouncements,
+  HomeRequests,
+  HomeSpend,
+  NextDeadline,
+} from "@/features/home/components/home-sections";
 
 type Props = PageProps<"/[locale]/b/[buildingId]">;
 
@@ -29,9 +36,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Building home (04-screens § 3): "what needs me now?". With documents:
- * deadlines within 30 days (overdue first), what waits for review (board),
- * a way to ask and the latest decisions. Without them, the first-run steps.
+ * Building home (04-screens § 3, M5.6): "what needs me now?". Owners: the
+ * next deadline, the ask box, their deadlines, their requests, current
+ * announcements, the latest decisions. The board: the ask box, 30 days of
+ * deadlines, what waits for review, unread requests, the latest
+ * decisions, announcements and this month's AI spend. Without documents,
+ * the first-run steps.
  */
 export default async function BuildingHome({ params, searchParams }: Props) {
   const locale = await pageLocale(params);
@@ -55,7 +65,7 @@ export default async function BuildingHome({ params, searchParams }: Props) {
       ) : isBoard(viewer) ? (
         <BoardFirstRun locale={locale} viewer={viewer} unitCount={building.unitCount} />
       ) : (
-        <OwnerFirstRun locale={locale} />
+        <OwnerFirstRun locale={locale} buildingId={buildingId} />
       )}
     </div>
   );
@@ -173,12 +183,15 @@ function Step({ number, done, children }: { number: number; done: boolean; child
   );
 }
 
-async function OwnerFirstRun({ locale }: { locale: Locale }) {
+async function OwnerFirstRun({ locale, buildingId }: { locale: Locale; buildingId: string }) {
   const t = await getTranslations({ locale, namespace: "Home" });
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-title font-semibold">{typeset(locale, t("ownerEmptyTitle"))}</h2>
       <p className="text-ink-muted">{typeset(locale, t("ownerEmptyBody"))}</p>
+      <Link href={`/${locale}/b/${buildingId}/inbox`} className="btn btn-secondary mt-2 self-start">
+        {t("writeBoard")}
+      </Link>
     </section>
   );
 }
@@ -196,46 +209,72 @@ async function HomeSections({
 }) {
   const base = `/${locale}/b/${viewer.buildingId}`;
   const board = viewer.role === "board";
-  const [t, r, d, labels, rows] = await Promise.all([
+  const [t, a, r, d, labels, rows] = await Promise.all([
     getTranslations({ locale, namespace: "Home" }),
+    getTranslations({ locale, namespace: "Ask.ui" }),
     getTranslations({ locale, namespace: "Registers" }),
     getTranslations({ locale, namespace: "Deadlines" }),
     deadlineListLabels(locale),
     deadlineRows(locale, viewer.buildingId, today, summary.deadlines),
   ]);
 
+  const askBox = (
+    <HomeAskBox
+      askHref={`${base}/ask`}
+      buildingId={viewer.buildingId}
+      labels={{
+        label: a("composer.label"),
+        placeholder: a("composer.placeholder"),
+        send: a("composer.send"),
+        examples: t("askExamples"),
+      }}
+      examples={[a("empty.example1"), a("empty.example2"), a("empty.example3")]}
+    />
+  );
+  const deadlines = (
+    <section aria-labelledby="home-deadlines" className="flex flex-col gap-2">
+      <h2 id="home-deadlines" className="text-title font-semibold">
+        {board ? t("deadlinesTitle") : t("ownerDeadlinesTitle")}
+      </h2>
+      {rows.length === 0 ? (
+        <p className="text-ink-muted">{typeset(locale, t("noDeadlines"))}</p>
+      ) : (
+        <DeadlineList
+          locale={locale}
+          buildingId={viewer.buildingId}
+          sections={[{ id: "home", title: null, rows }]}
+          canEdit={board}
+          labels={labels}
+        />
+      )}
+      <Link
+        href={`${base}/deadlines`}
+        className="text-sm text-accent-ink underline underline-offset-2"
+      >
+        {summary.moreDeadlines > 0
+          ? typeset(locale, d("more", { count: summary.moreDeadlines }))
+          : d("all")}
+      </Link>
+    </section>
+  );
+
   return (
     <>
       <Toaster />
-      <Link href={`${base}/ask`} className="btn btn-secondary self-start">
-        <MessageCircleQuestion aria-hidden strokeWidth={1.75} />
-        {t("askLink")}
-      </Link>
-
-      <section aria-labelledby="home-deadlines" className="flex flex-col gap-2">
-        <h2 id="home-deadlines" className="text-title font-semibold">
-          {board ? t("deadlinesTitle") : t("ownerDeadlinesTitle")}
-        </h2>
-        {rows.length === 0 ? (
-          <p className="text-ink-muted">{typeset(locale, t("noDeadlines"))}</p>
-        ) : (
-          <DeadlineList
-            locale={locale}
-            buildingId={viewer.buildingId}
-            sections={[{ id: "home", title: null, rows }]}
-            canEdit={board}
-            labels={labels}
-          />
-        )}
-        <Link
-          href={`${base}/deadlines`}
-          className="text-sm text-accent-ink underline underline-offset-2"
-        >
-          {summary.moreDeadlines > 0
-            ? typeset(locale, d("more", { count: summary.moreDeadlines }))
-            : d("all")}
-        </Link>
-      </section>
+      {board ? (
+        <>
+          {askBox}
+          {deadlines}
+        </>
+      ) : (
+        <>
+          {rows[0] ? <NextDeadline row={rows[0]} /> : null}
+          {askBox}
+          {deadlines}
+          <HomeRequests locale={locale} viewer={viewer} />
+          <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
+        </>
+      )}
 
       {board ? (
         <section aria-labelledby="home-review" className="flex flex-col items-start gap-2">
@@ -250,6 +289,7 @@ async function HomeSections({
           ) : null}
         </section>
       ) : null}
+      {board ? <HomeRequests locale={locale} viewer={viewer} /> : null}
 
       <section aria-labelledby="home-decisions" className="flex flex-col gap-2">
         <h2 id="home-decisions" className="text-title font-semibold">
@@ -281,6 +321,12 @@ async function HomeSections({
           {t("allResolutions")}
         </Link>
       </section>
+      {isBoard(viewer) ? (
+        <>
+          <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
+          <HomeSpend locale={locale} viewer={viewer} />
+        </>
+      ) : null}
     </>
   );
 }

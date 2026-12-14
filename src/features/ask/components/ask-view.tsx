@@ -13,6 +13,7 @@ import type { AskerScope, ClientAnswer, ClientTurn } from "../types";
 import { AnswerView } from "./answer-view";
 import { Composer } from "./composer";
 import { EscalationDialog, type Escalation } from "./escalation-dialog";
+import { takeHandedQuestion } from "../pending";
 import { SourcePanel, type PanelTab } from "./source-panel";
 
 type Notice =
@@ -156,6 +157,15 @@ export function AskView({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [streaming, panel, turns, router, base]);
+
+  // A question from the home's ask box streams on arrival (04-screens § 3).
+  const handed = useRef(false);
+  useEffect(() => {
+    if (handed.current || conversation) return;
+    handed.current = true;
+    const question = takeHandedQuestion(buildingId);
+    if (question) void ask(question);
+  });
 
   async function ask(question: string) {
     const key = crypto.randomUUID();

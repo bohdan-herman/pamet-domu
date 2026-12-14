@@ -129,7 +129,19 @@
     "askTitle": "Zeptat se",
     "askLink": "Zeptat se na pravidla domu",
     "stepDocumentsAction": "Nahrát dokument",
-    "stepDocumentsNow": "Nahrajte stanovy a poslední zápis."
+    "stepDocumentsNow": "Nahrajte stanovy a poslední zápis.",
+    "askExamples": "Příklady otázek",
+    "requestsBoardTitle": "Nepřečtené požadavky",
+    "requestsOwnerTitle": "Moje požadavky",
+    "noUnread": "Žádné nepřečtené požadavky.",
+    "noOwnRequests": "Zatím jste výboru nepsali.",
+    "allRequests": "Všechny požadavky",
+    "writeBoard": "Napsat výboru",
+    "announcementsTitle": "Oznámení",
+    "noAnnouncements": "Žádná platná oznámení.",
+    "allAnnouncements": "Všechna oznámení",
+    "aiSpendTitle": "AI tento měsíc",
+    "aiSpendLink": "Spotřeba AI"
   },
   "Units": {
     "title": "Jednotky",

@@ -128,3 +128,16 @@ export async function getBuildingUsage(
     };
   });
 }
+
+/** The building's AI spend this month for the board's home ("AI tento měsíc 1,84 US$"). */
+export async function getBuildingMonthSpend(viewer: BoardViewer): Promise<number> {
+  const rows = await withUser(
+    viewer,
+    (tx) => tx.$queryRaw<{ used: bigint }[]>`
+      select spent_micro_usd as used
+        from public.budget_counters
+       where scope = 'building_month' and building_id = ${viewer.buildingId}::uuid
+         and period_start = date_trunc('month', now() at time zone 'Europe/Prague')::date`,
+  );
+  return Number(rows[0]?.used ?? 0);
+}
