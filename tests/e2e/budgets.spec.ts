@@ -22,6 +22,10 @@ const FEATURE_BUDGET_KB: Record<string, number> = {
   // upload, board only; the empty drive is measured. pdf.js on a document
   // page is a static asset fetched after the viewer mounts (docs/perf.md).
   documents: 30,
+  // Roadmap M3 asks /ask ≤ 130 KB, below the framework floor; floor + 40 KB
+  // as proposed in docs/perf.md (the streaming view, its panel and the
+  // restricted Markdown renderer; the Anthropic SDK never ships to the client).
+  ask: 40,
 };
 
 async function firstPartyScriptKb(page: Page, path: string): Promise<number> {
@@ -85,6 +89,7 @@ test("building routes stay within floor + feature budget", async ({ browser }) =
     ["members", `${base}/settings/members`],
     ["invites", `${base}/settings/invites`],
     ["documents", `${base}/documents`],
+    ["ask", `${base}/ask`],
   ] as const) {
     const fresh = await browser.newContext(); // empty cache, same session
     await fresh.addCookies(cookies);
