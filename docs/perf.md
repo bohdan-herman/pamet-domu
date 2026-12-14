@@ -3,6 +3,36 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M5 — 2026-12-14, written in build mode (nothing measured yet)
+
+No measurement in M5 (build mode: M8 measures). What the code does for the
+budgets, and what M8 has to check:
+
+- **Every building page** now counts the viewer's unread requests in the
+  layout (one indexed statement in parallel with the translations, for the
+  navigation badge). M8 measures its cost on preview; if it shows in the
+  server render, it moves into the page that needs it or gets a short
+  per-user cache tag invalidated by the inbox actions.
+- **`/inbox` list.** Keyset on `(last_activity_at, id)`, 20 rows a page,
+  unread from a join on `request_reads`, the snippet from the first
+  message. Target p95 ≤ 300 ms at 1,000 requests: M8 seeds 1,000 requests
+  and records `EXPLAIN ANALYZE` next to the indexes it relies on
+  (`requests (building_id, status, last_activity_at desc)` for the board,
+  `requests (author_id, last_activity_at desc)` for owners). The board's
+  "all statuses" view has no status-free index; M8 decides from the plan.
+- **Client JS.** The inbox shell, list, thread controls, reply composer,
+  new-request and announcement dialogs are client leaves; they use Base UI
+  Menu, Popover and Dialog (already in the bundle from earlier milestones)
+  and no new dependency. The home adds a small ask box client leaf. The
+  all-chunks guard (280 KB) and `/inbox` LCP ≤ 2.5 s mobile are re-measured
+  in M8; any change of the guard is explained here.
+- **Worker upload.** No new server dependency (the draft reuses the chat
+  model and SSE helpers); `pnpm check:worker-size` is re-run in M8.
+- **Model calls.** A draft retrieves once as the board, sends ≤ 6 recent
+  messages (≤ 2,000 characters of query) and streams; it holds no
+  transaction across the call. Live cost per draft comes from M8 with
+  approval.
+
 ## M4 — 2026-12-14, written in build mode (nothing measured yet)
 
 No measurement in M4 (build mode: M8 measures). What the code does for the

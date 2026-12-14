@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) written on `feat/build`, unverified until M8; M5 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) written on `feat/build`, unverified until M8; M6 next.
 
 **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
 
@@ -59,6 +59,10 @@ transcription). Queue and cron work runs as internal POSTs to
 `/api/internal/{ingest,jobs}` (token header, 404 from outside). Preview and
 production use presigned PUTs to the EU bucket and Workers AI `bge-m3`.
 
+Inbox (M5): with `CLAUDE_MODE=off` "Navrhnout odpověď s AI" streams a
+deterministic template letter citing the board's top passages (no cost);
+live drafts use `AI_MODEL_DRAFT` and the board member's daily budget.
+
 Extraction (M4): with `CLAUDE_MODE=off` the gold labels in
 `seed-corpus/labels.json` stand in for pass 1 on the exact seed PDFs (by
 SHA-256); any other upload reaches review with no fields. Upload
@@ -91,7 +95,7 @@ OpenNext copies `.env` values into the Worker bundle.
 | `docs/security/threat-model.md` | STRIDE, abuse cases, OWASP LLM Top 10 → roadmap tasks |
 | `docs/03-roadmap.md` | milestones M0–M8 with task ids (`M3.2`) |
 | `docs/infra/cloudflare.md` | resources, limits, secrets, deploy flow |
-| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables; M2 documents and ingestion; M3 ask; M4 extraction and registers) |
+| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables; M2 documents and ingestion; M3 ask; M4 extraction and registers; M5 inbox, announcements, deadline assignees) |
 | `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS; M1 took the identity/building part, later milestones take the rest |
 | `tests/db/policy-matrix.ts` | the declarative policy matrix (T1): every table × operation → allowed actors |
 | `docs/design/**` | design system and screens (design-director) |

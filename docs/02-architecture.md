@@ -681,6 +681,17 @@ file route serves one `Range`, `Content-Disposition: inline` (attachment
 with `?download=1`) under a fixed file name. `POST /api/internal/{ingest,jobs}`
 exist only for the Worker's own dispatch (404 from outside).
 
+*As built (M5, unverified until M8):* the drafted reply is not a server
+action but a stream — `POST /api/b/:building/requests/:id/draft` (board
+only, same-origin JSON, body ≤ 1 KB `{idempotencyKey}`, `RL_CHAT` per
+user), SSE events `meta{injectionSuspected}`, `sources{passages}`,
+`delta{text}`, `citation{citation}`, `not_found`, `refused`,
+`error{code, requestId?}`, `done`. The draft is never stored; the reply
+server action takes the edited text with `[n]` tokens plus the claimed
+citations and re-verifies each against chunks the board can see. Requests
+from Ask carry `{subject, body, answerLink}` and the server reads the
+question itself (`fromQuestion`), not a client-supplied message id.
+
 ### 9.3 Internal contracts (queue, cron)
 
 ```ts

@@ -398,18 +398,18 @@ during development (57 passed); everything else waits for M8.
 **Goal:** owners' questions reach the board as an inbox; the board answers
 with AI-drafted, cited replies it must confirm.
 
-- [ ] **M5.1** Tables + RLS: `request_messages`, `request_reads`,
-  `announcements` (requests from M3.10 extended).
-- [ ] **M5.2** Inbox UI: list with unread state, status and category filters,
-  thread view, mobile layout; announcements tab.
-- [ ] **M5.3** Escalation from chat carries the question and a link, never
-  the private conversation.
-- [ ] **M5.4** Draft reply (board): retrieval as the board viewer, request text
-  wrapped as data, cited draft, edit-before-send, `ai_drafted` flag.
-- [ ] **M5.5** Canary T7 (injected request text cannot pull board-only
-  content into an owner-visible reply without a human).
-- [ ] **M5.6** Building home: due soon, latest decisions, unread requests,
-  ask box.
+- [x] **M5.1** Tables + RLS: `request_messages`, `request_reads`,
+  `announcements` (requests from M3.10 extended). — *written (unverified until M8)*
+- [x] **M5.2** Inbox UI: list with unread state, status and category filters,
+  thread view, mobile layout; announcements tab. — *written (unverified until M8)*
+- [x] **M5.3** Escalation from chat carries the question and a link, never
+  the private conversation. — *written (unverified until M8)*
+- [x] **M5.4** Draft reply (board): retrieval as the board viewer, request text
+  wrapped as data, cited draft, edit-before-send, `ai_drafted` flag. — *written (unverified until M8)*
+- [x] **M5.5** Canary T7 (injected request text cannot pull board-only
+  content into an owner-visible reply without a human). — *written (unverified until M8)*
+- [x] **M5.6** Building home: due soon, latest decisions, unread requests,
+  ask box. — *written (unverified until M8)*
 
 **Acceptance:** US-13, US-14, US-15; unread counts correct for author and
 board; owners never see other owners' requests.
@@ -418,6 +418,49 @@ drafts → edits → sends → owner sees reply, unread clears).
 **Closes threats:** AC4, LLM01 (indirect via requests), LLM06 (drafts).
 **Performance checks:** `/inbox` LCP ≤ 2.5 s mobile; list p95 ≤ 300 ms at
 1,000 requests.
+
+**As built (M5, written 2026-12-14, unverified until M8).** Migration
+`20261214200000_inbox` adds `request_reads` (one row per reader and
+request, `last_read_at` only moves forward) and `announcements`, both with
+`building_id` and forced RLS, extends `requests` (category, status,
+`last_activity_at`, origin question) and `request_messages` (`ai_drafted`,
+`ai_edited`, verified `sources`), lets only the board update a request,
+and adds `obligations.assignee_id` (an active board member, by policy).
+Author names and units are snapshot by triggers, a message updates the
+thread's activity and the sender's read state, and an owner's follow-up
+reopens an answered request. Unread = `last_activity_at` after the
+reader's `last_read_at`; the thread marks itself read after 2 s in view.
+The draft (`POST /api/b/:building/requests/:id/draft`, SSE, board only,
+same-origin JSON, 1 KB body, `RL_CHAT` per user) retrieves as the board
+viewer, sends the owner's words inside a delimited `<request>` text block
+(prompt `draft-reply.v1`, `AI_MODEL_DRAFT`), reserves the board member's
+daily budget (`draft_reply`), streams cited text and is never stored: the
+board edits plain text with `[n]` tokens and the server re-verifies every
+claimed citation (chunk visible to the board, quote in the chunk, page in
+range) when the reply is sent. An unedited draft needs an explicit
+confirmation; a board-only source shows a warning with "Odebrat zdroj n a
+větu", and owners see such a source as "neveřejný zdroj". With Claude off
+a deterministic template letter cites the top passages at no cost.
+Escalation from Ask opens an editable sheet (subject, message, optional
+answer link); the request stores the question from the database, never
+the conversation. Announcements publish at once (no edit or delete; MCP
+drafts in M6). The home (M5.6) has the ask box (question handed to Ask in
+sessionStorage, never the URL), the owner's next deadline, unread requests
+(board) or the owner's own, current announcements and the month's AI
+spend (board). The deadline row menu deferred from M4 is built:
+Odložit… (date dialog), Zamítnout (hidden, undo, "Zobrazit skryté") and
+Přiřadit (board member picker, initials on the row). Simpler than the
+spec, by choice: the reply composer is a textarea with `[n]` tokens, not
+atomic citation chips (C§24); the inbox split sits inside the 65 rem
+content column (list 28 rem). Not measured yet: `/inbox` LCP and the list
+p95 at 1,000 requests (M8). Tests written, not yet run: unit
+(`tests/unit/lib/{inbox,format}.test.ts`, `tests/unit/inbox/draft.test.ts`
+— these three were run once during development, 17 passed), DB
+(`tests/db/inbox.test.ts`, policy matrix for `request_reads` and
+`announcements`, board-only request updates), integration
+(`tests/integration/{inbox,requests}.test.ts`), security
+(`tests/security/canary-draft.test.ts`, T7), e2e (`tests/e2e/inbox.spec.ts`,
+escalate → draft → edit → send → read; new request; announcement).
 
 ---
 

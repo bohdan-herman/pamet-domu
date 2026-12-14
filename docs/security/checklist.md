@@ -5,7 +5,7 @@ Maps each requirement area to the code or test that satisfies it. Status:
 engineer; the threat model ([`threat-model.md`](threat-model.md)) says *why*,
 this file says *where*. Updated at the end of every milestone.
 
-Last update: M3 (2026-12-14, build mode). Status **written** = code and
+Last update: M5 (2026-12-14, build mode). Status **written** = code and
 tests exist but the tests run only in M8 (verification).
 
 ## V1 Encoding and sanitisation / V2 Validation
@@ -24,7 +24,7 @@ tests exist but the tests run only in M8 (verification).
 | `frame-ancestors 'none'`, `X-Frame-Options: DENY` | done | same |
 | HSTS (2 years, subdomains) on HTTPS | done | same; asserted against the deployed preview |
 | `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` | done | same |
-| CSRF: server actions' Origin check + `SameSite=Lax`; JSON route handlers check `Origin` and `Content-Type` | done | all M1 mutations are server actions (Next.js Origin check) with a `SameSite=Lax` session cookie (`tests/e2e/auth.spec.ts`); `rejectCrossSiteJson()` ready for cookie-authenticated JSON handlers (none yet) |
+| CSRF: server actions' Origin check + `SameSite=Lax`; JSON route handlers check `Origin` and `Content-Type` | done | all M1 mutations are server actions (Next.js Origin check) with a `SameSite=Lax` session cookie (`tests/e2e/auth.spec.ts`); `rejectCrossSiteJson()` on the cookie-authenticated JSON handlers (`POST /api/chat`, `POST /api/b/:building/requests/:id/draft`) |
 
 ## V4 API
 
@@ -108,6 +108,21 @@ tests exist but the tests run only in M8 (verification).
 | LLM10 / TB4 D: per-call budget reservation, idempotent, atomic across global / building / user counters; stale reservations released by a job | written | `app.reserve_ai_budget`, `app.settle_ai_call`, `app.release_stale_ai_reservations`; `tests/db/documents.test.ts` |
 | TB4 S/I: Claude only through an authenticated AI Gateway with payload logging off; key and gateway token are secrets; logs carry ids, counts and codes, never document text | written | `src/server/ai/client.ts`, `src/server/platform/env.ts` (`claudeConfig`), logger fields in `pipeline.ts` |
 | Audit log: upload, visibility change, publish / unpublish, retry | written | `src/server/dal/audit.ts`, `src/server/dal/documents.ts` |
+
+## M5 — inbox, drafted replies, announcements (written, unverified until M8)
+
+| Requirement | Status | Where |
+|---|---|---|
+| New tables (`request_reads`, `announcements`): `building_id`, RLS enabled and forced, policies in the same migration; only the board updates a request; read state is private to its reader and only on requests the reader can see | written | migration `20261214200000_inbox`; policy matrix, `tests/db/inbox.test.ts` |
+| Owners never see other owners' requests, messages or read state (AC4); an owner cannot reply into another's request, sign as the board or mark her message as an AI draft | written | `requests_*`, `request_messages_insert`, `request_reads_*` policies, `src/server/dal/requests.ts`; `tests/db/inbox.test.ts`, `tests/integration/inbox.test.ts` |
+| Author names and units come from the database (snapshot triggers), never from the client | written | `author_snapshot` triggers; `tests/db/inbox.test.ts` ("names come from profiles") |
+| Canary T7 / LLM01 indirect: the owner's text reaches the model only inside a delimited `<request>` block with angle brackets defused, the injection heuristic flags it, the draft makes no writes, owners cannot start one, no passages ⇒ no model call | written | `src/server/ai/prompts/draft-reply.v1.ts`, `src/server/inbox/draft-reply.ts`, `src/app/api/b/[buildingId]/requests/[requestId]/draft/route.ts`; `tests/security/canary-draft.test.ts`, `tests/unit/inbox/draft.test.ts` |
+| LLM06 (excessive agency): a draft is never stored or sent by the model; the board edits it, an unedited draft needs an explicit confirmation, and the reply records `ai_drafted` / `ai_edited` (a draft without edit or confirmation is rejected by zod) | written | `src/features/inbox/{schemas,actions}.ts`, `reply-composer.tsx`; `tests/integration/inbox.test.ts`, `tests/e2e/inbox.spec.ts` |
+| Citations in a sent reply are re-verified on the server (chunk visible to the board, quote inside the chunk, page in range); a board-only source is warned about before sending and shown to the owner as "neveřejný zdroj" without title or quote | written | `src/server/dal/requests.ts` (`replyToRequest`, `getRequestThread`), `src/lib/inbox.ts` (`storedReply`); `tests/integration/inbox.test.ts`, `tests/security/canary-draft.test.ts`, `tests/unit/lib/inbox.test.ts` |
+| LLM10: drafts reserve the board member's daily budget (`draft_reply`) and share `RL_CHAT`; new requests are rate-limited per user and idempotent | written | `src/server/dal/drafts.ts`, the draft route, `src/features/{ask,inbox}/actions.ts` |
+| Escalation from Ask stores the question read under RLS, never the conversation or model text; the answer link is opt-in and opens only for the author | written | `createRequest` (`fromQuestion`), `src/features/ask/components/escalation-dialog.tsx`; `tests/integration/requests.test.ts` |
+| Deadline assignees must be active board members (RLS); assign, postpone and publish are audited | written | `obligations_update` policy, `src/server/dal/{registers,announcements,audit}.ts`; `tests/db/inbox.test.ts`, `tests/integration/inbox.test.ts` |
+| Logs carry ids, counts and codes; never the request text, the draft or the reply | written | `src/server/inbox/draft-reply.ts`, the draft route |
 
 ## M4 — extraction, registers, deadlines, review (written, unverified until M8)
 
