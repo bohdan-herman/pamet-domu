@@ -7,6 +7,7 @@ import { getEnv } from "@/server/platform/env";
 import { errorResponse, rejectCrossSiteJson, requestIdOf } from "@/server/platform/http";
 import { createLogger } from "@/server/platform/logger";
 import { withinLimit } from "@/server/platform/ratelimit";
+import { sseResponse } from "@/server/platform/sse";
 import type { AskEvent } from "@/lib/ask";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -54,52 +55,5 @@ export async function POST(request: Request): Promise<Response> {
     },
     request.signal,
   );
-  return new Response(sseStream(events, log), {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Accel-Buffering": "no",
-    },
-  });
-}
-
-/**
- * Pumps the events from inside the request (so the data layer keeps the
- * request's context) until the generator ends, even if the reader went
- * away: the answer is still stored and its cost settled.
- */
-function sseStream(
-  events: AsyncGenerator<AskEvent>,
-  log: ReturnType<typeof createLogger>,
-): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder();
-  let open = true;
-  return new ReadableStream<Uint8Array>({
-    cancel() {
-      open = false;
-    },
-    start(controller) {
-      const send = (event: AskEvent) => {
-        if (!open) return;
-        try {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
-        } catch {
-          open = false;
-        }
-      };
-      void (async () => {
-        try {
-          for await (const event of events) send(event);
-        } catch (error) {
-          log.error("chat.stream.error", {
-            errorName: error instanceof Error ? error.name : "unknown",
-          });
-          send({ type: "error", code: "internal" });
-        } finally {
-          if (open) controller.close();
-          open = false;
-        }
-      })();
-    },
-  });
+  return sseResponse<AskEvent>(events, { type: "error", code: "internal" }, log, "chat");
 }
