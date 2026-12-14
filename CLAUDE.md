@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 (document drive and ingestion) and M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) written on `feat/build`, unverified until M8; M4 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) written on `feat/build`, unverified until M8; M5 next.
 
 **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
 
@@ -33,7 +33,7 @@ pnpm preview                 # build:worker + wrangler dev on :8792 (inspector :
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm test                    # unit (Vitest)
 pnpm test:db                 # DB + integration + security canaries against Docker (pamet_domu_test, migrated by the suite)
-pnpm eval:retrieval | eval:qa | eval:injection   # M3 evals on the seed corpus; free by default (stub model,
+pnpm eval:retrieval | eval:qa | eval:injection | eval:extraction   # evals on the seed corpus; free by default (stub model,
                              # fake embeddings); EVAL_MODEL=live is PAID and needs the user's OK (docs/evals.md)
 pnpm test:e2e                # build:worker + Playwright (desktop + phone) on :8792
 pnpm size && pnpm check:worker-size   # client JS guard, Worker upload ≤ 5 MiB gzip
@@ -58,6 +58,13 @@ deterministic fake and `CLAUDE_MODE=off` (classification by rules, no
 transcription). Queue and cron work runs as internal POSTs to
 `/api/internal/{ingest,jobs}` (token header, 404 from outside). Preview and
 production use presigned PUTs to the EU bucket and Workers AI `bge-m3`.
+
+Extraction (M4): with `CLAUDE_MODE=off` the gold labels in
+`seed-corpus/labels.json` stand in for pass 1 on the exact seed PDFs (by
+SHA-256); any other upload reaches review with no fields. Upload
+`seed-corpus/pdf/2026-revize-plynu.pdf` by hand to see review → deadline.
+`AI_EXTRACT_BATCH` (wrangler var, `off` everywhere) sends pass 1 through
+Message Batches when ≥ 5 documents are extracting; the cron polls them.
 
 `MCP_OAUTH` (wrangler var, `off` everywhere for now) switches on Better
 Auth's OAuth server, `/.well-known/oauth-*`, the allowlisted `/api/auth/*`
@@ -84,7 +91,7 @@ OpenNext copies `.env` values into the Worker bundle.
 | `docs/security/threat-model.md` | STRIDE, abuse cases, OWASP LLM Top 10 → roadmap tasks |
 | `docs/03-roadmap.md` | milestones M0–M8 with task ids (`M3.2`) |
 | `docs/infra/cloudflare.md` | resources, limits, secrets, deploy flow |
-| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables) |
+| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables; M2 documents and ingestion; M3 ask; M4 extraction and registers) |
 | `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS; M1 took the identity/building part, later milestones take the rest |
 | `tests/db/policy-matrix.ts` | the declarative policy matrix (T1): every table × operation → allowed actors |
 | `docs/design/**` | design system and screens (design-director) |

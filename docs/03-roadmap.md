@@ -307,29 +307,37 @@ T9, hostile model output), e2e (`tests/e2e/ask.spec.ts`), evals
 **Goal:** documents turn into resolutions, contracts, inspections and
 deadlines, each field with a verified quote, confirmed by the board.
 
-- [ ] **M4.1** Family schemas (zod → JSON Schema): assembly minutes →
+- [x] **M4.1** Family schemas (zod → JSON Schema): assembly minutes →
   resolutions; contracts → terms; inspection reports → results, defects,
-  next due; bylaws/house rules → articles.
-- [ ] **M4.2** Pass 1 extraction step (structured output, quote + page per
-  field, `stop_reason` checks, zod validation).
-- [ ] **M4.3** Verifier: normalisation with offset map, locate/relocate,
+  next due; bylaws/house rules → articles. — *written (unverified until M8);
+  bylaws and house rules are not extracted (their articles serve answers
+  through the chunker; review shows the 0-field state)*
+- [x] **M4.2** Pass 1 extraction step (structured output, quote + page per
+  field, `stop_reason` checks, zod validation). — *written (unverified until M8)*
+- [x] **M4.3** Verifier: normalisation with offset map, locate/relocate,
   value-in-quote parsers for Czech numbers, money, dates, shares — property
-  tests with fast-check.
-- [ ] **M4.4** Pass 2 re-check with citations on custom content (cached
-  prefix), `verified_by_citation`.
-- [ ] **M4.5** Tables + RLS: `extracted_fields`, `resolutions`, `contracts`,
+  tests with fast-check. — *written (unverified until M8)* *(verifier unit tests and the
+  gold-label check were run once during development: 45 passed)*
+- [x] **M4.4** Pass 2 re-check with citations on custom content (cached
+  prefix), `verified_by_citation`. — *written (unverified until M8)*
+- [x] **M4.5** Tables + RLS: `extracted_fields`, `resolutions`, `contracts`,
   `inspections`, `obligations`; derive step (next due dates, defect deadlines,
-  contract notice dates).
-- [ ] **M4.6** Review queue (board): quotes, badges, confirm / edit / reject,
-  bulk-confirm verified, supersession proposals, suspicious-content badge.
-- [ ] **M4.7** Registers: resolutions log (topic filter, superseded chain),
+  contract notice dates). — *written (unverified until M8)*
+- [x] **M4.6** Review queue (board): quotes, badges, confirm / edit / reject,
+  bulk-confirm verified, supersession proposals, suspicious-content badge. — *written (unverified until M8)*
+- [x] **M4.7** Registers: resolutions log (topic filter, superseded chain),
   contracts (board), inspections calendar; deadlines page and "due soon" on
-  the building home; owners see confirmed owner-visible items only.
-- [ ] **M4.8** Batch API path for bulk import (≥ 5 documents), polled by cron;
-  results keyed by `ai_calls.id`.
+  the building home; owners see confirmed owner-visible items only. — *written (unverified until M8)*
+- [x] **M4.8** Batch API path for bulk import (≥ 5 documents), polled by cron;
+  results keyed by `ai_calls.id`. — *written (unverified until M8)* *(off by
+  `AI_EXTRACT_BATCH` until AI Gateway's batch support is checked)*
 - [ ] **M4.9** Extraction eval (~150 labelled fields): verified share, value
-  accuracy, cost per document per model → data for **D3**.
-- [ ] **M4.10** Seed corpus v2: the full ~50 documents, every one labelled.
+  accuracy, cost per document per model → data for **D3**. — *harness written
+  (`pnpm eval:extraction`, stub / replay / live over ~218 gold fields); not
+  run; the live run needs the user's approval*
+- [ ] **M4.10** Seed corpus v2: the full ~50 documents, every one labelled. —
+  *16 documents, the 10 extractable ones labelled (218 fields); the rest of
+  the ~50 is left*
 
 **Acceptance:** US-07, US-08, US-09; ≥ 90 % verified fields and ≥ 95 % value
 accuracy on the eval; a gas inspection with defects creates a deadline.
@@ -339,6 +347,49 @@ responses), e2e (upload inspection → review → deadline).
 **Closes threats:** LLM04, LLM05, LLM09, AC5, AC17, TB6 T (poisoning).
 **Performance checks:** review page p95 ≤ 300 ms with 200 pending fields;
 extraction cost per 6-page document recorded per model.
+
+**As built (M4, written 2026-12-14, unverified until M8).** Migration
+`20261214100000_extraction_and_registers` (local Docker only):
+`extracted_fields`, `resolutions`, `contracts`, `inspections`, `obligations`,
+`batch_items`, all with `building_id` and forced RLS. Fields are board-only
+(stricter than the draft's V: they are working material); resolutions and
+inspections copy the document's audience by trigger and reach members only
+when confirmed; deadlines reach owners only when confirmed, marked for
+owners and on a live document; contracts and batch items are board-only.
+Inserts never carry a reviewer, and a review is signed only by its author.
+The board may set `chunks.superseded` (column grant) for supersession.
+The ingestion chain is `text → classify → chunk_embed → extract → recheck →
+derive`: pass 1 (`extract.v1`, structured output, refusal fallback) plus the
+deterministic verifier in one step (the roadmap's separate "verify" step
+merged: it is pure and fast); pass 2 (`recheck.v1`) only for unverified
+fields, at most 12 per document, custom-content citations with a cached
+document block, `max_tokens` 1 000 (thinking cannot be disabled on
+Opus 5.5, so the ADR's 400 is too tight); a cited passage confirms a field
+only if the code also finds the value in it. A refusal or invalid output
+finishes the step with a note (`extract_*`) instead of failing the
+document, which reaches review with the partial state and a retry. With
+Claude off, the gold labels stand in for pass 1 on the exact seed files
+(by SHA-256); other uploads get no fields. Derive (`src/server/registers/derive.ts`)
+is pure and re-run by every review action, so a confirmed field creates its
+deadline in the same transaction; an edit keeps the model's first value.
+Votes are stored as counts with the meeting's total, not as shares.
+Supersession proposals are computed (same topic, earlier, adopted,
+confirmed) and stored only when answered. The Batch path (M4.8) is behind
+`AI_EXTRACT_BATCH=off`. UI: `/review`, `/review/:documentId`,
+`/registers/{resolutions,contracts,inspections}`, `/deadlines`, `/more`
+(the phone tab bar's "Více"), the home sections; the toast gained an
+action button (Zpět, Zobrazit). Simpler than the spec, by choice: the queue
+and the document detail are two pages, not a split view; the deadline row
+menu (Odložit, Přiřadit) and assignees wait for M5's people picker; the
+"Doplnit ručně" link goes to the manual deadline form. Not built: the review
+page p95 with 200 pending fields, the cost per document (needs the live
+eval), the ~50-document corpus. Tests written, not yet run: unit
+(`tests/unit/verify/*`, `tests/unit/registers/*`, `tests/unit/ai/{extract,recheck}.test.ts`,
+`tests/unit/lib/field-value.test.ts`), DB (`tests/db/registers.test.ts`,
+policy matrix for the six tables), integration (`tests/integration/extraction.test.ts`,
+scripted model), e2e (`tests/e2e/review.spec.ts`), eval
+(`tests/evals/extraction.eval.ts`). The new pure unit files were run once
+during development (57 passed); everything else waits for M8.
 
 ---
 

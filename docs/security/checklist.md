@@ -109,6 +109,20 @@ tests exist but the tests run only in M8 (verification).
 | TB4 S/I: Claude only through an authenticated AI Gateway with payload logging off; key and gateway token are secrets; logs carry ids, counts and codes, never document text | written | `src/server/ai/client.ts`, `src/server/platform/env.ts` (`claudeConfig`), logger fields in `pipeline.ts` |
 | Audit log: upload, visibility change, publish / unpublish, retry | written | `src/server/dal/audit.ts`, `src/server/dal/documents.ts` |
 
+## M4 — extraction, registers, deadlines, review (written, unverified until M8)
+
+| Requirement | Status | Where |
+|---|---|---|
+| New tables (`extracted_fields`, `resolutions`, `contracts`, `inspections`, `obligations`, `batch_items`): `building_id`, RLS enabled and forced, policies in the same migration, column-level update grants | written | migration `20261214100000_extraction_and_registers`; policy matrix (six tables), `tests/db/registers.test.ts` |
+| Register rows follow their document's audience (trigger on insert, propagation on change); owners see only confirmed rows; contracts and extracted fields are board-only; owner deadlines disappear with a deleted or board-only document (AC5, TB1 I) | written | `copy_document_visibility`, `propagate_document_visibility`, `obligations_select`; `tests/db/registers.test.ts`, `tests/integration/extraction.test.ts` |
+| A review is signed only by the acting board member (no forged `reviewed_by_id`, no reviewed insert) | written | `extracted_fields_{insert,update}` policies; `tests/db/registers.test.ts` |
+| Review actions: zod → `requireBoard` → DAL under `withUser`; forbidden ⇒ `not_found`; edits parsed per field kind on the server; every action audited (`review.*`, `resolution.*`, `obligation.*`) | written | `src/features/review/actions.ts`, `src/features/deadlines/actions.ts`, `src/server/dal/{review,registers}.ts`, `src/lib/field-value.ts`; `tests/unit/lib/field-value.test.ts`, `tests/integration/extraction.test.ts` |
+| LLM05 / LLM09: extraction output is untrusted: `stop_reason` first, zod family schemas, every value checked against its quote in code; a citation confirms a value only if the code finds it in the cited text; bulk confirm takes only deterministic matches; nothing reaches owners before a board member confirms | written | `src/server/ai/{extract,recheck}.ts`, `src/server/ai/verify/`, `src/server/ingest/extraction-steps.ts`, `src/server/registers/derive.ts`; `tests/unit/{verify,ai,registers}/*`, `tests/unit/verify/gold.test.ts` |
+| LLM01 in extraction: the document is data inside `<document>` with its closing tag defused; the recheck value is JSON-encoded; extraction has no tools and no side effects beyond pending fields | written | `src/server/ai/prompts/{extract,recheck}.v1.ts`; `tests/unit/ai/recheck.test.ts` |
+| Citations and `output_config.format` never in one request (CLAUDE.md rule 8); no transaction open across a model call (rule 9); every call through the ledger with model ids from env (rule 7) | written | `src/server/ai/{extract,recheck}.ts`, `src/server/dal/extraction.ts`; `tests/unit/ai/extract.test.ts` |
+| Supersession is a board decision, never automatic; "yes" only labels the old passages, it deletes nothing | written | `src/server/dal/review.ts` (`decideSupersession`); `tests/integration/extraction.test.ts` |
+| Logs carry ids, counts and codes; never document text, quotes or values | written | `src/server/ingest/extraction-steps.ts`, `src/server/ingest/batch.ts` |
+
 ## M3 — retrieval, chat, "Ask the board" (written, unverified until M8)
 
 | Requirement | Status | Where |

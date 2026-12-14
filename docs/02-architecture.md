@@ -489,6 +489,15 @@ sequenceDiagram
 - **Human review** is the last gate: owners see register rows only from
   published documents, and every field shows its badge.
 
+*As built (M4, written 2026-12-14, unverified until M8):* the chain is
+`extract` (pass 1 and the verifier in one step) → `recheck` (pass 2, only
+for unverified fields, ≤ 12 per document, one request per field) →
+`derive` (register rows and deadlines, pure, re-run by every review
+action). Pass 2 blocks are paragraphs, not pages, so a citation points at a
+few lines. With Claude off the seed corpus's gold labels stand in for
+pass 1. Bylaws and house rules are not extracted. Details and the other
+differences: ADR 0008 "As built (M4)" and the roadmap's M4 note.
+
 ### 7.3 Ask — permission-aware retrieval and streaming answer
 
 ```mermaid
@@ -823,6 +832,7 @@ close and runs on preview for 5 minutes.
 | `AI_GATEWAY_URL` | var | wrangler `vars` | no |
 | `AI_GATEWAY_TOKEN` | secret | `wrangler secret put` (`cf-aig-authorization`) | **yes** |
 | `AI_MODEL_CHAT`, `AI_MODEL_DRAFT`, `AI_MODEL_EXTRACT`, `AI_MODEL_RECHECK`, `AI_MODEL_CLASSIFY`, `AI_MODEL_TRANSCRIBE` | var | wrangler `vars` | no |
+| `AI_EXTRACT_BATCH` | var | wrangler `vars`; `on` sends pass 1 through Message Batches when ≥ 5 documents are extracting (as built in M4: `off` everywhere until M8) | no |
 | `AI_GLOBAL_MONTHLY_LIMIT_USD`, `AI_BUILDING_MONTHLY_LIMIT_USD`, `AI_OWNER_DAILY_LIMIT_USD`, `AI_BOARD_DAILY_LIMIT_USD` | var | wrangler `vars` | no |
 | `RL_CHAT`, `RL_MCP`, `RL_AUTH`, `RL_UPLOAD`, `RL_DEMO` | binding | wrangler `ratelimits` | no |
 | `TURNSTILE_SITE_KEY` | var (public) | wrangler `vars`, `NEXT_PUBLIC_` copy | no |

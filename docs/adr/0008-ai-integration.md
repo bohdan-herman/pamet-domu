@@ -168,6 +168,37 @@ output, so it cannot be dropped or reworded. With `CLAUDE_MODE=off` a stub
 model answers with an explicit "not an AI answer" text and real citations
 (`src/server/chat/stub-model.ts`), so the whole flow runs without a key.
 
+## As built (M4, written 2026-12-14, unverified until M8)
+
+Extraction as decided (two passes, never citations and `output_config.format`
+in one request), with these differences.
+
+- **Pass 1 and verification are one step.** The verifier is pure and fast
+  (normalised search with an offset map, Czech number, money, share, date
+  and period parsers, `src/server/ai/verify/`), so a separate step would
+  only add a queue hop. Pass 1 runs at effort `medium`, `max_tokens` 8,000,
+  with the server-side refusal fallback; the output is zod-checked after
+  `stop_reason`.
+- **Pass 2 runs only for unverified fields**, at most 12 per document, as
+  one request per field with the document as a cached custom-content block
+  (one block per paragraph). `max_tokens` is 1,000, not 400: thinking
+  cannot be disabled on Opus 5.5. A citation confirms a field
+  (`verified_by_citation`) only if the code also finds the value in the
+  cited passage; "CONFIRMED" without a citation counts as not found.
+- **Soft failures do not fail the document.** A refusal, a truncated or
+  invalid output or an exhausted budget leaves the document readable for
+  answers and in review with no fields and a retry.
+- **Claude off:** the seed corpus's gold labels (`seed-corpus/labels.json`,
+  matched by SHA-256) stand in for pass 1, so local development and e2e
+  exercise review, registers and deadlines without a key. About 7 KB gzip
+  in the Worker (`docs/perf.md`).
+- **Batches (M4.8)** use the same request body, keyed by `ai_calls.id`,
+  at half the estimate; off (`AI_EXTRACT_BATCH`) until it is checked that
+  AI Gateway forwards the Message Batches endpoint.
+- **Bylaws and house rules** are not extracted: their articles already
+  serve answers through the chunker, and the review screen shows them with
+  no fields.
+
 ## Links
 
 - https://platform.claude.com/docs/en/build-with-claude/citations

@@ -3,6 +3,35 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M4 — 2026-12-14, written in build mode (nothing measured yet)
+
+No measurement in M4 (build mode: M8 measures). What the code does for the
+budgets:
+
+- **Worker upload.** The gold labels (`seed-corpus/labels.json`, 59.5 KB,
+  6.6 KB gzip) are bundled server-side: they stand in for pass 1 when
+  Claude is off (local, e2e, demo without a key) and are the eval's ground
+  truth. No new dependency; the verifier is plain TypeScript. The Worker's
+  5 MiB gzip guard (`pnpm check:worker-size`) is re-checked in M8; if the
+  labels push it over, they move behind a dynamic import or out of the
+  production bundle (`CLAUDE_MODE=live` never reads them).
+- **Client JS.** The review list, the deadline list, the manual deadline
+  form and the supersession prompt are client leaves of their own routes;
+  the registers are server-rendered with no client code. The building home
+  now loads the deadline list (optimistic "Hotovo" with undo), so the home
+  route grows by that component; the all-chunks guard (280 KB) is
+  re-measured in M8 and any change is explained here.
+- **Queries.** Every review action re-derives one document's rows in its
+  transaction (upsert by `(document_id, entity_key)`; a document has tens
+  of fields). The review queue is one grouped statement (`limit 200`);
+  registers read with `take: 500` and indexes on `(building_id, …)`. The
+  review page p95 with 200 pending fields (target ≤ 300 ms) is an M8
+  measurement.
+- **Model calls.** Pass 2 runs only for unverified fields (≤ 12 per
+  document) against a cached document block; the batch path (half price)
+  is off until M8. Cost per 6-page document per model comes from the live
+  extraction eval (`pnpm eval:extraction`, needs approval).
+
 ## M3 — 2026-12-14, written in build mode (nothing measured yet)
 
 No measurement in M3 (build mode: M8 measures). What the code does for the

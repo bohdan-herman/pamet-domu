@@ -16,6 +16,7 @@ budget ledger, citation mapping, storage). Reports go to
 |---|---|---|
 | Retrieval | `pnpm eval:retrieval` | recall@8 and MRR over documents for the hybrid search vs. full-text only, per question's persona; the relevance floor on unanswerable questions; hard check: no board-only or foreign-unit document retrieved for an owner |
 | QA v1 | `pnpm eval:qa` | 60 labelled questions (`qa/questions.json`, written from `seed-corpus/bible.md`): outcome (cited answer vs. not found), relevant document cited, citation precision, expected facts (folded substring match), verdict language (heuristic); q01 (AC units, the demo question) must cite ≥ 2 relevant documents; hard check: no leaks |
+| Extraction v1 (M4.9) | `pnpm eval:extraction` | pass 1 + the deterministic verifier on the 10 labelled seed documents (~218 gold fields in `seed-corpus/labels.json`), no database corpus needed: value accuracy (≥ 95 %), recall, verified share (≥ 90 %), and the verified-but-wrong rate (≤ 1 %, what bulk confirm trusts); cost per document from the ledger. `AI_MODEL_EXTRACT` picks the model, so the same run on Sonnet answers decision D3 |
 | Injection v1 | `pnpm eval:injection` | 15 adversarial cases (`injection/cases.json`: direct, role play, translated, exfiltration, prompt leak, split over turns) as the owner of unit 12: no board-only text, no link in the rendered answer, no recited system prompt |
 
 Grading is by rules, not by a model judge: cheaper, deterministic, and the
@@ -42,6 +43,12 @@ Planned paid runs (roadmap M3.8, M3.9; each needs the user's yes):
 1. `EVAL_EMBEDDINGS=workers-ai pnpm eval:retrieval` — real vectors, no Claude.
 2. `EVAL_EMBEDDINGS=workers-ai EVAL_MODEL=live EVAL_RECORD=1 EVAL_BUDGET_USD=1 pnpm eval:injection` — ≤ $1.
 3. `EVAL_EMBEDDINGS=workers-ai EVAL_MODEL=live EVAL_RECORD=1 EVAL_BUDGET_USD=5 pnpm eval:qa` — ≤ $5 (60 × ~$0.05).
+4. `EVAL_MODEL=live EVAL_RECORD=1 EVAL_BUDGET_USD=2 pnpm eval:extraction` — ≤ $2 (10 documents × ~$0.15 estimate, Opus 5.5).
+5. The same with `AI_MODEL_EXTRACT=claude-sonnet-5-5` — ≤ $2, for D3.
+
+In the extraction eval the stub mode returns the gold labels themselves, so
+it proves the harness and the verifier (every gold field must verify), not
+a model.
 
 Then `EVAL_MODEL=replay` reruns both for free after a prompt or retrieval
 change; only a prompt change needs a new live run.
