@@ -53,6 +53,8 @@ export async function deadlineRows(
       status: o.status,
       pendingReview: o.reviewStatus === "pending",
       forOwners: o.visibility === "owners",
+      dueOn: o.dueOn,
+      assignee: o.assignee,
     };
   });
 }

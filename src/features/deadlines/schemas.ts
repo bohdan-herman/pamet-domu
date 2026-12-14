@@ -13,3 +13,17 @@ export const CreateObligationInput = z.object({
   dueOn: z.iso.date(),
   visibility: z.enum(["board", "owners"]),
 });
+
+/** "Přiřadit" (C§25): a board member, or null for nobody. */
+export const AssignObligationInput = z.object({
+  buildingId: z.uuid(),
+  obligationId: z.uuid(),
+  assigneeId: z.uuid().nullable(),
+});
+
+/** "Odložit…" (C§25): the new due date. */
+export const PostponeObligationInput = z.object({
+  buildingId: z.uuid(),
+  obligationId: z.uuid(),
+  dueOn: z.iso.date(),
+});

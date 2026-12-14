@@ -4,7 +4,13 @@ import { getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { keepValues, type FormState } from "@/lib/form-state";
 import { requireBoard } from "@/server/auth/guards";
-import { createObligation, setObligationStatus } from "@/server/dal/registers";
+import {
+  assignObligation,
+  createObligation,
+  postponeObligation,
+  setObligationStatus,
+} from "@/server/dal/registers";
+import { formatDay } from "@/lib/format";
 import {
   asLocale,
   failure,
@@ -15,7 +21,12 @@ import {
   typedGuarded,
   type ActionFailure,
 } from "@/features/shared/action";
-import { CreateObligationInput, SetObligationStatusInput } from "./schemas";
+import {
+  AssignObligationInput,
+  CreateObligationInput,
+  PostponeObligationInput,
+  SetObligationStatusInput,
+} from "./schemas";
 
 /** [Hotovo], [Vrátit], [Skrýt] and the bulk "Označit hotové" (board only, US-09). */
 export async function setObligationStatusAction(
@@ -67,5 +78,56 @@ export async function createObligationAction(_: FormState, formData: FormData): 
     revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
     const t = await getTranslations({ locale, namespace: "Deadlines" });
     return { status: "success" as const, message: t("added") };
+  });
+}
+
+/** "Přiřadit" (C§25, board): an active board member, or nobody. */
+export async function assignObligationAction(
+  raw: unknown,
+  rawLocale: unknown,
+): Promise<{ ok: true; message: string } | ActionFailure> {
+  const locale = asLocale(rawLocale);
+  const input = AssignObligationInput.safeParse(raw);
+  if (!input.success) return typedFailure(locale, "invalid");
+  return typedGuarded(locale, async () => {
+    const board = await requireBoard(input.data.buildingId);
+    const result = await assignObligation(board, {
+      obligationId: input.data.obligationId,
+      assigneeId: input.data.assigneeId,
+    });
+    if (!result.ok) return typedFailure(locale, "not_found");
+    revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
+    const t = await getTranslations({ locale, namespace: "Deadlines" });
+    return {
+      ok: true as const,
+      message: input.data.assigneeId ? t("toastAssigned") : t("toastUnassigned"),
+    };
+  });
+}
+
+/** "Odložit…" (C§25, board): a new due date; the deadline stays open. */
+export async function postponeObligationAction(
+  raw: unknown,
+  rawLocale: unknown,
+): Promise<{ ok: true; message: string } | ActionFailure> {
+  const locale = asLocale(rawLocale);
+  const input = PostponeObligationInput.safeParse(raw);
+  if (!input.success) {
+    const t = await getTranslations({ locale, namespace: "Deadlines" });
+    return typedFailure(locale, "invalid", t("dateRequired"));
+  }
+  return typedGuarded(locale, async () => {
+    const board = await requireBoard(input.data.buildingId);
+    const result = await postponeObligation(board, {
+      obligationId: input.data.obligationId,
+      dueOn: input.data.dueOn,
+    });
+    if (!result.ok) return typedFailure(locale, "not_found");
+    revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
+    const t = await getTranslations({ locale, namespace: "Deadlines" });
+    return {
+      ok: true as const,
+      message: t("toastPostponed", { date: formatDay(locale, input.data.dueOn) }),
+    };
   });
 }

@@ -17,5 +17,15 @@ export async function deadlineListLabels(locale: Locale): Promise<DeadlineListLa
     undo: r("undo"),
     pendingReview: t("pendingReview"),
     forOwners: t("forOwners"),
+    menu: t.raw("menu") as string,
+    postpone: t("postpone"),
+    postponeTitle: t("postponeTitle"),
+    postponeDate: t("postponeDate"),
+    postponeSubmit: t("postponeSubmit"),
+    cancel: t("cancel"),
+    reject: t("reject"),
+    assign: t("assign"),
+    assignNobody: t("assignNobody"),
+    assignedTo: t.raw("assignedTo") as string,
   };
 }

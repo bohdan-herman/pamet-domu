@@ -906,7 +906,21 @@
     "titleRequired": "Napište, co je potřeba udělat.",
     "dateRequired": "Vyberte datum.",
     "all": "Všechny termíny",
-    "more": "a dalších {count} – Všechny termíny"
+    "more": "a dalších {count} – Všechny termíny",
+    "menu": "Další akce: {title}",
+    "postpone": "Odložit…",
+    "postponeTitle": "Odložit termín",
+    "postponeDate": "Nové datum",
+    "postponeSubmit": "Odložit",
+    "cancel": "Zrušit",
+    "reject": "Zamítnout",
+    "assign": "Přiřadit",
+    "assignNobody": "Nikomu",
+    "assignedTo": "Přiřazeno: {name}",
+    "toastPostponed": "Termín odložen na {date}.",
+    "toastAssigned": "Termín přiřazen.",
+    "toastUnassigned": "Přiřazení zrušeno.",
+    "showDismissed": "Zobrazit skryté ({count})"
   },
   "More": {
     "title": "Více"

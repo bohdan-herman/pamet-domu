@@ -5,6 +5,8 @@ import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "@/components/ui/toaster";
 import type { Locale } from "@/i18n/routing";
 import { setObligationStatusAction } from "../actions";
+import { initials } from "@/lib/initials";
+import { DeadlineMenu, type BoardPerson } from "./deadline-menu";
 
 export type DeadlineTone = "overdue" | "week" | "month" | "later" | "done";
 
@@ -22,6 +24,10 @@ export interface DeadlineRow {
   status: "open" | "done" | "dismissed";
   pendingReview: boolean;
   forOwners: boolean;
+  /** ISO day: the default of "Odložit…". */
+  dueOn: string;
+  /** The board member taking care of it (board only). */
+  assignee: { id: string; name: string } | null;
 }
 
 export interface DeadlineListLabels {
@@ -36,6 +42,18 @@ export interface DeadlineListLabels {
   undo: string;
   pendingReview: string;
   forOwners: string;
+  /** "Další akce: {title}" */
+  menu: string;
+  postpone: string;
+  postponeTitle: string;
+  postponeDate: string;
+  postponeSubmit: string;
+  cancel: string;
+  reject: string;
+  assign: string;
+  assignNobody: string;
+  /** "Přiřazeno: {name}" */
+  assignedTo: string;
 }
 
 const DOT: Record<DeadlineTone, string> = {
@@ -51,19 +69,25 @@ const fill = (template: string, values: Record<string, string | number>) =>
 
 /**
  * Deadline rows (C§25) in sections. The board marks them done one by one
- * ([Hotovo], optimistic, with undo) or selects several; owners only read.
+ * ([Hotovo], optimistic, with undo) or selects several; with `people`
+ * (the Deadlines page) each row also has the menu Odložit…, Zamítnout
+ * (hidden, with undo) and Přiřadit, and shows its assignee's initials.
+ * Owners only read.
  */
 export function DeadlineList({
   locale,
   buildingId,
   sections,
   canEdit,
+  people,
   labels,
 }: {
   locale: Locale;
   buildingId: string;
   sections: { id: string; title: string | null; rows: DeadlineRow[]; collapsed?: boolean }[];
   canEdit: boolean;
+  /** Active board members for "Přiřadit"; without it the rows have no menu. */
+  people?: BoardPerson[];
   labels: DeadlineListLabels;
 }) {
   const [done, markDone] = useOptimistic(
@@ -78,16 +102,16 @@ export function DeadlineList({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
-  function setStatus(ids: string[], status: "open" | "done") {
+  function setStatus(ids: string[], status: "open" | "done" | "dismissed") {
     setError(null);
     startTransition(async () => {
-      if (status === "done") markDone(ids);
+      if (status !== "open") markDone(ids);
       const result = await setObligationStatusAction(
         { buildingId, obligationIds: ids, status },
         locale,
       );
       if (!result.ok) return setError(result.message);
-      if (status === "done") {
+      if (status !== "open") {
         setSelected(new Set());
         toast(result.message, { label: labels.undo, onClick: () => setStatus(ids, "open") });
       } else {
@@ -105,7 +129,8 @@ export function DeadlineList({
     });
 
   const row = (r: DeadlineRow) => {
-    const isDone = r.status === "done" || done.has(r.id);
+    const hidden = r.status === "dismissed";
+    const isDone = r.status === "done" || hidden || done.has(r.id);
     return (
       <li key={r.id} className="flex items-center gap-3 border-b border-line py-2.5">
         {canEdit && !isDone ? (
@@ -149,6 +174,15 @@ export function DeadlineList({
           </span>
           <span className="text-caption text-ink-muted tabular-nums">{r.absolute}</span>
         </span>
+        {r.assignee ? (
+          <span
+            className="avatar size-6 shrink-0"
+            title={fill(labels.assignedTo, { name: r.assignee.name })}
+          >
+            <span aria-hidden>{initials(r.assignee.name, "?")}</span>
+            <span className="sr-only">{fill(labels.assignedTo, { name: r.assignee.name })}</span>
+          </span>
+        ) : null}
         {canEdit ? (
           isDone ? (
             <button
@@ -168,6 +202,16 @@ export function DeadlineList({
               {labels.markDone}
             </button>
           )
+        ) : null}
+        {canEdit && people && !isDone ? (
+          <DeadlineMenu
+            locale={locale}
+            buildingId={buildingId}
+            row={r}
+            people={people}
+            labels={labels}
+            onReject={() => setStatus([r.id], "dismissed")}
+          />
         ) : null}
       </li>
     );

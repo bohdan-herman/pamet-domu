@@ -906,7 +906,21 @@
     "titleRequired": "Say what needs doing.",
     "dateRequired": "Choose a date.",
     "all": "All deadlines",
-    "more": "and {count} more. All deadlines"
+    "more": "and {count} more. All deadlines",
+    "menu": "More actions: {title}",
+    "postpone": "Postpone…",
+    "postponeTitle": "Postpone the deadline",
+    "postponeDate": "New date",
+    "postponeSubmit": "Postpone",
+    "cancel": "Cancel",
+    "reject": "Dismiss",
+    "assign": "Assign",
+    "assignNobody": "Nobody",
+    "assignedTo": "Assigned to {name}",
+    "toastPostponed": "Deadline moved to {date}.",
+    "toastAssigned": "Deadline assigned.",
+    "toastUnassigned": "Assignment removed.",
+    "showDismissed": "Show hidden ({count})"
   },
   "More": {
     "title": "More"
