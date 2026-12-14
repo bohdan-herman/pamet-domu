@@ -20,6 +20,8 @@ export interface ClientTurn {
   question: string;
   askedAt: string; // ISO
   answer: ClientAnswer | null;
+  /** The request this question became ("Odesláno výboru 20:42", 04-screens § 13). */
+  sentToBoard: { requestId: string; at: string } | null;
 }
 
 export interface AskerScope {

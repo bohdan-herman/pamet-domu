@@ -434,8 +434,7 @@
     "title": "Zeptat se",
     "board": {
       "sent": "Dotaz odeslán výboru. Odpověď najdete v Požadavcích.",
-      "failed": "Dotaz se nepodařilo odeslat. Zkuste to znovu.",
-      "note": "(Odesláno z Paměti domu; dokumenty na otázku neodpověděly.)"
+      "failed": "Dotaz se nepodařilo odeslat. Zkuste to znovu."
     },
     "ui": {
       "header": {
@@ -571,6 +570,23 @@
         "none": "Model nedostal žádnou pasáž, a proto neodpovídal.",
         "cited": "Citováno [{n}]",
         "unused": "Nepoužito v odpovědi"
+      },
+      "escalate": {
+        "title": "Zeptat se výboru",
+        "audience": "Uvidí ho jen výbor. Konverzace zůstává soukromá; výbor uvidí jen tento text.",
+        "subject": "Předmět",
+        "category": "Kategorie: Dotaz",
+        "message": "Zpráva",
+        "note": "(Odesláno z Paměti domu; dokumenty na otázku neodpověděly.)",
+        "attach": "Přiložit odkaz na odpověď Paměti domu",
+        "attachHint": "Odkaz otevřete jen vy.",
+        "submit": "Odeslat výboru",
+        "cancel": "Zrušit",
+        "close": "Zavřít",
+        "sentAt": "Odesláno výboru {time}",
+        "view": "Zobrazit požadavek",
+        "subjectError": "Napište předmět (3 až 140 znaků).",
+        "messageError": "Napište zprávu (nejvýš 4 000 znaků)."
       }
     }
   },

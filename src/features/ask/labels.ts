@@ -63,6 +63,23 @@ export interface AskLabels {
     prev: string;
     next: string;
   };
+  escalate: {
+    title: string;
+    audience: string;
+    subject: string;
+    category: string;
+    message: string;
+    note: string;
+    attach: string;
+    attachHint: string;
+    submit: string;
+    cancel: string;
+    close: string;
+    sentAt: string;
+    view: string;
+    subjectError: string;
+    messageError: string;
+  };
   lens: {
     owner: string;
     ownerUnits: string;

@@ -10,9 +10,11 @@ import {
   RotateCw,
   Square,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "@/components/ui/toaster";
 import { plainAnswer, type Citation } from "@/lib/ask";
+import { formatTime } from "@/lib/format";
 import { fill, plural, type AskLabels } from "../labels";
 import type { ClientAnswer } from "../types";
 import { visibilityLabel } from "./lens";
@@ -26,7 +28,8 @@ export interface AnswerActions {
   onEdit: () => void;
   /** Absent for the board: it is the board. */
   onAskBoard?: () => void;
-  askBoardSent: boolean;
+  /** Sent already: "Odesláno výboru 20:42 · Zobrazit požadavek" (04-screens § 13). */
+  askBoardSent: { href: string; at: string } | null;
 }
 
 /**
@@ -49,12 +52,23 @@ export function AnswerView({
 }) {
   const [showPartial, setShowPartial] = useState(false);
   const askBoardButton = (primary: boolean) =>
-    actions.onAskBoard ? (
+    actions.askBoardSent ? (
+      <p className="flex min-h-8 items-center gap-1.5 px-2.5 text-sm text-ink-muted">
+        <MessageCircleQuestion aria-hidden className="size-4" strokeWidth={1.75} />
+        {fill(labels.escalate.sentAt, { time: formatTime(new Date(actions.askBoardSent.at)) })}
+        {" · "}
+        <Link
+          href={actions.askBoardSent.href}
+          className="text-accent-ink underline underline-offset-2"
+        >
+          {labels.escalate.view}
+        </Link>
+      </p>
+    ) : actions.onAskBoard ? (
       <button
         type="button"
         className={primary ? "btn btn-primary" : "btn btn-quiet btn-sm"}
         onClick={actions.onAskBoard}
-        disabled={actions.askBoardSent}
       >
         <MessageCircleQuestion aria-hidden strokeWidth={1.75} />
         {labels.answer.askBoard}

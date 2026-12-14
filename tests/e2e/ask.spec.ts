@@ -65,10 +65,24 @@ test("an owner asks, follows a citation and sends an unanswered question to the 
   await expect(owner.getByText("Vaše dokumenty tohle neřeší.")).toBeVisible({ timeout: 30_000 });
   await expect(owner.getByText("Tento dotaz se nezapočítal do denního limitu.")).toBeVisible();
   await expectAccessible(owner);
+  // The escalation sheet (04-screens § 13): prefilled, sent once, then linked.
   await owner.getByRole("button", { name: "Zeptat se výboru" }).click();
+  const sheet = owner.getByRole("dialog", { name: "Zeptat se výboru" });
+  await expect(sheet.getByRole("textbox", { name: "Předmět" })).toHaveValue(
+    "Jaké bude zítra počasí v Ostravě?",
+  );
+  await expect(sheet.getByRole("textbox", { name: "Zpráva" })).toHaveValue(
+    /dokumenty na otázku neodpověděly/,
+  );
+  await expect(
+    sheet.getByRole("checkbox", { name: /Přiložit odkaz na odpověď/ }),
+  ).not.toBeChecked();
+  await expectAccessible(owner);
+  await sheet.getByRole("button", { name: "Odeslat výboru" }).click();
   await expect(
     owner.getByText("Dotaz odeslán výboru. Odpověď najdete v Požadavcích."),
   ).toBeVisible();
+  await expect(owner.getByRole("link", { name: "Zobrazit požadavek" })).toBeVisible();
 
   expect(errors).toEqual([]);
   await context.close();

@@ -5,15 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PdfViewerLabels } from "@/features/documents/components/pdf-viewer";
-import { toast } from "@/components/ui/toaster";
 import { useOnline } from "@/components/ui/use-online";
 import { marker, TURN_CAP, type AskEvent } from "@/lib/ask";
-import { askBoard } from "../actions";
 import { readAskEvents } from "../events";
 import { fill, plural, type AskLabels } from "../labels";
 import type { AskerScope, ClientAnswer, ClientTurn } from "../types";
 import { AnswerView } from "./answer-view";
 import { Composer } from "./composer";
+import { EscalationDialog, type Escalation } from "./escalation-dialog";
 import { SourcePanel, type PanelTab } from "./source-panel";
 
 type Notice =
@@ -95,7 +94,7 @@ export function AskView({
   );
   const [panel, setPanel] = useState<Panel | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [sentToBoard, setSentToBoard] = useState<Set<string>>(new Set());
+  const [escalation, setEscalation] = useState<Escalation | null>(null);
   const abort = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
@@ -164,7 +163,14 @@ export function AskView({
     setDraft("");
     setTurns((all) => [
       ...all,
-      { key, questionId: null, question, askedAt: new Date().toISOString(), answer: emptyAnswer() },
+      {
+        key,
+        questionId: null,
+        question,
+        askedAt: new Date().toISOString(),
+        answer: emptyAnswer(),
+        sentToBoard: null,
+      },
     ]);
     const controller = new AbortController();
     abort.current = controller;
@@ -295,22 +301,18 @@ export function AskView({
     }
   }
 
-  async function sendToBoard(turn: ClientTurn) {
+  /** "Zeptat se výboru" opens the sheet; the same question keeps its key (one request). */
+  function escalate(turn: ClientTurn) {
     if (!turn.questionId) return;
     const idempotencyKey = boardKeys.current.get(turn.questionId) ?? crypto.randomUUID();
     boardKeys.current.set(turn.questionId, idempotencyKey);
-    const questionId = turn.questionId;
-    setSentToBoard((all) => new Set(all).add(questionId));
-    const result = await askBoard(locale, { buildingId, questionId, idempotencyKey });
-    toast(result.message);
-    if (!result.ok) {
-      setSentToBoard((all) => {
-        const next = new Set(all);
-        next.delete(questionId);
-        return next;
-      });
-    }
+    setEscalation({ questionId: turn.questionId, question: turn.question, idempotencyKey });
   }
+
+  const markSent = (questionId: string, sent: { requestId: string; at: string }) =>
+    setTurns((all) =>
+      all.map((turn) => (turn.questionId === questionId ? { ...turn, sentToBoard: sent } : turn)),
+    );
 
   const openPanel = (turnKey: string, n: number | null, tab: PanelTab) =>
     setPanel({ turnKey, n, tab });
@@ -451,9 +453,14 @@ export function AskView({
                       },
                       onAskBoard:
                         scope.role === "owner" && turn.questionId
-                          ? () => void sendToBoard(turn)
+                          ? () => escalate(turn)
                           : undefined,
-                      askBoardSent: turn.questionId ? sentToBoard.has(turn.questionId) : false,
+                      askBoardSent: turn.sentToBoard
+                        ? {
+                            href: `/${locale}/b/${buildingId}/inbox/${turn.sentToBoard.requestId}`,
+                            at: turn.sentToBoard.at,
+                          }
+                        : null,
                     }}
                   />
                 ) : null}
@@ -509,6 +516,14 @@ export function AskView({
       >
         {panel && !wide ? panelBody : null}
       </dialog>
+      <EscalationDialog
+        locale={locale}
+        buildingId={buildingId}
+        escalation={escalation}
+        labels={labels}
+        onClose={() => setEscalation(null)}
+        onSent={markSent}
+      />
     </div>
   );
 }

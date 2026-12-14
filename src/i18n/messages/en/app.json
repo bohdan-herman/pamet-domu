@@ -434,8 +434,7 @@
     "title": "Ask",
     "board": {
       "sent": "Question sent to the board. You’ll find the reply in Requests.",
-      "failed": "The question could not be sent. Try again.",
-      "note": "(Sent from Paměť domu; the documents did not answer the question.)"
+      "failed": "The question could not be sent. Try again."
     },
     "ui": {
       "header": {
@@ -571,6 +570,23 @@
         "none": "The model received no passage, so it did not answer.",
         "cited": "Cited [{n}]",
         "unused": "Not used in the answer"
+      },
+      "escalate": {
+        "title": "Ask the board",
+        "audience": "Only the board will see it. The conversation stays private; the board sees only this text.",
+        "subject": "Subject",
+        "category": "Category: Question",
+        "message": "Message",
+        "note": "(Sent from Paměť domu; the documents did not answer the question.)",
+        "attach": "Attach a link to the Paměť domu answer",
+        "attachHint": "Only you can open the link.",
+        "submit": "Send to the board",
+        "cancel": "Cancel",
+        "close": "Close",
+        "sentAt": "Sent to the board {time}",
+        "view": "View the request",
+        "subjectError": "Write a subject (3 to 140 characters).",
+        "messageError": "Write a message (at most 4,000 characters)."
       }
     }
   },

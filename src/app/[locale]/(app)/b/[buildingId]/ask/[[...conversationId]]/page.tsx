@@ -18,6 +18,7 @@ import {
   listConversations,
   type ConversationView,
 } from "@/server/dal/conversations";
+import { requestsFromQuestions } from "@/server/dal/requests";
 import { getAllowance } from "@/server/dal/usage";
 import { chatLimits, getEnv } from "@/server/platform/env";
 
@@ -29,7 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: await buildingPageTitle(locale, (await params).buildingId, t("title")) };
 }
 
-const toTurns = (conversation: ConversationView | null): ClientTurn[] =>
+const sentOf = (request: { requestId: string; createdAt: Date } | undefined) =>
+  request ? { requestId: request.requestId, at: request.createdAt.toISOString() } : null;
+
+const toTurns = (
+  conversation: ConversationView | null,
+  sent: Map<string, { requestId: string; createdAt: Date }>,
+): ClientTurn[] =>
   (conversation?.turns ?? []).map((turn) => ({
     key: turn.question.id,
     questionId: turn.question.id,
@@ -47,6 +54,7 @@ const toTurns = (conversation: ConversationView | null): ClientTurn[] =>
           requestId: null,
         }
       : null,
+    sentToBoard: sentOf(sent.get(turn.question.id)),
   }));
 
 /**
@@ -73,6 +81,14 @@ export default async function AskPage({ params }: Props) {
     documentLabels(locale),
   ]);
   if (id && !conversation) notFound();
+  // "Odesláno výboru 20:42" under the questions she already sent (owners only).
+  const sent =
+    conversation && viewer.role === "owner"
+      ? await requestsFromQuestions(
+          viewer,
+          conversation.turns.map((turn) => turn.question.id),
+        )
+      : new Map<string, { requestId: string; createdAt: Date }>();
 
   return (
     <>
@@ -86,7 +102,7 @@ export default async function AskPage({ params }: Props) {
             ? { id: conversation.id, title: conversation.title, turnCount: conversation.turnCount }
             : null
         }
-        initialTurns={toTurns(conversation)}
+        initialTurns={toTurns(conversation, sent)}
         history={history.map((h) => ({ id: h.id, title: h.title }))}
         allowance={questionsLeft(
           allowance.limitMicroUsd,
