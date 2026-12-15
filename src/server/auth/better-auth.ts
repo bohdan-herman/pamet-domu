@@ -117,6 +117,10 @@ export function createOAuthServerAuth(options: OAuthServerOptions) {
           { identifier: options.resource, name: "Paměť domu MCP", allowedScopes: MCP_SCOPES },
         ],
         resourceSeedScope: "process",
+        // Config is the source of truth for the resource's scopes: the
+        // default ("insertOnly") kept a row seeded before requests:write
+        // existed, and the token endpoint silently dropped the new scope.
+        resourceSeedMode: "merge",
         accessTokenExpiresIn: 60 * 60,
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
