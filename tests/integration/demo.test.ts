@@ -170,6 +170,20 @@ describe("a private copy", () => {
     }
   });
 
+  it("gives every copied row an RFC 9562 id, as the app's zod schemas require", async () => {
+    // A derived id that is not version 4 / variant 10 fails z.uuid(): stored
+    // citations would drop out of a reloaded answer and document URLs 404.
+    for (const table of Object.keys(COPIED)) {
+      const [row] = await ownerQuery<{ id: string | null }>(
+        `select min(id::text) as id from ${table}
+          where building_id = $1
+            and id::text !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'`,
+        [copy],
+      );
+      expect(row?.id, table).toBeNull();
+    }
+  });
+
   it("skips the skipped tables, except its own trail and row", async () => {
     for (const table of SKIPPED) {
       const [row] = await ownerQuery<{ n: number }>(
