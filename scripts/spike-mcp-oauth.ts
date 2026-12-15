@@ -7,7 +7,8 @@
 // unticked), the code exchange, the token's audience, building and scopes,
 // then /mcp: a 2025 initialize and a 2026-07-28 server/discover, tools/list,
 // list_deadlines and list_documents through the DAL under RLS, the step-up
-// challenge for create_request, a tampered token, and refresh rotation.
+// challenge for create_request, a tampered token, refresh rotation, and a
+// renewed grant with requests:write (older tokens refused, both writes work).
 // Creates a throwaway account (@test.invalid) and a building in that database.
 import { randomUUID } from "node:crypto";
 import { chromium } from "@playwright/test";
@@ -225,6 +226,49 @@ const again = await rpcResult(
 check(
   Array.isArray((again.result?.structuredContent as { items?: unknown })?.items),
   "the refreshed token works (list_documents)",
+);
+
+// 7. Renewing the grant with requests:write kills older tokens; writes work
+const renewal = authorizeRequest(as, clientId, MCP);
+const renewed = await authorizeInBrowser(browser, renewal.url, {
+  email,
+  password: PASSWORD,
+  allowWrite: true,
+});
+const writer = await exchangeCode(as, {
+  code: renewed.searchParams.get("code") ?? "",
+  clientId,
+  verifier: renewal.verifier,
+  resource: MCP,
+});
+check(
+  String(jwtParts(writer.access_token)[1].scope).includes("requests:write"),
+  `renewed grant carries requests:write (ticked): ${String(jwtParts(writer.access_token)[1].scope)}`,
+);
+await new Promise((resolve) => setTimeout(resolve, 1_100)); // iat has second precision
+check(
+  (await rpc(refreshed.access_token, 8, "tools/list", {})).status === 401,
+  "a token issued before the renewed grant → 401",
+);
+const created = await rpcResult(
+  await rpc(writer.access_token, 9, "tools/call", {
+    name: "create_request",
+    arguments: { subject: "Smoke", body: "Smoke test request.", idempotencyKey: randomUUID() },
+  }),
+);
+check(
+  (created.result?.structuredContent as { requestId?: string })?.requestId,
+  "create_request: a request in the member's name",
+);
+const drafted = await rpcResult(
+  await rpc(writer.access_token, 10, "tools/call", {
+    name: "draft_announcement",
+    arguments: { title: "Smoke", body: "Smoke test draft." },
+  }),
+);
+check(
+  (drafted.result?.structuredContent as { status?: string })?.status === "draft",
+  "draft_announcement: a draft for the board",
 );
 
 await browser.close();
