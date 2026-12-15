@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { waitForTurnstile } from "./support";
 
 test.describe("landing", () => {
   for (const [locale, heading, lang, title] of [
@@ -45,6 +46,48 @@ test.describe("landing", () => {
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(/\/en$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+});
+
+test.describe("landing content (M7.4)", () => {
+  test("the how-it-works link points at the section it names", async ({ page }) => {
+    await page.goto("/cs");
+    const link = page.getByRole("link", { name: "Jak to funguje" });
+    await expect(link).toHaveAttribute("href", "#how");
+    await expect(page.locator("#how").getByRole("heading", { level: 2 })).toHaveText(
+      "Jak to funguje",
+    );
+    await link.click();
+    await expect(page.locator("#how")).toBeInViewport();
+  });
+
+  test("states the honesty notes and shows the board-only source to Marek only", async ({
+    page,
+  }) => {
+    await page.goto("/en");
+    await expect(page.getByText(/The demo building is fictional/)).toBeVisible();
+    await expect(page.getByText(/they are not legal advice/)).toBeVisible();
+    await expect(page.getByText(/deleted after 24\shours, together with/)).toBeVisible();
+    await expect(page.getByText("Board only", { exact: true })).toHaveCount(1);
+  });
+
+  test("the demo button comes back after a back/forward-cache restore", async ({ page }) => {
+    // The start never answers: the page is left mid-start, as when the
+    // visitor navigates away and comes back through the back button.
+    await page.route("**/api/demo/start", () => undefined);
+    await page.goto("/cs");
+    const button = page.getByRole("button", { name: "Vyzkoušet demo" });
+    await button.click();
+    await waitForTurnstile(page);
+    await expect(page.getByText("Připravujeme vaši kopii domu…")).toBeVisible();
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+    );
+    await expect(page.getByRole("button", { name: "Vyzkoušet demo" })).not.toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await expect(page.getByText("Připravujeme vaši kopii domu…")).toHaveCount(0);
   });
 });
 
