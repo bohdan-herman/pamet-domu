@@ -90,4 +90,8 @@ export const PublishAnnouncementInput = z.object({
   title: z.string().trim().min(1).max(SUBJECT_MAX),
   body: RequestBody,
   validUntil: z.union([z.iso.date(), z.literal("")]).transform((v) => v || null),
+  /** Publishing an assistant's draft (M6). */
+  draftId: z.uuid().optional(),
 });
+
+export const DiscardDraftInput = z.object({ buildingId: z.uuid(), draftId: z.uuid() });

@@ -4,14 +4,18 @@ import type { Locale } from "@/i18n/routing";
 import { formatDate, pragueToday } from "@/lib/format";
 import { typesetText } from "@/lib/typeset";
 import type { BuildingMember } from "@/server/auth/guards";
-import { listAnnouncements } from "@/server/dal/announcements";
+import { listAnnouncementDrafts, listAnnouncements } from "@/server/dal/announcements";
 import { countUnreadRequests } from "@/server/dal/requests";
 import type { InboxLabels } from "../labels";
 import { AnnouncementDialog, type AnnouncementFormLabels } from "./announcement-dialog";
+import { AnnouncementDrafts, type AnnouncementDraftLabels } from "./announcement-drafts";
 import { InboxShell } from "./inbox-shell";
 import { NewRequestDialog } from "./new-request-dialog";
 
-/** The Oznámení tab: newest first, with "valid until"; the board's [Nové oznámení]. */
+/**
+ * The Oznámení tab: newest first, with "valid until"; the board's [Nové
+ * oznámení] and, above the list, drafts its assistants left (M6.3).
+ */
 export async function AnnouncementsPage({
   locale,
   viewer,
@@ -22,11 +26,13 @@ export async function AnnouncementsPage({
   unitCount: number;
 }) {
   const board = viewer.role === "board";
-  const [t, announcements, unread] = await Promise.all([
+  const [t, announcements, drafts, unread] = await Promise.all([
     getTranslations({ locale }),
     listAnnouncements(viewer),
+    viewer.role === "board" ? listAnnouncementDrafts({ ...viewer, role: "board" }) : [],
     countUnreadRequests(viewer),
   ]);
+  const formLabels = t.raw("Announcements.form") as AnnouncementFormLabels;
   const labels = t.raw("Inbox") as InboxLabels;
   const today = pragueToday();
   const date = (iso: string) => formatDate(locale, new Date(`${iso}T12:00:00Z`));
@@ -45,13 +51,23 @@ export async function AnnouncementsPage({
             locale={locale}
             buildingId={viewer.buildingId}
             unitCount={unitCount}
-            labels={t.raw("Announcements.form") as AnnouncementFormLabels}
+            labels={formLabels}
           />
         ) : (
           <NewRequestDialog locale={locale} buildingId={viewer.buildingId} labels={labels} />
         )
       }
     >
+      {drafts.length > 0 ? (
+        <AnnouncementDrafts
+          locale={locale}
+          buildingId={viewer.buildingId}
+          unitCount={unitCount}
+          drafts={drafts.map((d) => ({ ...d, draftedOn: formatDate(locale, d.draftedAt) }))}
+          labels={t.raw("Announcements.drafts") as AnnouncementDraftLabels}
+          formLabels={formLabels}
+        />
+      ) : null}
       {announcements.length === 0 ? (
         <div className="flex max-w-md flex-col gap-2 py-6">
           <p className="text-title font-semibold">{t("Announcements.empty.title")}</p>

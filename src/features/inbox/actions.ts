@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import type { Locale } from "@/i18n/routing";
 import { requireBoard, requireMember, type BuildingMember } from "@/server/auth/guards";
-import { publishAnnouncement } from "@/server/dal/announcements";
+import { discardAnnouncementDraft, publishAnnouncement } from "@/server/dal/announcements";
 import {
   createRequest,
   listRequests,
@@ -20,6 +20,7 @@ import { filtersOf } from "./filters";
 import { toClientRow } from "./rows";
 import {
   CreateRequestInput,
+  DiscardDraftInput,
   LoadMoreRequestsInput,
   MarkReadInput,
   PublishAnnouncementInput,
@@ -189,7 +190,10 @@ export async function loadMoreRequestsAction(
   });
 }
 
-/** [Nové oznámení] → [Zveřejnit] (US-15): published at once for every member. */
+/**
+ * [Nové oznámení] → [Zveřejnit] (US-15): published at once for every member.
+ * With `draftId` an assistant's draft is published (edited) instead.
+ */
 export async function publishAnnouncementAction(
   rawLocale: unknown,
   raw: unknown,
@@ -209,12 +213,33 @@ export async function publishAnnouncementAction(
   }
   return typedGuarded(locale, async () => {
     const board = await requireBoard(input.data.buildingId);
-    await publishAnnouncement(board, {
+    const published = await publishAnnouncement(board, {
       title: input.data.title,
       body: input.data.body,
       validUntil: input.data.validUntil,
+      ...(input.data.draftId ? { draftId: input.data.draftId } : {}),
     });
+    if (!published) return typedFailure(locale, "not_found", t("drafts.gone"));
     refresh(locale, board.buildingId);
     return { ok: true as const, message: t("form.published") };
+  });
+}
+
+/** [Zahodit] on an assistant's draft (M6): the board only. */
+export async function discardDraftAction(
+  rawLocale: unknown,
+  raw: unknown,
+): Promise<{ ok: true; message: string } | ActionFailure> {
+  const locale = asLocale(rawLocale);
+  const input = DiscardDraftInput.safeParse(raw);
+  if (!input.success) return typedFailure(locale, "invalid");
+  const t = await getTranslations({ locale, namespace: "Announcements" });
+  return typedGuarded(locale, async () => {
+    const board = await requireBoard(input.data.buildingId);
+    if (!(await discardAnnouncementDraft(board, input.data.draftId))) {
+      return typedFailure(locale, "not_found", t("drafts.gone"));
+    }
+    refresh(locale, board.buildingId);
+    return { ok: true as const, message: t("drafts.discarded") };
   });
 }

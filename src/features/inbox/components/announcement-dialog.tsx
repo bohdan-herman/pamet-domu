@@ -34,12 +34,24 @@ export interface AnnouncementFormLabels {
   bodyError: string;
   dateError: string;
   validUntilShown: string;
+  /** The trigger on an assistant's draft: "Upravit a zveřejnit". */
+  openDraft: string;
+  /** The dialog title for a draft: "Návrh oznámení". */
+  draftTitle: string;
+}
+
+/** An assistant's draft (MCP `draft_announcement`) the board edits and publishes. */
+export interface DraftToPublish {
+  id: string;
+  title: string;
+  body: string;
 }
 
 /**
  * [Nové oznámení] (04-screens § 11, US-15): title ≤ 140, text ≤ 4 000, an
  * optional "valid until"; then a preview as owners will see it and
  * "Zveřejnit pro všech 48 jednotek". Published at once; no edits after.
+ * With `draft` it opens on an assistant's draft, which publishing replaces.
  */
 export function AnnouncementDialog({
   locale,
@@ -47,12 +59,14 @@ export function AnnouncementDialog({
   unitCount,
   labels,
   primary = false,
+  draft,
 }: {
   locale: Locale;
   buildingId: string;
   unitCount: number;
   labels: AnnouncementFormLabels;
   primary?: boolean;
+  draft?: DraftToPublish;
 }) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState(0);
@@ -65,9 +79,11 @@ export function AnnouncementDialog({
         if (!next) setSession((s) => s + 1);
       }}
     >
-      <Dialog.Trigger className={`btn ${primary ? "btn-primary" : "btn-secondary"}`}>
-        <Megaphone aria-hidden strokeWidth={1.75} />
-        {labels.open}
+      <Dialog.Trigger
+        className={`btn ${primary ? "btn-primary" : "btn-secondary"} ${draft ? "btn-sm" : ""}`}
+      >
+        {draft ? null : <Megaphone aria-hidden strokeWidth={1.75} />}
+        {draft ? labels.openDraft : labels.open}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdropClass} />
@@ -79,6 +95,7 @@ export function AnnouncementDialog({
             unitCount={unitCount}
             labels={labels}
             firstRef={first}
+            draft={draft}
             onDone={() => setOpen(false)}
           />
         </Dialog.Popup>
@@ -93,6 +110,7 @@ function AnnouncementForm({
   unitCount,
   labels,
   firstRef,
+  draft,
   onDone,
 }: {
   locale: Locale;
@@ -100,9 +118,14 @@ function AnnouncementForm({
   unitCount: number;
   labels: AnnouncementFormLabels;
   firstRef: React.RefObject<HTMLInputElement | null>;
+  draft: DraftToPublish | undefined;
   onDone: () => void;
 }) {
-  const [values, setValues] = useState({ title: "", body: "", validUntil: "" });
+  const [values, setValues] = useState({
+    title: draft?.title ?? "",
+    body: draft?.body ?? "",
+    validUntil: "",
+  });
   const [step, setStep] = useState<"edit" | "preview">("edit");
   const [fields, setFields] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -128,7 +151,11 @@ function AnnouncementForm({
 
   const publish = () =>
     startTransition(async () => {
-      const result = await publishAnnouncementAction(locale, { buildingId, ...values });
+      const result = await publishAnnouncementAction(locale, {
+        buildingId,
+        ...values,
+        ...(draft ? { draftId: draft.id } : {}),
+      });
       if (!result.ok) {
         if (result.fields && Object.keys(result.fields).length > 0) {
           setFields(result.fields);
@@ -142,7 +169,9 @@ function AnnouncementForm({
 
   const header = (
     <div className="flex items-start justify-between gap-4">
-      <Dialog.Title className="text-title font-semibold">{labels.title}</Dialog.Title>
+      <Dialog.Title className="text-title font-semibold">
+        {draft ? labels.draftTitle : labels.title}
+      </Dialog.Title>
       <Dialog.Close className="btn btn-ghost btn-icon -mt-1 -mr-2" aria-label={labels.close}>
         <X aria-hidden strokeWidth={1.75} />
       </Dialog.Close>

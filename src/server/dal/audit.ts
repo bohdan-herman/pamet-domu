@@ -25,7 +25,10 @@ export type AuditAction =
   | "obligation.status"
   | "obligation.assign"
   | "obligation.postpone"
-  | "announcement.publish";
+  | "announcement.publish"
+  | "announcement.draft"
+  | "announcement.discard"
+  | "request.create";
 
 /**
  * Appends to audit_log inside the caller's transaction (threat model TB1 R).

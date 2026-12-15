@@ -1118,7 +1118,21 @@
       "titleError": "Napište nadpis (nejvýš 140 znaků).",
       "bodyError": "Napište text (nejvýš 4 000 znaků).",
       "dateError": "Zadejte datum.",
-      "validUntilShown": "Platí do {date}"
+      "validUntilShown": "Platí do {date}",
+      "openDraft": "Upravit a zveřejnit",
+      "draftTitle": "Návrh oznámení"
+    },
+    "drafts": {
+      "title": "Návrhy od asistentů",
+      "note": "Připravil je asistent člena výboru (Claude, ChatGPT). Vlastníci je neuvidí, dokud je někdo z výboru nezveřejní.",
+      "provenance": "Návrh AI",
+      "discard": "Zahodit",
+      "discardTitle": "Zahodit návrh?",
+      "discardBody": "Návrh oznámení se smaže. Vlastníci ho nikdy neuviděli.",
+      "discardConfirm": "Zahodit",
+      "keep": "Ponechat",
+      "discarded": "Návrh je zahozený.",
+      "gone": "Tento návrh už neexistuje. Možná ho mezitím zveřejnil nebo zahodil někdo jiný z výboru."
     }
   }
 }

@@ -1118,7 +1118,21 @@
       "titleError": "Write a title (at most 140 characters).",
       "bodyError": "Write the text (at most 4,000 characters).",
       "dateError": "Enter a date.",
-      "validUntilShown": "Valid until {date}"
+      "validUntilShown": "Valid until {date}",
+      "openDraft": "Edit and publish",
+      "draftTitle": "Draft announcement"
+    },
+    "drafts": {
+      "title": "Drafts from assistants",
+      "note": "A board member’s assistant (Claude, ChatGPT) prepared these. Owners won’t see them until someone on the board publishes them.",
+      "provenance": "AI draft",
+      "discard": "Discard",
+      "discardTitle": "Discard the draft?",
+      "discardBody": "The draft announcement will be deleted. Owners never saw it.",
+      "discardConfirm": "Discard",
+      "keep": "Keep",
+      "discarded": "Draft discarded.",
+      "gone": "This draft no longer exists. Someone else on the board may have published or discarded it meanwhile."
     }
   }
 }
