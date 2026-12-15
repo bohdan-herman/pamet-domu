@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { asActor, asUser, ownerQuery } from "../support/db";
-import { createWorld, type Persona, type World } from "../support/world";
+import { createWorld, randomHex, type Persona, type World } from "../support/world";
 
 let w: World;
 beforeAll(async () => {
@@ -94,7 +94,7 @@ describe("register visibility", () => {
       `insert into documents (id, building_id, title, visibility, published, status, file_key,
          file_sha256, mime_type, size_bytes)
        values ($1, $2, 'x', 'owners', true, 'ready', $3, $4, 'application/pdf', 1)`,
-      [doc, w.buildingA, `b/${w.buildingA}/d/${doc}/v1.pdf`, randomUUID().replace(/-/g, "")],
+      [doc, w.buildingA, `b/${w.buildingA}/d/${doc}/v1.pdf`, randomHex()],
     );
     const [row] = await ownerQuery<{ id: string }>(
       `insert into obligations (building_id, document_id, entity_key, source, title, due_on,

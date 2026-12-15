@@ -85,6 +85,7 @@ describe("requests reach their author and the board", () => {
       );
     await expect(forged("owner", true)).rejects.toThrow(/row-level security/);
     await expect(forged("board", false)).rejects.toThrow(/row-level security/);
+    // Since M5 the board may store `ai_drafted`; the policy keeps owners from claiming it.
     await expect(
       asUser(w.users.owner, (c) =>
         c.query(
@@ -93,7 +94,7 @@ describe("requests reach their author and the board", () => {
           [w.request, w.buildingA, w.users.owner],
         ),
       ),
-    ).rejects.toThrow(/permission denied/);
+    ).rejects.toThrow(/row-level security/);
   });
 
   it("opens a request only as its author, and only open", async () => {
