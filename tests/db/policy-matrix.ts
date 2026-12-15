@@ -492,7 +492,28 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
       update: (w) => s("update announcements set title = title where id = $1", w.announcement),
       delete: (w) => s("delete from announcements where id = $1", w.announcement),
     },
+    // w.announcement is published: nobody changes or deletes it (drafts: tests/db/mcp.test.ts).
     allow: { select: MEMBERS, insert: ["board"] },
+  },
+
+  // ─── MCP (M6): a member's own connections of assistants ───
+  mcp_connections: {
+    statements: {
+      select: (w) => s("select id from mcp_connections where id = $1", w.mcpConnection),
+      // user_id is the actor itself, so only membership of building A decides.
+      insert: (w, actor) =>
+        s(
+          `insert into mcp_connections (building_id, user_id, client_id, scopes)
+           values ($1, $2, $3, '{documents:read}')`,
+          w.buildingA,
+          actor,
+          `client-${randomHex(8)}`,
+        ),
+      update: (w) =>
+        s("update mcp_connections set last_used_at = now() where id = $1", w.mcpConnection),
+      delete: (w) => s("delete from mcp_connections where id = $1", w.mcpConnection),
+    },
+    allow: { select: ["owner"], insert: MEMBERS, update: ["owner"] },
   },
 
   // ─── extraction and registers (M4) ───

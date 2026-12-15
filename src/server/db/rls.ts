@@ -4,7 +4,7 @@ import { cache } from "react";
 import { appDatabase, getEnv } from "@/server/platform/env";
 import { REQUEST_ID_HEADER } from "@/server/platform/http";
 import { createRequestDb } from "./client";
-import { runInContext, type DbSession, type Tx } from "./context";
+import { runInContext, type ContextActor, type DbSession, type Tx } from "./context";
 
 /**
  * Request-scoped entry points for the data access layer: every DAL function
@@ -13,7 +13,14 @@ import { runInContext, type DbSession, type Tx } from "./context";
  */
 export interface Viewer {
   userId: string;
+  /** Set when the user acts through an assistant (MCP, ADR 0010): audit rows say `mcp`. */
+  mcpConnectionId?: string;
 }
+
+const userActor = (viewer: Viewer): ContextActor =>
+  viewer.mcpConnectionId
+    ? { k: "user", uid: viewer.userId, mcp: viewer.mcpConnectionId }
+    : { k: "user", uid: viewer.userId };
 
 const getDbSession = cache(async (): Promise<DbSession> => {
   const env = getEnv();
@@ -26,7 +33,7 @@ const getDbSession = cache(async (): Promise<DbSession> => {
 });
 
 export async function withUser<T>(viewer: Viewer, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return runInContext(await getDbSession(), { k: "user", uid: viewer.userId }, fn);
+  return runInContext(await getDbSession(), userActor(viewer), fn);
 }
 
 export async function withJob<T>(job: string, fn: (tx: Tx) => Promise<T>): Promise<T> {

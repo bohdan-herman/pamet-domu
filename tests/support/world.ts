@@ -6,7 +6,9 @@
 // each with a page, a chunk and a done ingestion step. The unit-12 owner has
 // one conversation (a question and an answer citing the owners' document)
 // and one request to the board (M3) with her read state (M5); the board has
-// published one announcement (M5). The owners' document also carries the
+// published one announcement (M5) and has a draft one from an assistant
+// (M6); the owner has connected an assistant to building A (M6). The
+// owners' document also carries the
 // M4 registers: a pending extracted field, a confirmed resolution, a
 // confirmed inspection and an owner-visible deadline; the board-only
 // document a contract and a queued batch item. Every id is fresh, so test
@@ -60,6 +62,10 @@ export interface World {
   requestRead: string;
   /** The board's announcement in building A (M5). */
   announcement: string;
+  /** A draft announcement in building A, left by the board's assistant (M6). */
+  announcementDraft: string;
+  /** The owner's connection of an assistant to building A (M6), client `oauth.clientId`. */
+  mcpConnection: string;
   /** M4 rows in building A (see the header). */
   registers: {
     field: string;
@@ -126,6 +132,8 @@ export async function createWorld(): Promise<World> {
     requestMessage: randomUUID(),
     requestRead: randomUUID(),
     announcement: randomUUID(),
+    announcementDraft: randomUUID(),
+    mcpConnection: randomUUID(),
     registers: {
       field: randomUUID(),
       resolution: randomUUID(),
@@ -384,6 +392,16 @@ async function insertAsk(c: ClientBase, w: World): Promise<void> {
     `insert into announcements (id, building_id, author_id, title, body)
      values ($1, $2, $3, 'Odečty vodoměrů', 'Ve čtvrtek od 8 do 12 h.')`,
     [w.announcement, w.buildingA, w.users.board],
+  );
+  await c.query(
+    `insert into announcements (id, building_id, author_id, title, body, status)
+     values ($1, $2, $3, 'Úklid sklepa', 'Návrh od asistenta.', 'draft')`,
+    [w.announcementDraft, w.buildingA, w.users.board],
+  );
+  await c.query(
+    `insert into mcp_connections (id, building_id, user_id, client_id, client_name, scopes)
+     values ($1, $2, $3, $4, 'Claude', $5)`,
+    [w.mcpConnection, w.buildingA, w.users.owner, w.oauth.clientId, ["documents:read"]],
   );
 }
 

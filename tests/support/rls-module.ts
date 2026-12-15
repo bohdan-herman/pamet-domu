@@ -14,7 +14,13 @@ const session = () => {
 };
 
 export const withUser = <T>(viewer: Viewer, fn: (tx: Tx) => Promise<T>) =>
-  runInContext(session(), { k: "user", uid: viewer.userId }, fn);
+  runInContext(
+    session(),
+    viewer.mcpConnectionId
+      ? { k: "user", uid: viewer.userId, mcp: viewer.mcpConnectionId }
+      : { k: "user", uid: viewer.userId },
+    fn,
+  );
 
 export const withJob = <T>(job: string, fn: (tx: Tx) => Promise<T>) =>
   runInContext(session(), { k: "job", job }, fn);

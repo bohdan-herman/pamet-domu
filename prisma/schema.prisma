@@ -159,6 +159,13 @@ enum RequestCategory {
   @@map("request_category")
 }
 
+enum AnnouncementStatus {
+  draft // from an assistant (MCP draft_announcement); the board only, until published
+  published
+
+  @@map("announcement_status")
+}
+
 enum ActorKind {
   user
   mcp
@@ -197,6 +204,7 @@ model User {
   requestReads        RequestRead[]
   announcements       Announcement[]
   obligationsAssigned Obligation[]
+  mcpConnections      McpConnection[]
 
   oauthClients       OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
@@ -508,6 +516,8 @@ model Building {
   inspections     Inspection[]
   obligations     Obligation[]
   batchItems      BatchItem[]
+
+  mcpConnections McpConnection[]
 
   @@map("buildings")
 }
@@ -942,18 +952,20 @@ model RequestRead {
   @@map("request_reads")
 }
 
-/// A short notice from the board to every member (US-15). Published at once; no drafts until M6.
+/// A short notice from the board to every member (US-15). The board publishes at once; an
+/// assistant (MCP, M6) may only leave a draft, which the board publishes or discards in the app.
 model Announcement {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  buildingId  String    @map("building_id") @db.Uuid
-  authorId    String?   @map("author_id") @db.Uuid
-  authorName  String    @default("") @map("author_name") @db.VarChar(200) // snapshot (trigger)
-  title       String    @db.VarChar(140)
-  body        String    @db.VarChar(4000)
-  validUntil  DateTime? @map("valid_until") @db.Date
-  publishedAt DateTime  @default(now()) @map("published_at") @db.Timestamptz(3)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId  String             @map("building_id") @db.Uuid
+  authorId    String?            @map("author_id") @db.Uuid
+  authorName  String             @default("") @map("author_name") @db.VarChar(200) // snapshot (trigger)
+  title       String             @db.VarChar(140)
+  body        String             @db.VarChar(4000)
+  validUntil  DateTime?          @map("valid_until") @db.Date
+  status      AnnouncementStatus @default(published)
+  publishedAt DateTime           @default(now()) @map("published_at") @db.Timestamptz(3) // drafts: when drafted
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   author   User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
@@ -1273,4 +1285,36 @@ model BatchItem {
   @@unique([documentId, contentVersion])
   @@index([status, createdAt])
   @@map("batch_items")
+}
+
+// ─────────────────────────────── MCP (M6) ───────────────────────────────
+// SQL (migration 20261215100000_mcp_connections): RLS enabled + forced,
+// policies, column grants, the updated_at trigger and checks.
+
+/// A member's grant to an external assistant (ADR 0010), bound to one
+/// building; written by the consent screen, checked and counted on every
+/// /mcp call, revoked from Settings → Connected assistants. Tokens issued
+/// before `granted_at` (a revoked and renewed grant) are refused.
+model McpConnection {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId String    @map("building_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  clientId   String    @map("client_id") @db.VarChar(2048) // CIMD URL or DCR id
+  clientName String    @default("") @map("client_name") @db.VarChar(200)
+  scopes     String[]
+  grantedAt  DateTime  @default(now()) @map("granted_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  callDay    DateTime? @map("call_day") @db.Date
+  dayCalls   Int       @default(0) @map("day_calls")
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, buildingId, clientId])
+  @@index([buildingId])
+  // SQL: check (cardinality(scopes) > 0 and day_calls >= 0)
+  @@map("mcp_connections")
 }
