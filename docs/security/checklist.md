@@ -93,6 +93,19 @@ tests exist but the tests run only in M8 (verification).
 | Structured JSON logs with `requestId` per request; support code shown on the error page | done | `edge.ts` (request id overwritten, never trusted from the client), `src/app/[locale]/error.tsx` (digest) |
 | Audit log for security events | done | append-only `audit_log` (no update/delete grant): building creation, units added, invite create/revoke/redeem, role change, removal; ids and enums only (`src/server/dal/audit.ts`, `app.audit`) |
 
+## M7 — demo copies and scheduled jobs (written, unverified until M8)
+
+| Requirement | Status | Where |
+|---|---|---|
+| Demo start flood (AC14): Turnstile (own `demo` action) + `RL_DEMO` per IP before any write; at most `DEMO_MAX_ACTIVE_COPIES` copies, the oldest recycled inside the clone under an advisory lock; R2 objects shared with the template, never copied | written | `src/app/api/demo/start/route.ts`, `app.clone_demo_building` (migration `20261215200000_demo_copies`); `tests/integration/demo.test.ts` (cap and purge) |
+| Demo uploads private to the visitor (AC13): every copy is its own building under RLS; no member of the template or another copy reaches it; copies and their own R2 prefix deleted after 24 h | written | migration `20261215200000_demo_copies`, `src/server/demo/purge.ts`, `deletePrefix` (refuses anything but `b/<uuid>/`); `tests/integration/demo.test.ts`, `tests/unit/demo/purge.test.ts`, `tests/unit/storage/r2.test.ts` |
+| Expired copies refused before the purge runs: `requireMember` throws `DemoExpiredError` (`not_found` for actions, the "demo expired" page for pages) | written | `src/server/auth/guards.ts`, `pages.ts`; `tests/unit/auth/guards.test.ts` |
+| Persona sessions without passwords: persona users have no credential account; the only way in is a server-only Better Auth endpoint (not on the HTTP router) called after the caller's own authorisation; the switch is allowed only to a persona of the same copy, towards one of its personas; the previous session is deleted | written | `src/server/auth/demo-session.ts`, `src/features/demo/actions.ts`; e2e `tests/e2e/demo.spec.ts` |
+| Job functions (TB2 E): clone, purge, retention and template reads are `security definer` with `search_path = ''`, executable by app_user only, and refuse anything but a signed job context; retention never below 90 days; `demo_copies` has forced RLS, members read their own row, nobody writes through the table | written | migration `20261215200000_demo_copies`; `tests/db/policy-matrix.ts` (`demo_copies`), `tests/db/catalog.test.ts`, `tests/integration/demo.test.ts` |
+| Operator routes: `/api/admin/jobs` and `/api/admin/demo/template` answer 404 without the bearer `ADMIN_JOBS_TOKEN` and are rate-limited (`RL_ADMIN`) | written | `rejectUnlessAdmin` in `src/server/platform/http.ts`; smoke-tested locally (404 without token) |
+| Turnstile test keys never deployed: the env schema refuses them on an https origin with Turnstile enforced; preview/production vars carry none; `build:worker` fails when one appears in the build output | written | `src/server/platform/env.ts`, `tests/unit/platform/env.test.ts`, `tests/unit/config/wrangler.test.ts`, `scripts/check-bundle-env.ts` |
+| No document text, questions or persona e-mails in logs: the demo logs building ids and counts only | written | `src/server/demo/*.ts`, `src/server/jobs/run.ts` |
+
 ## M2 — documents, uploads, ingestion, AI (written, unverified until M8)
 
 | Requirement | Status | Where |

@@ -553,17 +553,17 @@ step.
 **Goal:** a visitor clicks one button and walks the two-minute demo in a
 private copy that cleans itself up.
 
-- [ ] **M7.1** Demo template building from the seed corpus (preview and
+- [x] **M7.1** Demo template building from the seed corpus (preview and
   production): `pnpm seed:demo`, all documents processed once (Batch API).
-- [ ] **M7.2** `POST /api/demo/start`: Turnstile + `RL_DEMO`, persona users
+- [x] **M7.2** `POST /api/demo/start`: Turnstile + `RL_DEMO`, persona users
   via Better Auth, `app_private.clone_demo_building`, persona switcher, 24 h
   TTL, cap and recycle.
-- [ ] **M7.3** `scheduled()` dispatcher: batch polling, stale reservations,
+- [x] **M7.3** `scheduled()` dispatcher: batch polling, stale reservations,
   demo purge (+ R2 prefix cleanup), stuck-step reclaim, retention purge; the
   preview equivalent behind an authenticated admin route.
-- [ ] **M7.4** Landing page: what it is, "Try the demo", synthetic-content
+- [x] **M7.4** Landing page: what it is, "Try the demo", synthetic-content
   disclosure, not-legal-advice, privacy note; Czech and English.
-- [ ] **M7.5** Rehearse the two-minute script from the brief; fix anything
+- [x] **M7.5** Rehearse the two-minute script from the brief; fix anything
   slower than the script allows.
 
 **Acceptance:** US-17; cold link → first answer in under 30 s; copies vanish
@@ -573,6 +573,43 @@ no cross-copy access), e2e (demo start → persona switch → same question,
 different evidence).
 **Closes threats:** AC13, AC14, TB2 E (job functions).
 **Performance checks:** clone p95 ≤ 3 s; landing LCP ≤ 2.0 s mobile.
+
+**As built (written 2026-12-15, build mode: unverified until M8).** Ticked
+as *written*; DB, integration and e2e suites run in M8.
+- M7.1: `pnpm seed:demo` (`scripts/seed-demo.ts`) creates the template
+  (`buildings.is_demo_template`, at most one), 48 units, three template
+  members without credentials, an announcement, a request from Petr, files
+  the corpus as Marek and finalizes it (`POST /api/admin/demo/template`
+  `finalize`: the template board confirms every verified field). Ran
+  locally only (Claude off, fake embeddings, gold labels): 15 documents,
+  209 confirmed fields, 10 deadlines in 54 s. The preview/production run
+  (`--remote`, real embeddings, live Claude, Batch API when
+  `AI_EXTRACT_BATCH=on`) is an operator step awaiting the user's approval.
+- M7.2: the clone is `app.clone_demo_building`, **not `app_private`**: the
+  catalog test allows app_user to execute only `app` functions, so every
+  job function lives there and refuses anything but a job context; helpers
+  stay in `app_private` without grants. Ids are derived
+  (`md5(copy || source)::uuid`), R2 objects are shared with the template.
+  Persona users are Better Auth users without a password or account row;
+  the visitor becomes one only through a server-only `demoSignIn` endpoint
+  (plugin `src/server/auth/demo-session.ts`). Expired copies answer
+  `DemoExpiredError` in `requireMember` before the purge runs. The persona
+  picker is `/[locale]/demo/[buildingId]` in the site chrome (04-screens
+  § 2); the strip and the sidebar box (C§26) are in the app frame; the
+  phone account sheet does not carry the rows (the strip links to the
+  picker instead).
+- M7.3: `src/server/jobs/plan.ts` (`dueJobs`) + `run.ts` (isolated
+  failures) + `runners.ts`; stuck-step reclaim moved from every tick to
+  hourly as ADR 0011 says; retention 180 days (`app.purge_retention`, never
+  below 90). Preview: `POST /api/admin/jobs` (bearer `ADMIN_JOBS_TOKEN`,
+  `RL_ADMIN`). Smoke-tested locally on the real Worker: an expired copy
+  redirected to `/demo/expired`, the purge removed it and its users.
+- M7.4: HTML answer specimen instead of a screenshot (LCP is the hero
+  text); copy deviations: rate-limit line "za minutu" (the binding counts
+  per minute, no video exists), the slow line names no document count (the
+  corpus has 15, the spec said 52). `build:worker` refuses Turnstile test
+  keys in the output; the env schema refuses them on https origins.
+- M7.5: measured locally, see `docs/perf.md` § M7.
 
 ---
 

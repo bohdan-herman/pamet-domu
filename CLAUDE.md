@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) and M6 (MCP server and OAuth for Claude and ChatGPT: CIMD + capped DCR, consent with chosen permissions, eight tools with live grant checks, Settings → Connected assistants) written on `feat/build`, unverified until M8; MCP stays off on preview (`MCP_OAUTH`) until its migrations are on Neon; M7 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) and M6 (MCP server and OAuth for Claude and ChatGPT: CIMD + capped DCR, consent with chosen permissions, eight tools with live grant checks, Settings → Connected assistants) and M7 (demo template, private demo copies with personas, 24 h TTL and recycling, the scheduled-job dispatcher, the full landing) written on `feat/build`, unverified until M8; MCP stays off on preview (`MCP_OAUTH`) until its migrations are on Neon; M8 next.
 
 **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
 
@@ -50,6 +50,10 @@ node scripts/spike-mcp-oauth.ts            # discovery → DCR → PKCE → cons
 pnpm check:context-isolation | check:queue | check:hyperdrive   # operator checks (docs/infra/cloudflare.md § 8)
 pnpm seed:render             # seed-corpus/source/*.html → pdf/*.pdf with the watermark (headless Chrome)
 pnpm db:seed <buildingId> <board-email>   # LOCAL: files seed-corpus into a building, runs ingestion on `pnpm dev`
+pnpm seed:demo              # LOCAL: the demo template (M7.1) through `pnpm dev` (SEED_APP_URL if not :3002), Claude off, free
+# remote template (operator step, PAID: real embeddings + Claude, needs the user's OK):
+#   BASE_URL=<worker url> ADMIN_JOBS_TOKEN=… pnpm db:owner preview pnpm seed:demo --remote preview
+# scheduled jobs on demand (preview has no cron): POST /api/admin/jobs  {"jobs":[…]} with Bearer ADMIN_JOBS_TOKEN
 ```
 
 Documents (M2): locally R2 is Miniflare (`R2_UPLOAD_MODE=worker`: the
@@ -69,6 +73,13 @@ SHA-256); any other upload reaches review with no fields. Upload
 `seed-corpus/pdf/2026-revize-plynu.pdf` by hand to see review → deadline.
 `AI_EXTRACT_BATCH` (wrangler var, `off` everywhere) sends pass 1 through
 Message Batches when ≥ 5 documents are extracting; the cron polls them.
+
+Demo (M7): the landing's "Vyzkoušet demo" clones the template
+(`buildings.is_demo_template`) for three persona users and signs the
+visitor in as Jana; copies live 24 h (`DEMO_MAX_ACTIVE_COPIES`, oldest
+recycled), the hourly cron purges them with their users and their own R2
+prefix. Locally `pnpm seed:demo` must have run once; the e2e demo spec
+needs it too.
 
 `MCP_OAUTH` (wrangler var, `off` everywhere for now) switches on Better
 Auth's OAuth server (with CIMD), `/.well-known/oauth-*`, the allowlisted

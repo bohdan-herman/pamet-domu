@@ -161,6 +161,28 @@ CI deploys preview on every push to `main` once the repository has the
 secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until then the job
 skips with a notice. It does not migrate Neon (ADR 0005).
 
+## 12. As built — M7 (written 2026-12-15, nothing created)
+
+- New rate-limit binding `RL_ADMIN` (namespaces 2007 / 2107 / 2207,
+  6 a minute) for the bearer-token admin routes; `RL_DEMO` stays 3 a minute
+  per IP deployed (30 locally for parallel e2e browsers).
+- **Demo template (operator step, needs the user's approval: it spends
+  Workers AI and Claude tokens and writes to the preview branch and the EU
+  bucket):** with the M7 migration on the branch and the Worker deployed,
+  `BASE_URL=https://pamet-domu-preview.bohdan-herman.workers.dev
+  ADMIN_JOBS_TOKEN=… pnpm db:owner preview pnpm seed:demo --remote preview`.
+  It uploads the corpus with `wrangler r2 object put --remote --jurisdiction
+  eu`, asks the Worker to queue the template's ingestion
+  (`POST /api/admin/demo/template {"action":"ingest"}`), waits for the
+  steps, applies the manifest's types, dates and publication, and confirms
+  the verified fields (`{"action":"finalize"}`). Production needs
+  `OWNER_PRODUCTION_APPROVED=yes` as for every owner run.
+- Preview has no Cron Trigger: CI or the operator runs
+  `POST /api/admin/jobs` (all jobs, or `{"jobs":["purge_demo"]}`).
+- The Turnstile site key of production is a secret (`wrangler secret put
+  TURNSTILE_SITE_KEY --env production`); preview keeps `TURNSTILE_MODE=off`
+  until its widget hostname is registered.
+
 ## 11. As built — M2 (written 2026-12-09, nothing created)
 
 Build mode: no Cloudflare resource was created. `wrangler.jsonc` declares

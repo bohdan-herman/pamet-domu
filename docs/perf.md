@@ -3,6 +3,50 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M7 — 2026-12-15, written in build mode (local rehearsal)
+
+- **Worker upload: 6,032.03 KiB gzip (25,013 KiB raw), +40.3 KiB over M6's
+  5,991.75 KiB** (`pnpm build:worker && pnpm check:worker-size`, after the
+  pdf.js build fix `2f81602`, which is also the M6 baseline). M7 adds the
+  demo plugin, the demo and admin routes, the job dispatcher and the
+  landing. The 5,120 KiB cap is unchanged and still exceeded; M8 decides
+  (options under M6 below).
+- **Client JS:** the landing's only island (`TryDemo` with the Turnstile
+  loader) is one 7.3 KB gzip chunk; the demo strip and persona rows 7.1 KB
+  gzip (in the building layout and the picker). The all-chunks size-limit
+  guard reads 368.5 KB of 280 KB; it was already past its limit after
+  M3–M6 and is re-measured in M8 with the per-route budgets.
+- **Rehearsal (M7.5), local, real Worker** (`wrangler dev` on :8792 after
+  `build:worker`, Docker Postgres, Miniflare R2, Claude off, fake
+  embeddings; phone viewport 375 × 812 in the desktop app's browser):
+  - Landing `/cs`: TTFB 18–26 ms warm (315 ms first hit), LCP 208 ms (the
+    lede paragraph), 32.8 KB HTML.
+  - "Vyzkoušet demo" → Turnstile (Cloudflare test key) → `POST
+    /api/demo/start`: **1.2 s and 2.5 s** on the Worker (Turnstile
+    siteverify, three persona users, the clone of 15 documents / 26 chunks /
+    209 fields / 10 deadlines, the session); 0.6–1.0 s warm on `next dev`
+    without the browser. Design allows 2–5 s; clone target p95 ≤ 3 s holds
+    locally, to be re-measured on preview against Neon.
+  - Persona picker 36–40 ms; Jana → home → Ask: the first answer (stub
+    model) 102 ms server time; persona switch server action 124–135 ms plus
+    one full page load.
+  - Cold link → first answer locally ≈ 10 s of wall time, most of it the
+    rehearser; target "under 30 s" holds. The live-model answer quality and
+    the "same question, different evidence" sources need real embeddings
+    (fake embeddings retrieve by hash, so Jana's local answer cited the house
+    rules, not resolution 4); measured on preview after the remote
+    `seed:demo` (operator step).
+  - Expired copy → `/cs/demo/expired` (307); `POST /api/admin/jobs`
+    `purge_demo` removed it with its persona users in 285 ms.
+- **Storage per copy:** ≈ 340 KB of row data (documents, pages, chunks with
+  `halfvec(1024)`, fields, deadlines, units, steps) before index overhead —
+  far under the 10 MB acceptance figure; R2 objects are shared with the
+  template, not copied.
+- **Found and fixed in the rehearsal:** the phone demo button was not full
+  width (04-screens § 1), and the "Teď jste …" notice and the strip text
+  did not fit on one 375 px line (the notice now replaces the text for its
+  five seconds).
+
 ## M6 — 2026-12-15, written in build mode (Worker size measured)
 
 - **Worker upload: 5,991.65 KiB gzip — over the 5,120 KiB budget by

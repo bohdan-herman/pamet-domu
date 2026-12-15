@@ -62,6 +62,31 @@ after 30 s, other answers are logged and acknowledged (a malformed message
 never retries). Status polling: 2 s with `ETag`/`304`, stopping when the
 document leaves `uploaded`/`processing`.
 
+## As built (M7, written 2026-12-15, unverified until M8)
+
+- **Clone:** `app.clone_demo_building()`, not `app_private`: the catalog
+  test (ADR 0004) lets app_user execute only functions in `app`, and every
+  job function checks `app.current_actor_kind() = 'job'`; internal helpers
+  (`app_private.demo_id`, `demo_citations`, `require_job`) have no grants.
+  Ids in a copy are `md5(copy id || source id)::uuid`, so every reference
+  remaps without temp tables. Not copied, by design: invites, audit log,
+  AI ledger and budgets, batch items, conversations, MCP connections. The
+  cap is kept inside the clone (oldest copies marked expired under an
+  advisory lock); the start route purges them after the response.
+- **Persona users:** Better Auth users without a password or account row;
+  the only way to act as one is the server-only `demoSignIn` endpoint of a
+  small plugin, called by the start route and the switch action after their
+  own authorisation (persona of the same copy, towards one of its
+  personas). Expired copies are refused by `requireMember` before the purge.
+- **Schedule:** one dispatcher (`dueJobs`): every tick releases stale
+  reservations and polls batches; the first tick of an hour reclaims stuck
+  steps, purges demo copies (users → the copy's own R2 prefix → building)
+  and prunes OAuth clients; 03:00 UTC purges ledger rows older than 180
+  days. Preview: `POST /api/admin/jobs`, bearer `ADMIN_JOBS_TOKEN`,
+  `RL_ADMIN` (6/min).
+- **Template:** `buildings.is_demo_template` (at most one), seeded by
+  `pnpm seed:demo`; the remote run is an operator step.
+
 ## Links
 
 - https://developers.cloudflare.com/queues/configuration/dead-letter-queues/
