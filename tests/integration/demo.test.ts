@@ -1,0 +1,325 @@
+// M7 below the UI, against real Postgres: the world's building A becomes
+// the demo template, app.clone_demo_building copies it for fresh persona
+// users, and the copy is checked table by table: every building-scoped
+// table is either copied (same rows as the template) or skipped on purpose;
+// each persona sees in the copy exactly what their template counterpart
+// sees in the template; nobody reaches across copies; the cap recycles the
+// oldest copy and the purge deletes it with its users and files (AC13, AC14).
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { DemoPersonaUsers } from "@/lib/demo";
+import {
+  cloneDemoBuilding,
+  deleteDemoCopy,
+  listExpiredDemoCopies,
+  loadDemoTemplate,
+  type DemoTemplate,
+} from "@/server/dal/demo";
+import { mapTemplateMembers } from "@/server/demo/personas";
+import { purgeDemoCopies } from "@/server/demo/purge";
+import { createLogger } from "@/server/platform/logger";
+import { asActor, asUser, ownerQuery } from "../support/db";
+import { disconnect } from "../support/rls-module";
+import { createWorld, type World } from "../support/world";
+
+vi.mock("@/server/db/rls", () => import("../support/rls-module"));
+afterAll(() => disconnect());
+
+let w: World;
+let template: DemoTemplate;
+
+/** Building-scoped tables the clone copies, with the template rows it takes. */
+const COPIED: Record<string, string> = {
+  units: "true",
+  memberships: "status = 'active'",
+  unit_owners: "membership_id in (select id from memberships where status = 'active')",
+  documents: "deleted_at is null",
+  document_pages: "true",
+  chunks: "true",
+  ingest_steps: "status in ('done', 'failed', 'skipped')",
+  extracted_fields: "true",
+  resolutions: "true",
+  contracts: "true",
+  inspections: "true",
+  obligations: "true",
+  announcements: "true",
+  requests: "true",
+  request_messages: "true",
+  request_reads: "true",
+};
+
+/** Building-scoped tables the clone leaves out, and why (migration header). */
+const SKIPPED = [
+  "invites", // codes are secrets
+  "audit_log", // the copy starts its own trail (one demo.create row)
+  "ai_calls", // each copy has its own spend
+  "budget_counters",
+  "batch_items", // in-flight API work
+  "conversations", // private to their author
+  "messages",
+  "mcp_connections", // personal grants
+  "demo_copies", // the copy's own row is written by the clone itself
+];
+
+async function newUser(name: string): Promise<string> {
+  const id = randomUUID();
+  await ownerQuery(`insert into auth_users (id, name, email) values ($1, $2, $3)`, [
+    id,
+    name,
+    `${id}@demo.invalid`,
+  ]);
+  return id;
+}
+
+/** Persona users for one copy, and the clone's member map. */
+async function personasFor(t: DemoTemplate) {
+  const slots = mapTemplateMembers(t.members);
+  if (!slots) throw new Error("world building A does not fit the personas");
+  const personas: DemoPersonaUsers = [];
+  const map: { from: string; to: string }[] = [];
+  for (const slot of slots) {
+    const userId = await newUser(slot.key);
+    personas.push({ key: slot.key, userId });
+    map.push({ from: slot.templateUserId, to: userId });
+  }
+  const userOf = (key: string) => {
+    const persona = personas.find((p) => p.key === key);
+    if (!persona) throw new Error(`no persona ${key}`);
+    return persona.userId;
+  };
+  return { personas, map, userOf };
+}
+
+const clone = (p: Awaited<ReturnType<typeof personasFor>>, maxActiveCopies = 100) =>
+  cloneDemoBuilding({
+    templateId: template.templateId,
+    map: p.map,
+    personas: p.personas,
+    ttlHours: 24,
+    maxActiveCopies,
+  });
+
+const visibleTitles = (userId: string, buildingId: string) =>
+  asUser(userId, (c) =>
+    c
+      .query<{ title: string }>(
+        "select title from documents where building_id = $1 order by title",
+        [buildingId],
+      )
+      .then((r) => r.rows.map((row) => row.title)),
+  );
+
+beforeAll(async () => {
+  w = await createWorld();
+  await ownerQuery("update buildings set is_demo_template = false where is_demo_template");
+  await ownerQuery("update buildings set is_demo_template = true where id = $1", [w.buildingA]);
+  const loaded = await loadDemoTemplate();
+  if (!loaded) throw new Error("template not found");
+  template = loaded;
+});
+
+afterAll(async () => {
+  await ownerQuery("update buildings set is_demo_template = false where id = $1", [w.buildingA]);
+});
+
+describe("the demo template", () => {
+  it("is found with its active members and their unit labels", () => {
+    expect(template.templateId).toBe(w.buildingA);
+    expect(template.members).toHaveLength(3);
+    expect(template.members).toContainEqual({
+      userId: w.users.owner,
+      role: "owner",
+      unitLabels: ["12"],
+    });
+  });
+
+  it("is refused to a user context", async () => {
+    await expect(
+      asUser(w.users.board, (c) => c.query("select * from app.demo_template()")),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+});
+
+describe("a private copy", () => {
+  let copy: string;
+  let p: Awaited<ReturnType<typeof personasFor>>;
+
+  beforeAll(async () => {
+    p = await personasFor(template);
+    copy = (await clone(p)).buildingId;
+  });
+
+  it("classifies every building-scoped table as copied or skipped", async () => {
+    const rows = await ownerQuery<{ table_name: string }>(
+      `select table_name from information_schema.columns
+        where table_schema = 'public' and column_name = 'building_id'`,
+    );
+    const tables = rows.map((r) => r.table_name).sort();
+    expect(tables).toEqual([...Object.keys(COPIED), ...SKIPPED].sort());
+  });
+
+  it("copies every copied table row for row", async () => {
+    for (const [table, filter] of Object.entries(COPIED)) {
+      const [counts] = await ownerQuery<{ template: number; copy: number }>(
+        `select (select count(*) from ${table} where building_id = $1 and ${filter})::int as template,
+                (select count(*) from ${table} where building_id = $2)::int as copy`,
+        [w.buildingA, copy],
+      );
+      expect(counts?.copy, table).toBe(counts?.template);
+      expect(counts?.template).toBeGreaterThan(0);
+    }
+  });
+
+  it("skips the skipped tables, except its own trail and row", async () => {
+    for (const table of SKIPPED) {
+      const [row] = await ownerQuery<{ n: number }>(
+        `select count(*)::int as n from ${table} where building_id = $1`,
+        [copy],
+      );
+      const expected = table === "audit_log" || table === "demo_copies" ? 1 : 0;
+      expect({ table, n: row?.n }).toEqual({ table, n: expected });
+    }
+  });
+
+  it("shares the template's files instead of copying them", async () => {
+    const [row] = await ownerQuery<{ foreign: number }>(
+      `select count(*)::int as foreign from documents
+        where building_id = $1 and file_key not in
+              (select file_key from documents where building_id = $2)`,
+      [copy, w.buildingA],
+    );
+    expect(row?.foreign).toBe(0);
+  });
+
+  it("keeps every document's audience: each persona sees what their counterpart sees", async () => {
+    const pairs = [
+      [w.users.board, p.userOf("marek")],
+      [w.users.owner, p.userOf("jana")],
+      [w.users.otherOwner, p.userOf("petr")],
+    ] as const;
+    for (const [templateUser, persona] of pairs) {
+      expect(await visibleTitles(persona, copy)).toEqual(
+        await visibleTitles(templateUser, w.buildingA),
+      );
+    }
+    // Jana's unit letter is not Petr's.
+    expect((await visibleTitles(p.userOf("jana"), copy)).length).toBeGreaterThan(
+      (await visibleTitles(p.userOf("petr"), copy)).length,
+    );
+  });
+
+  it("lists its personas and expiry to its members only", async () => {
+    const read = (userId: string) =>
+      asUser(userId, (c) =>
+        c
+          .query("select personas from demo_copies where building_id = $1", [copy])
+          .then((r) => r.rowCount),
+      );
+    expect(await read(p.userOf("jana"))).toBe(1);
+    expect(await read(w.users.owner)).toBe(0);
+  });
+
+  it("is not reachable from the template, another copy or the outside", async () => {
+    const other = await personasFor(template);
+    const otherCopy = (await clone(other)).buildingId;
+    expect(await visibleTitles(p.userOf("marek"), otherCopy)).toEqual([]);
+    expect(await visibleTitles(other.userOf("marek"), copy)).toEqual([]);
+    expect(await visibleTitles(w.users.board, copy)).toEqual([]);
+    expect(await visibleTitles(w.users.outsider, copy)).toEqual([]);
+  });
+
+  it("refuses a member map that does not match the template", async () => {
+    const q = await personasFor(template);
+    await expect(
+      cloneDemoBuilding({
+        templateId: template.templateId,
+        map: q.map.slice(1),
+        personas: q.personas,
+        ttlHours: 24,
+        maxActiveCopies: 100,
+      }),
+    ).rejects.toThrow(/persona map/);
+    // Users already in a building cannot become personas.
+    await expect(
+      cloneDemoBuilding({
+        templateId: template.templateId,
+        map: q.map.map((pair, i) => (i === 0 ? { ...pair, to: p.userOf("marek") } : pair)),
+        personas: q.personas,
+        ttlHours: 24,
+        maxActiveCopies: 100,
+      }),
+    ).rejects.toThrow(/persona map/);
+  });
+
+  it("refuses to clone a building that is not the template", async () => {
+    const q = await personasFor(template);
+    await expect(
+      cloneDemoBuilding({
+        templateId: copy,
+        map: q.map,
+        personas: q.personas,
+        ttlHours: 24,
+        maxActiveCopies: 100,
+      }),
+    ).rejects.toThrow(/not the demo template/);
+  });
+});
+
+describe("the cap and the purge", () => {
+  it("recycles the oldest copy and purges it with its users and files", async () => {
+    const first = await personasFor(template);
+    const old = (await clone(first)).buildingId;
+    const second = await personasFor(template);
+    const result = await clone(second, 1);
+    expect(result.recycled).toBeGreaterThanOrEqual(1);
+
+    const expired = await listExpiredDemoCopies(100);
+    const listed = expired.find((c) => c.buildingId === old);
+    expect(listed?.userIds.sort()).toEqual(first.personas.map((p) => p.userId).sort());
+    expect(expired.some((c) => c.buildingId === result.buildingId)).toBe(false);
+
+    const deletedFiles: string[] = [];
+    const outcome = await purgeDemoCopies({
+      listExpired: listExpiredDemoCopies,
+      deleteUsers: async (userIds) => {
+        await ownerQuery("delete from auth_users where id = any($1::uuid[])", [userIds]);
+      },
+      deleteFiles: async (buildingId) => {
+        deletedFiles.push(buildingId);
+        return 0;
+      },
+      deleteCopy: deleteDemoCopy,
+      log: createLogger({ requestId: "test" }),
+    });
+    expect(outcome.failed).toBe(0);
+    expect(deletedFiles).toContain(old);
+    expect(deletedFiles).not.toContain(w.buildingA);
+    expect(await ownerQuery("select 1 from buildings where id = $1", [old])).toHaveLength(0);
+    expect(
+      await ownerQuery("select 1 from auth_users where id = any($1::uuid[])", [
+        first.personas.map((p) => p.userId),
+      ]),
+    ).toHaveLength(0);
+    // The template and the live copy are untouched.
+    expect(await ownerQuery("select 1 from buildings where id = $1", [w.buildingA])).toHaveLength(
+      1,
+    );
+    expect(
+      await ownerQuery("select 1 from buildings where id = $1", [result.buildingId]),
+    ).toHaveLength(1);
+  });
+
+  it("deletes only expired copies, never the template or a live copy", async () => {
+    expect(await deleteDemoCopy(w.buildingA)).toBe(false);
+    const live = (await clone(await personasFor(template))).buildingId;
+    expect(await deleteDemoCopy(live)).toBe(false);
+  });
+
+  it("purges nothing from a user context", async () => {
+    await expect(
+      asActor({ k: "user", uid: w.users.board }, (c) =>
+        c.query("select app.delete_demo_copy($1::uuid)", [w.buildingA]),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+});

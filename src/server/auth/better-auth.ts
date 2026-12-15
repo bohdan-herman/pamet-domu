@@ -9,6 +9,7 @@ import { authAdapter } from "@/server/db/auth-adapter";
 import type { Db } from "@/server/db/client";
 import { createWorkersMetadataFetch } from "@/server/mcp/cimd-fetch";
 import { createLogger } from "@/server/platform/logger";
+import { demoSession } from "./demo-session";
 
 /** Password policy (ASVS 5.0 V6.2): length only, up to 128 characters. */
 export const PASSWORD_MIN_LENGTH = 10;
@@ -69,7 +70,8 @@ function baseOptions(options: AuthOptions) {
 export function createAuth(options: AuthOptions) {
   return betterAuth({
     ...baseOptions(options),
-    plugins: [nextCookies()], // must stay last: writes Set-Cookie in server actions
+    // demoSession: server-only persona sign-in for demo copies (M7.2).
+    plugins: [demoSession(), nextCookies()], // nextCookies last: writes Set-Cookie in server actions
   });
 }
 

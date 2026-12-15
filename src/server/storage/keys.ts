@@ -11,3 +11,13 @@ export function documentKey(buildingId: string, documentId: string, version: num
   z.number().int().min(1).parse(version);
   return `b/${buildingId}/d/${documentId}/v${version}.pdf`;
 }
+
+/**
+ * Everything a building's own uploads put in R2 (`b/<id>/`). A demo copy's
+ * documents point at the template's objects instead, so deleting a copy's
+ * prefix removes only what was uploaded inside that copy (ADR 0011).
+ */
+export function buildingPrefix(buildingId: string): string {
+  z.uuid().parse(buildingId);
+  return `b/${buildingId}/`;
+}

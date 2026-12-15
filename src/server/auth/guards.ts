@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
+import type { DemoCopyState } from "@/lib/demo";
 import type { BuildingSummary } from "@/server/dal/buildings";
 import { loadMcpCaller } from "@/server/dal/mcp-connections";
 import { findMemberContext } from "@/server/dal/memberships";
@@ -23,6 +24,8 @@ export interface BuildingMember extends Viewer {
  */
 export interface MemberViewer extends SessionUser, BuildingMember {
   building: BuildingSummary;
+  /** Set in a private demo copy (M7): its expiry and personas. */
+  demo: DemoCopyState | null;
 }
 export interface BoardViewer extends MemberViewer {
   role: "board";
@@ -40,6 +43,18 @@ export class AccessError extends Error {
   }
 }
 
+/**
+ * A private demo copy past its 24 hours (M7): gone for every purpose, as a
+ * missing building is; pages say "this demo copy has expired" instead of
+ * "not found". The cron deletes the copy within the hour.
+ */
+export class DemoExpiredError extends AccessError {
+  constructor() {
+    super("not_found");
+    this.name = "DemoExpiredError";
+  }
+}
+
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) throw new AccessError("unauthenticated");
@@ -51,6 +66,9 @@ export const requireMember = cache(async (buildingId: string): Promise<MemberVie
   if (!z.uuid().safeParse(buildingId).success) throw new AccessError("not_found");
   const membership = await findMemberContext(user, buildingId);
   if (!membership) throw new AccessError("not_found");
+  if (membership.demo && membership.demo.expiresAt.getTime() <= Date.now()) {
+    throw new DemoExpiredError();
+  }
   return { ...user, buildingId, ...membership };
 });
 

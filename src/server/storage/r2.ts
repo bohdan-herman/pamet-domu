@@ -57,6 +57,28 @@ export async function readObject(bucket: R2Bucket, key: string): Promise<Uint8Ar
   return object ? new Uint8Array(await object.arrayBuffer()) : null;
 }
 
+/** R2 deletes at most 1,000 keys per call; a listing page holds as many. */
+const DELETE_BATCH = 1000;
+
+/**
+ * Deletes every object under `prefix` (a building's uploads, keys.ts) and
+ * returns how many there were. Refuses anything but a building prefix, so a
+ * bug can never empty the bucket.
+ */
+export async function deletePrefix(bucket: R2Bucket, prefix: string): Promise<number> {
+  if (!/^b\/[0-9a-f-]{36}\/$/.test(prefix)) throw new Error("not a building prefix");
+  let deleted = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await bucket.list({ prefix, cursor, limit: DELETE_BATCH });
+    const keys = page.objects.map((object) => object.key);
+    if (keys.length > 0) await bucket.delete(keys);
+    deleted += keys.length;
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return deleted;
+}
+
 export type ByteRange = { offset: number; length: number };
 
 /**

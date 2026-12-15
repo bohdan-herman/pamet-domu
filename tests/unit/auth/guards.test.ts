@@ -16,6 +16,7 @@ const membership = vi.hoisted(() => ({
       unitCount: number;
       viewerBuildingCount: number;
     };
+    demo: null | { expiresAt: Date; personas: { key: "jana"; userId: string }[] };
   },
 }));
 
@@ -41,8 +42,14 @@ vi.mock("@/server/dal/mcp-connections", () => ({
   },
 }));
 
-const { AccessError, requireBoard, requireMcpCaller, requireMember, requireUser } =
-  await import("@/server/auth/guards");
+const {
+  AccessError,
+  DemoExpiredError,
+  requireBoard,
+  requireMcpCaller,
+  requireMember,
+  requireUser,
+} = await import("@/server/auth/guards");
 
 const USER = { userId: "6f1d1d36-0f4a-4b0e-9a8e-8f7f3c1f2a11", email: "a@test.invalid", name: "A" };
 const BUILDING = "0b5c7a4e-4c3e-4f7a-9a59-2d0f3f7f0c11";
@@ -61,6 +68,7 @@ describe("guards", () => {
       role: "board",
       unitIds: [],
       building: { id: BUILDING, name: "B", city: null, unitCount: 0, viewerBuildingCount: 1 },
+      demo: null,
     };
   });
 
@@ -82,11 +90,24 @@ describe("guards", () => {
       role: "owner",
       unitIds: ["u"],
       building: { id: BUILDING, name: "B", city: null, unitCount: 1, viewerBuildingCount: 1 },
+      demo: null,
     };
     await expect(requireMember(BUILDING)).resolves.toMatchObject({
       role: "owner",
       buildingId: BUILDING,
     });
+    expect(await codeOf(requireBoard(BUILDING))).toBe("not_found");
+  });
+
+  it("let a demo persona in until the copy expires, then answer DemoExpiredError (M7)", async () => {
+    const personas = [{ key: "jana" as const, userId: USER.userId }];
+    if (!membership.value) throw new Error("set in beforeEach");
+    membership.value.demo = { expiresAt: new Date(Date.now() + 60_000), personas };
+    await expect(requireMember(BUILDING)).resolves.toMatchObject({ demo: { personas } });
+    membership.value.demo = { expiresAt: new Date(Date.now() - 1), personas };
+    const error = await requireMember(BUILDING).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DemoExpiredError);
+    expect(error).toMatchObject({ code: "not_found" });
     expect(await codeOf(requireBoard(BUILDING))).toBe("not_found");
   });
 

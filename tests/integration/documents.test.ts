@@ -43,6 +43,7 @@ const viewer = (userId: string, role: "board" | "owner", unitIds: string[] = [])
   role,
   unitIds,
   building: { id: w.buildingA, name: "A", city: null, unitCount: 2, viewerBuildingCount: 1 },
+  demo: null,
 });
 
 beforeAll(async () => {

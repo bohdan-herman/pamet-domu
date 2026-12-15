@@ -229,6 +229,7 @@ describe("a second user and the first user's building", () => {
       role: "board",
       unitIds: [],
       building: { id: buildingId, name: "", city: null, unitCount: 0, viewerBuildingCount: 0 },
+      demo: null,
     };
     expect(await getBuildingSummary(forged)).toBeNull();
     expect(await listUnits(forged)).toEqual([]);

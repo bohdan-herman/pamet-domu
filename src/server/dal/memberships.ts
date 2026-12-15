@@ -1,4 +1,5 @@
 import "server-only";
+import { DemoPersonasSchema, type DemoCopyState } from "@/lib/demo";
 import { withUser, type Viewer } from "@/server/db/rls";
 import type { BuildingSummary } from "./buildings";
 
@@ -25,12 +26,15 @@ export async function findActiveMembership(
 
 export interface MemberContext extends ActiveMembership {
   building: BuildingSummary;
+  /** Set in a private demo copy (M7): its expiry and personas. */
+  demo: DemoCopyState | null;
 }
 
 /**
- * The membership and the building summary in ONE transaction: every page of
- * a building needs both, and each transaction costs a pooler round trip
- * (M1 open item: members page p95, perf.md). Null as findActiveMembership.
+ * The membership, the building summary and, in a demo copy, the copy's
+ * state in ONE transaction: every page of a building needs them, and each
+ * transaction costs a pooler round trip (M1 open item: members page p95,
+ * perf.md). Null as findActiveMembership.
  */
 export async function findMemberContext(
   viewer: Viewer,
@@ -45,7 +49,13 @@ export async function findMemberContext(
           role: true,
           units: { select: { unitId: true } },
           building: {
-            select: { id: true, name: true, city: true, _count: { select: { units: true } } },
+            select: {
+              id: true,
+              name: true,
+              city: true,
+              _count: { select: { units: true } },
+              demoCopy: { select: { expiresAt: true, personas: true } },
+            },
           },
         },
       }),
@@ -64,6 +74,12 @@ export async function findMemberContext(
         unitCount: building._count.units,
         viewerBuildingCount,
       },
+      demo: building.demoCopy
+        ? {
+            expiresAt: building.demoCopy.expiresAt,
+            personas: DemoPersonasSchema.parse(building.demoCopy.personas),
+          }
+        : null,
     };
   });
 }
