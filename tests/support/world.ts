@@ -262,8 +262,11 @@ export async function createWorld(): Promise<World> {
       `insert into auth_oauth_client_assertions (id, expires_at) values ($1, now() + interval '5 minutes')`,
       [o.assertion],
     );
+    // Expired long ago, so Better Auth never picks this placeholder to sign
+    // or publish (a live one breaks every later token in the database).
     await c.query(
-      `insert into auth_jwks (id, public_key, private_key, created_at) values ($1, '{}', 'encrypted', now())`,
+      `insert into auth_jwks (id, public_key, private_key, created_at, expires_at)
+       values ($1, '{}', 'encrypted', '2000-01-01', '2000-01-02')`,
       [o.jwk],
     );
     await insertDocuments(c, w);
