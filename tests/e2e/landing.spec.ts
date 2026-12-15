@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { waitForTurnstile } from "./support";
 
 test.describe("landing", () => {
   for (const [locale, heading, lang, title] of [
@@ -78,8 +77,8 @@ test.describe("landing content (M7.4)", () => {
     await page.goto("/cs");
     const button = page.getByRole("button", { name: "Vyzkoušet demo" });
     await button.click();
-    await waitForTurnstile(page);
-    await expect(page.getByText("Připravujeme vaši kopii domu…")).toBeVisible();
+    // the widget leaves once its token starts the copy: wait for the start itself
+    await expect(page.getByText("Připravujeme vaši kopii domu…")).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() =>
       window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
     );

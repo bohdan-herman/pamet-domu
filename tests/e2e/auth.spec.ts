@@ -81,7 +81,8 @@ test("sign-out ends the session on the server and lands on sign-in", async ({ pa
 
 test("the public site leads into the app and shows who is signed in", async ({ page }) => {
   await page.goto("/cs");
-  await page.getByRole("link", { name: "Přihlásit se" }).click();
+  // the header's link (since M7 the landing's content links to sign-in too)
+  await page.getByRole("banner").getByRole("link", { name: "Přihlásit se" }).click();
   await expect(page).toHaveURL(/\/cs\/sign-in$/);
   // the current page is not a link to itself
   await expect(page.getByRole("link", { name: "Přihlásit se" })).toHaveCount(0);

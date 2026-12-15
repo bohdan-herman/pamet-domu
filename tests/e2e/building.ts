@@ -44,6 +44,8 @@ export async function boardWithOwner(page: Page, browser: Browser) {
   const owner = await context.newPage();
   await owner.goto(`/cs/invite#${code}`);
   await owner.getByRole("link", { name: "Vytvořit účet" }).click();
+  // a client-side navigation: read the address only once it has moved
+  await expect(owner).toHaveURL(/\/cs\/sign-up\?next=/);
   await signUp(owner, person("Jana Vlčková"), owner.url());
   await owner.getByRole("button", { name: "Připojit se k domu" }).click();
   await expect(owner.getByText("Vítejte. Jste vlastníkem jednotky 12.")).toBeVisible();

@@ -1,11 +1,14 @@
 // M7 acceptance (US-17) on the real Worker with Claude off: the landing's
 // "Vyzkoušet demo" makes a private copy of the demo building and opens the
-// persona picker; Jana asks the air-conditioning question and gets the
-// owners' sources only; after switching to Marek the same question also
-// cites the board's minutes: same question, different evidence. Needs the
-// demo template in the database (`pnpm seed:demo`, CLAUDE.md).
+// persona picker; Jana asks the air-conditioning question and the model is
+// given the owners' passages only; after switching to Marek the same
+// question also reaches the board's minutes: same question, different
+// evidence. The evidence is read in the permission lens ("Z čeho odpověď
+// vychází"): the stub model cites its top three passages and fake
+// embeddings rank by hash, so which passages get cited says nothing here.
+// Needs the demo template in the database (`pnpm seed:demo`, CLAUDE.md).
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, waitForTurnstile, watchConsole } from "./support";
+import { expectAccessible, watchConsole } from "./support";
 
 const QUESTION = "Můžu si dát klimatizaci na balkon?";
 const BOARD_MINUTES = /Zápis ze schůze výboru 3\.\s11\.\s2026/;
@@ -13,8 +16,9 @@ const BOARD_MINUTES = /Zápis ze schůze výboru 3\.\s11\.\s2026/;
 async function startDemo(page: Page) {
   await page.goto("/cs");
   await page.getByRole("button", { name: "Vyzkoušet demo" }).click();
-  await waitForTurnstile(page);
-  await expect(page.getByText("Připravujeme vaši kopii domu…")).toBeVisible();
+  // Turnstile's test key hands over its token at once and the widget then
+  // leaves the page, so the start is awaited by its result (the loading
+  // line is asserted in landing.spec.ts, where the start never answers).
   await expect(page).toHaveURL(/\/cs\/demo\/[0-9a-f-]{36}$/, { timeout: 30_000 });
 }
 
@@ -41,12 +45,15 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   await jana.click();
   await expect(page).toHaveURL(/\/cs\/b\/[0-9a-f-]{36}$/);
   const buildingPath = new URL(page.url()).pathname;
-  await expect(page.getByText(/Demo · fiktivní dům/)).toBeVisible();
+  // The strip announces the persona for five seconds, then shows its text again.
+  await expect(page.getByText("Teď jste Jana Vlčková (vlastník).")).toBeVisible();
+  await expect(page.getByText(/Demo · fiktivní dům/)).toBeVisible({ timeout: 10_000 });
 
-  // Jana: the owners' sources, never the board's minutes.
+  // Jana: the owners' passages, never the board's minutes.
   await ask(page, buildingPath);
+  await page.getByRole("button", { name: "Z čeho odpověď vychází" }).click();
+  await expect(page.getByText(/jako vlastník jednotky 12/)).toBeVisible();
   await expect(page.getByText(BOARD_MINUTES)).toHaveCount(0);
-  const janaSources = await page.getByRole("button", { name: /^Zdroj \d+:/ }).count();
 
   // Switch through the strip; the picker brings her back to Ask as Marek.
   await page.getByRole("link", { name: "Přepnout osobu" }).click();
@@ -54,12 +61,11 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   await expect(page).toHaveURL(new RegExp(`${buildingPath}/ask$`));
   await expect(page.getByText("Teď jste Marek Hájek (výbor).")).toBeVisible();
 
-  // Marek: same question, the board's minutes among the sources too.
+  // Marek: same question, the board's minutes among the passages too.
   await ask(page, buildingPath);
-  await expect(page.getByRole("button", { name: BOARD_MINUTES }).first()).toBeVisible();
-  expect(await page.getByRole("button", { name: /^Zdroj \d+:/ }).count()).toBeGreaterThan(
-    janaSources,
-  );
+  await page.getByRole("button", { name: "Z čeho odpověď vychází" }).click();
+  await expect(page.getByText(/jen\spro\svýbor\s–\s\d+\sdokument/)).toBeVisible();
+  await expect(page.getByText(BOARD_MINUTES).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
