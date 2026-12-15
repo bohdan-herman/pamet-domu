@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M1.7 MCP OAuth spike proven locally, off on preview (`MCP_OAUTH`) until its migration is on Neon; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) written on `feat/build`, unverified until M8; M6 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) and M6 (MCP server and OAuth for Claude and ChatGPT: CIMD + capped DCR, consent with chosen permissions, eight tools with live grant checks, Settings → Connected assistants) written on `feat/build`, unverified until M8; MCP stays off on preview (`MCP_OAUTH`) until its migrations are on Neon; M7 next.
 
 **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
 
@@ -43,10 +43,10 @@ pnpm db:drift                # migrated database vs schema.prisma must be empty 
 pnpm db:owner preview pnpm db:migrate # run as the Neon owner of a branch (.env.owner); production needs approval
 pnpm measure:with-user 200   # read-only cost of the signed-context transaction (local; preview: node --env-file=.dev.vars.preview scripts/measure-with-user.ts)
 pnpm deploy:preview          # build + wrangler deploy --env preview
-# M1.7 MCP OAuth spike (local only; needs migration 20261208200000_oauth_provider):
+# MCP OAuth smoke (local; needs the OAuth and M6 migrations; runbook: docs/mcp-connectors.md):
 pnpm build:worker && pnpm exec wrangler dev --port 8792 --var MCP_OAUTH:on \
   --var BETTER_AUTH_URL:http://localhost:8792 --var MCP_RESOURCE_URL:http://localhost:8792/mcp
-node scripts/spike-mcp-oauth.ts            # discovery → DCR → PKCE → consent → token → /mcp whoami
+node scripts/spike-mcp-oauth.ts            # discovery → DCR → PKCE → consent → token → both eras, tools, step-up, refresh
 pnpm check:context-isolation | check:queue | check:hyperdrive   # operator checks (docs/infra/cloudflare.md § 8)
 pnpm seed:render             # seed-corpus/source/*.html → pdf/*.pdf with the watermark (headless Chrome)
 pnpm db:seed <buildingId> <board-email>   # LOCAL: files seed-corpus into a building, runs ingestion on `pnpm dev`
@@ -71,9 +71,12 @@ SHA-256); any other upload reaches review with no fields. Upload
 Message Batches when ≥ 5 documents are extracting; the cron polls them.
 
 `MCP_OAUTH` (wrangler var, `off` everywhere for now) switches on Better
-Auth's OAuth server, `/.well-known/oauth-*`, the allowlisted `/api/auth/*`
-OAuth routes, the consent screen and `/mcp`; off, all of them answer 404
-and Better Auth runs without the plugins (ADR 0010, M1.7).
+Auth's OAuth server (with CIMD), `/.well-known/oauth-*`, the allowlisted
+`/api/auth/*` OAuth routes, the consent screen and `/mcp`; off, all of them
+answer 404 and Better Auth runs without the plugins (ADR 0010). Settings →
+Connected assistants then says connecting is not available. Turning it on
+in preview, the CI contract job and the claude.ai / ChatGPT connector steps:
+`docs/mcp-connectors.md`.
 
 Local files (git-ignored): `.dev.vars` (local Worker secrets, from
 `.dev.vars.example`: both database URLs, the context key, `BETTER_AUTH_SECRET`,
@@ -90,12 +93,13 @@ OpenNext copies `.env` values into the Worker bundle.
 | `docs/02-architecture.md` | containers, flows, API contracts, NFRs, env vars, AWS mapping |
 | `docs/perf.md` | measured CPU, Lighthouse, JS per route, spike latencies |
 | `docs/evals.md` | retrieval, QA and injection evals: modes, budgets, results |
+| `docs/mcp-connectors.md` | MCP on preview, the CI contract job, connecting Claude / ChatGPT (M6.8) |
 | `docs/security/checklist.md` | OWASP ASVS 5.0 L2 → code and tests |
 | `docs/adr/*.md` | decisions 0001–0012 (hosting, plan, data, **RLS**, migrations, auth, storage, AI, retrieval, MCP, jobs, UI primitives) |
 | `docs/security/threat-model.md` | STRIDE, abuse cases, OWASP LLM Top 10 → roadmap tasks |
 | `docs/03-roadmap.md` | milestones M0–M8 with task ids (`M3.2`) |
 | `docs/infra/cloudflare.md` | resources, limits, secrets, deploy flow |
-| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables; M2 documents and ingestion; M3 ask; M4 extraction and registers; M5 inbox, announcements, deadline assignees) |
+| `prisma/schema.prisma`, `prisma/migrations/` | live schema and migrations (M0 foundation; M1 identity, buildings, members, invites, audit; M1.7 OAuth server tables; M2 documents and ingestion; M3 ask; M4 extraction and registers; M5 inbox, announcements, deadline assignees; M6 MCP connections, announcement drafts) |
 | `db/schema.draft.prisma`, `db/rls.sql` | reviewed drafts of the full model and RLS; M1 took the identity/building part, later milestones take the rest |
 | `tests/db/policy-matrix.ts` | the declarative policy matrix (T1): every table × operation → allowed actors |
 | `docs/design/**` | design system and screens (design-director) |

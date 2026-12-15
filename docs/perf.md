@@ -3,6 +3,50 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M6 — 2026-12-15, written in build mode (Worker size measured)
+
+- **Worker upload: 5,991.65 KiB gzip — over the 5,120 KiB budget by
+  ≈ 872 KiB.** Measured with `pnpm build:worker && pnpm check:worker-size`
+  (wrangler dry run, preview env) on `feat/build` after M6, and on the last
+  M5 commit for comparison: **5,948 KiB before M6**, so M6 adds ≈ 44 KiB
+  (the CIMD plugin, the eight tools, the connections page). The budget was
+  already exceeded by M2–M5, which nobody measured in build mode. The cap
+  is not raised; M8 decides. What weighs (gzip of the server chunks):
+  server-side pdf.js through `unpdf` for text extraction (M2) ≈ 0.7 MiB in
+  five chunks (`pdfjs.mjs` 413 KiB, openjpeg and jbig2 with their no-wasm
+  fallbacks), `pdfjs-dist`'s wasm traced into the upload (quickjs-eval,
+  openjpeg, jbig2, qcms: 0.9 MiB raw), the Prisma query compiler wasm
+  (3.4 MiB raw), and Better Auth with the OAuth plugins, which appears in two
+  chunks (the route-handler graph and the SSR graph, 68 + 166 KiB). Options for M8, in
+  order of payoff:
+  1. Move PDF text extraction out of the Worker: a second Worker (queue
+     consumer only) that holds `unpdf`, or Workers AI `toMarkdown` for PDFs;
+     the web Worker then drops ≈ 1 MiB gzip.
+  2. Exclude the traced `pdfjs-dist/wasm/*` (the client viewer loads pdf.js
+     from `/public/pdfjs`; the server never needs those files) through
+     `outputFileTracingExcludes`.
+  3. Keep Better Auth out of the SSR graph (pages reach it only through
+     server actions and `session.ts`), so it is bundled once (to be confirmed with the
+     build's metafile).
+  4. Only if the above is not enough: Workers Paid allows 10 MiB gzip;
+     the 5 MiB budget is ours (startup time), so raising it needs a
+     measured cold start and the user's OK.
+- **Build blocker found (M2, not M6):** `pnpm build:worker` fails on
+  `feat/build` with `Could not resolve "/pdfjs/pdf.min.mjs"`: Turbopack
+  inlines the constant into the SSR chunk of `pdf-viewer.tsx`, and
+  OpenNext's esbuild pass tries to resolve the absolute path. The sizes
+  above were measured with a local, uncommitted one-line change
+  (`import(new URL(PDFJS_URL, window.location.origin).href)`, which leaves
+  the specifier opaque to the bundler); M8 fixes it in M2's component.
+- **MCP request path.** One token verification in-process (JWKS from the
+  database), one rate-limit call, one transaction for membership +
+  connection (an `update … returning` that also counts the call), then the
+  tool's DAL call under `withUser` — two transactions per tool call. M8
+  measures `search` p95 on preview (target ≤ 500 ms) once MCP is on there.
+- **Results** are capped at 20,000 characters by construction (lists cut
+  at an item boundary, `fetch` text at 16,000 characters), asserted in
+  `tests/unit/mcp/{results,handler}.test.ts`.
+
 ## M5 — 2026-12-14, written in build mode (nothing measured yet)
 
 No measurement in M5 (build mode: M8 measures). What the code does for the

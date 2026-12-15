@@ -469,27 +469,27 @@ escalate → draft → edit → send → read; new request; announcement).
 **Goal:** a member connects Claude.ai (and ChatGPT where the plan allows) and
 gets exactly the app's permissions.
 
-- [ ] **M6.1** Better Auth `@better-auth/mcp` + `jwt()` + `@better-auth/cimd`
+- [x] **M6.1** Better Auth `@better-auth/mcp` + `jwt()` + `@better-auth/cimd`
   (from the M1.7 spike: the server and consent exist behind `MCP_OAUTH`;
   CIMD needs a Workers-safe `fetchClientMetadataResource` with the SSRF
   rules; turn `MCP_OAUTH` on for preview once migration
   `20261208200000_oauth_provider` is on Neon);
   DCR fallback with per-IP cap and pruning; consent screen (client, redirect
   host, building choice, scopes); `mcp_connections` rows.
-- [ ] **M6.2** `/.well-known/oauth-protected-resource/mcp`, AS metadata
+- [x] **M6.2** `/.well-known/oauth-protected-resource/mcp`, AS metadata
   (CIMD flag, `none` auth method, S256, `iss`), 401 with `WWW-Authenticate`,
   403 `insufficient_scope`.
-- [ ] **M6.3** `/mcp` with MCP SDK v2 web handler (stateless), Origin
+- [x] **M6.3** `/mcp` with MCP SDK v2 web handler (stateless), Origin
   validation, 405 for GET/DELETE, 2025-client compatibility (fallback:
   Cloudflare `createMcpHandler` with `legacy: "stateless"`).
-- [ ] **M6.4** Token verification (`iss`, `aud`, `exp`, scope), live
+- [x] **M6.4** Token verification (`iss`, `aud`, `exp`, scope), live
   membership + connection check, `withUser()`, `RL_MCP`, audit for writes.
-- [ ] **M6.5** Tools: `search`, `fetch`, `list_documents`, `list_resolutions`,
+- [x] **M6.5** Tools: `search`, `fetch`, `list_documents`, `list_resolutions`,
   `get_resolution`, `list_deadlines`, `create_request`, `draft_announcement`
   — titles, hints, `outputSchema` + `structuredContent`, `cacheScope:
   private`, 20 K char cap, document text wrapped as data.
-- [ ] **M6.6** Settings → Connected assistants: list, last used, revoke.
-- [ ] **M6.7** Tests: canary T8, revocation T10 (MCP), audience and passthrough
+- [x] **M6.6** Settings → Connected assistants: list, last used, revoke.
+- [x] **M6.7** Tests: canary T8, revocation T10 (MCP), audience and passthrough
   rejection, scope step-up, MCP Inspector CLI in CI against preview (moved
   from M1.7: needs the public preview URL with the OAuth tables); a
   2026-07-28 (`server/discover`) client; the Worker size budget (the OAuth
@@ -505,6 +505,42 @@ test client: PKCE, `resource`, refresh rotation), security (T8, T10), contract
 **Closes threats:** TB5 all, AC9, AC10, AC11, LLM06.
 **Performance checks:** MCP `search` p95 ≤ 500 ms on preview; tool results ≤
 20 K chars.
+
+**As built (M6, written 2026-12-15, unverified until M8).** Migration
+`20261215100000_mcp_connections` adds `mcp_connections` (member, building,
+client, scopes, granted / last used / revoked, a per-day call counter;
+`building_id`, forced RLS, own rows only) and `announcements.status`
+(`draft` | `published`; drafts visible to the board only, published or
+discarded by the board, published ones immutable), and lets `app.audit`
+record `request.create` from an owner when the signed context carries an
+MCP connection. CIMD through `@better-auth/cimd` with a Workers-safe
+metadata fetch (https, public DNS names only, no redirects, 5 s, 64 KiB);
+DCR capped at 10 per IP per day and pruned after 30 days unused; scopes
+`documents:read` (always), `requests:write` (opt-in on the consent screen)
+and `offline_access`. `/mcp` (`src/server/mcp/handler.ts`): Origin
+allowlist, `requireMcpAuth` (signature, `iss`, `aud` =
+`MCP_RESOURCE_URL`, expiry, scope), claims parsed with zod, `RL_MCP` per
+member and building, then the live membership + connection check (revoked
+or renewed grants and removed members refused; 2,000 calls a day), then
+one stateless SDK handler for 2026-07-28 and 2025 clients. The eight
+tools run as the member through the DAL under RLS (ADR 0010 "As built").
+Settings → Connected assistants lists grants (building, permissions,
+granted, last used) with Odpojit, which revokes the row, the refresh
+tokens and the consent. Deviations: writes also share the app's
+`RL_CHAT` request key; clients that omit `resource` stay refused; the
+MCP Inspector job in CI is written but gated on the variable
+`MCP_OAUTH_PREVIEW` and a preview account (runbook:
+[`docs/mcp-connectors.md`](mcp-connectors.md)). `MCP_OAUTH` stays `off`
+in preview and production until the migrations are on Neon. Tests
+written: unit (`tests/unit/mcp/{handler,results,cimd-fetch,scopes}.test.ts`,
+`formatAgo`, `requireMcpCaller` — run during development, all passing),
+DB (`tests/db/mcp.test.ts`, policy matrix for `mcp_connections`),
+integration (`tests/integration/mcp-oauth.test.ts`: DCR, PKCE,
+`resource`, consent scopes, audience/passthrough/opaque/tampered
+refusals, refresh rotation, revocation, DCR cap, pruning), security
+(`tests/security/canary-mcp.test.ts`: T8, T10, writes audited as `mcp`);
+the DB, integration and security files run in M8. M6.8 is the user's
+manual step.
 
 ---
 

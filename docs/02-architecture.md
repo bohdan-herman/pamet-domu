@@ -731,6 +731,13 @@ MCP calls never spend the building's Claude budget: tools return data; the
 user's own assistant does the reasoning. The only AI cost is the query
 embedding (Workers AI free allocation).
 
+*As built (M6):* the tools follow this table (`src/server/mcp/tools.ts`);
+`create_request` also takes an optional `category` (default `question`),
+`draft_announcement` returns `{draftId, status: "draft", url}`, and list results carry
+`truncated` when the 20 K cap cut them. Scopes, live grant checks, CIMD,
+the DCR cap and revocation are in [ADR 0010](adr/0010-mcp-server-and-oauth.md)
+("As built"); the connector runbook is [`mcp-connectors.md`](mcp-connectors.md).
+
 ## 10. Retrieval (summary — [ADR 0009](adr/0009-retrieval-and-embeddings.md))
 
 - **Hybrid**: Postgres full-text search with a `cs_simple` configuration
@@ -829,7 +836,7 @@ close and runs on preview for 5 minutes.
 | `BETTER_AUTH_URL` | var | wrangler `vars` | no |
 | `BETTER_AUTH_SECRET` | secret | `wrangler secret put`, `.dev.vars` | **yes** |
 | `MCP_RESOURCE_URL` | var | wrangler `vars` (`https://<host>/mcp`) | no |
-| `MCP_OAUTH` | var | wrangler `vars`; `on` only where the OAuth tables exist (as built in M1.7: `off` everywhere until M6) | no |
+| `MCP_OAUTH` | var | wrangler `vars`; `on` only where the OAuth and M6 tables exist (as built in M6: still `off` everywhere until the migrations are on Neon) | no |
 | `DB_CONTEXT_HMAC_KEY` | secret | `wrangler secret put`, `.dev.vars`; also stored in `app_private.settings` by `pnpm db:set-context-key` | **yes** |
 | `HYPERDRIVE_APP`, `HYPERDRIVE_AUTH` | binding | wrangler `hyperdrive` (production) | id not secret; credentials inside Hyperdrive |
 | `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | secret | preview only (`wrangler secret put --env preview`), `.dev.vars` locally | **yes** |

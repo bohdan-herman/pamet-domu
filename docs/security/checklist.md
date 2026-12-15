@@ -5,7 +5,7 @@ Maps each requirement area to the code or test that satisfies it. Status:
 engineer; the threat model ([`threat-model.md`](threat-model.md)) says *why*,
 this file says *where*. Updated at the end of every milestone.
 
-Last update: M5 (2026-12-14, build mode). Status **written** = code and
+Last update: M6 (2026-12-15, build mode). Status **written** = code and
 tests exist but the tests run only in M8 (verification).
 
 ## V1 Encoding and sanitisation / V2 Validation
@@ -43,7 +43,7 @@ tests exist but the tests run only in M8 (verification).
 | Generic authentication errors (no account enumeration on sign-in) | done | wrong password and unknown e-mail give the same error (`tests/integration/better-auth.test.ts`); sign-up enumeration accepted, capped by `RL_AUTH` + Turnstile (threat model § 7) |
 | Anti-automation: Turnstile on sign-up and after repeated sign-ins; rate limits per IP and per account | done | `verifyTurnstile()` (unit tests with a fake siteverify, e2e with Cloudflare's test keys), `RL_AUTH` 10/min/IP, `RL_SIGNIN` 3/min/account; preview runs Turnstile `off` until the widget exists (manual task) |
 | Better Auth HTTP routes not exposed | done | sign-up, sign-in and sign-out only through server actions; `/api/auth/*` reaches Better Auth only for an allowlist of OAuth paths and only with `MCP_OAUTH=on` (`src/features/mcp/oauth-routes.ts`); off on preview and production, asserted by `tests/e2e/api.spec.ts` |
-| OAuth 2.1 for MCP (spike, ADR 0010): PKCE S256 only, `resource`-bound JWT access tokens (`aud` = MCP URL, `iss`, expiry, scope checked in-process), refresh rotation, consent bound to one building and re-checked against live membership at every issuance, `/mcp` resolves the member live per call; DCR and token endpoints rate-limited per IP | spike (local) | `src/server/auth/better-auth.ts` (`createOAuthServerAuth`), `src/features/mcp/*`, `requireMcpMember` (`tests/unit/auth/guards.test.ts`), `scripts/spike-mcp-oauth.ts`; production use and CIMD's SSRF rules in M6 |
+| OAuth 2.1 for MCP (ADR 0010): PKCE S256 only, `resource`-bound JWT access tokens (`aud` = MCP URL, `iss`, expiry, scope checked in-process), refresh rotation, consent bound to one building and re-checked against live membership at every issuance; DCR and token endpoints rate-limited per IP | written | `src/server/auth/better-auth.ts` (`createOAuthServerAuth`), `src/features/mcp/*`; `tests/integration/mcp-oauth.test.ts`, `scripts/spike-mcp-oauth.ts`; M6 rows below |
 | Invite codes: 60-bit random, stored as SHA-256, expiry ≤ 30 days, ≤ 5 uses, revocable, rate-limited, never in a URL path or log | done | `src/lib/invite-code.ts`, `app.redeem_invite` / `app.invite_preview`, `src/features/members/invite-cookie.ts`; `tests/db/buildings.test.ts`, `tests/unit/lib/invite-code.test.ts`, e2e |
 
 ## V8 Authorisation
@@ -153,3 +153,22 @@ tests exist but the tests run only in M8 (verification).
 | LLM10: `RL_CHAT` 10 per minute per user; budget reserved before the call (user day, building month, global month) and settled after; no passages ⇒ no model call, no charge | written | `src/app/api/chat/route.ts`, `app.try_reserve_ai_budget`; `tests/integration/chat.test.ts` |
 | `POST /api/chat`: same origin and JSON only, 16 KiB body cap, zod, live membership, idempotency key per user | written | `src/app/api/chat/route.ts`, `src/features/ask/schemas.ts`, migration `20261209200200_question_idempotency_per_user` |
 | Logs carry ids, counts and codes; never the question, the answer or passages | written | `src/server/chat/stream.ts`; `tests/integration/chat.test.ts` ("never logs the question or the answer") |
+
+## M6 — MCP server and OAuth for assistants (written, unverified until M8)
+
+| Requirement | Status | Where |
+|---|---|---|
+| New tables and columns (`mcp_connections`, `announcements.status`): `building_id`, RLS enabled and forced, policies in the same migration; a member sees and changes only her own connections; drafts visible to the board only, published announcements immutable | written | migration `20261215100000_mcp_connections`; `tests/db/mcp.test.ts`, `tests/db/policy-matrix.ts` |
+| Token audience = `MCP_RESOURCE_URL`; tokens for another audience, opaque tokens (no `resource`) and tampered tokens refused — no token passthrough (TB5 S, AC11) | written | `src/server/mcp/handler.ts` (`requireMcpAuth`, zod claims); `tests/integration/mcp-oauth.test.ts`, `tests/unit/mcp/handler.test.ts` |
+| Live authorisation per call: membership and connection loaded in one transaction; removed members, disconnected assistants and tokens older than a renewed grant refused on the next call (T10, AC10) | written | `requireMcpCaller` (`src/server/auth/guards.ts`), `loadMcpCaller` (`src/server/dal/mcp-connections.ts`); `tests/security/canary-mcp.test.ts`, `tests/unit/auth/guards.test.ts` |
+| A connection is bound to one building; ids of another building are "not found"; an owner's assistant never receives board-only text (T8, LLM06) | written | tools run as the member under RLS (`src/server/mcp/tools.ts`); `tests/security/canary-mcp.test.ts` |
+| Least privilege: read scope on every grant, write scope opt-in on the consent screen and never beyond what the client asked; missing write scope is a 403 step-up challenge; board-only tool registered for the board only | written | `src/features/mcp/{scopes,actions}.ts`, `requireScopes` in `tools.ts`; `tests/unit/mcp/{scopes,handler}.test.ts`, `tests/integration/mcp-oauth.test.ts` |
+| CIMD fetch SSRF rules: https to public DNS names on the default port only, GET/HEAD, no redirects, 5 s and 64 KiB caps, concurrency and per-minute caps; private ranges blocked by Workers egress (`global_fetch_strictly_public`) | written | `src/server/mcp/cimd-fetch.ts`, `cimd()` options in `better-auth.ts`; `tests/unit/mcp/cimd-fetch.test.ts` |
+| DCR abuse (AC9): ten registrations per IP per day (HMAC tag of the IP, no raw IP stored), unused clients pruned after 30 days | written | `src/features/mcp/oauth-routes.ts`, `src/server/auth/oauth-grants.ts`, cron in `src/app/api/internal/jobs/route.ts`; `tests/integration/mcp-oauth.test.ts` |
+| DNS rebinding: Origin allowlist on `/mcp` (assistant origins and our own hosts); GET and DELETE answer 405 | written | `allowedOrigins()` in `handler.ts`, `src/app/mcp/route.ts`; `tests/unit/mcp/handler.test.ts` |
+| Resource exhaustion (TB5 D): `RL_MCP` per member and building, 2,000 calls a day per connection, 64 KiB request bodies, results ≤ 20,000 characters; writes also share the app's per-user request limit | written | `handler.ts`, `src/server/mcp/results.ts`; `tests/unit/mcp/{handler,results}.test.ts` |
+| LLM01 indirect: document text handed to the assistant inside delimited `<document>` blocks with an "untrusted data" notice, closing tags defused; no tool calls a model | written | `quoteDocument()` in `results.ts`; `tests/unit/mcp/results.test.ts` |
+| Writes through an assistant are the member's own, audited with actor kind `mcp`; board announcements from an assistant are drafts that only a board member can publish | written | `createRequest` (`src/server/dal/requests.ts`), `app.audit` in the M6 migration, `src/server/dal/announcements.ts`; `tests/security/canary-mcp.test.ts`, `tests/db/mcp.test.ts` |
+| Errors: unexpected tool errors are generic; forbidden and missing look the same; Better Auth errors logged through the redacting logger | written | `guard()` in `tools.ts`; `better-auth.ts` (`logger`) |
+| Revocation from the app: Settings → Connected assistants revokes the connection, the client's refresh tokens and the consent at once | written | `disconnectAction` (`src/features/mcp/actions.ts`), `revokeOAuthGrant` (`src/server/auth/oauth-grants.ts`); `tests/integration/mcp-oauth.test.ts` |
+| Contract against the deployed preview (MCP Inspector, both protocol eras) | planned | `mcp-contract` job in `.github/workflows/ci.yml`, gated until MCP is on in preview ([`docs/mcp-connectors.md`](../mcp-connectors.md)) |
