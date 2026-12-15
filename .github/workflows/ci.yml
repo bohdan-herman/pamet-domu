@@ -148,3 +148,68 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm exec playwright test tests/e2e/api.spec.ts tests/e2e/security-headers.spec.ts --project desktop
+
+  mcp-contract:
+    name: MCP contract (Inspector CLI against preview)
+    needs: [deploy-preview]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      MCP_URL: https://pamet-domu-preview.bohdan-herman.workers.dev/mcp
+      # Repository variable, set to "on" only after the OAuth and M6
+      # migrations are on the preview Neon branch and MCP_OAUTH is on there.
+      MCP_PREVIEW: ${{ vars.MCP_OAUTH_PREVIEW }}
+      # A dedicated preview account with exactly one building (docs/mcp-connectors.md).
+      MCP_CI_EMAIL: ${{ secrets.MCP_CI_EMAIL }}
+      MCP_CI_PASSWORD: ${{ secrets.MCP_CI_PASSWORD }}
+    steps:
+      - name: Check that the preview serves MCP
+        id: gate
+        run: |
+          if [ "$MCP_PREVIEW" = "on" ] && [ -n "$MCP_CI_EMAIL" ] && [ -n "$MCP_CI_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::MCP contract skipped: set the variable MCP_OAUTH_PREVIEW=on and the secrets MCP_CI_EMAIL, MCP_CI_PASSWORD once MCP is on in preview."
+          fi
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.gate.outputs.enabled == 'true'
+        name: Unauthenticated surface (401 challenge, metadata, 405)
+        run: |
+          set -euo pipefail
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "$MCP_URL")
+          test "$status" = 401
+          curl -s -D - -o /dev/null -X POST -H 'content-type: application/json' -d '{}' "$MCP_URL" \
+            | grep -i '^www-authenticate: Bearer.*resource_metadata='
+          curl -sf "${MCP_URL%/mcp}/.well-known/oauth-protected-resource/mcp" | jq -e --arg r "$MCP_URL" '.resource == $r'
+          curl -sf "${MCP_URL%/mcp}/.well-known/oauth-authorization-server/api/auth" \
+            | jq -e '(.code_challenge_methods_supported | index("S256")) and .client_id_metadata_document_supported == true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$MCP_URL")" = 405
+      - if: steps.gate.outputs.enabled == 'true'
+        name: Get an access token through the OAuth flow
+        id: token
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          token=$(node scripts/mcp-ci-token.ts "$MCP_URL")
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.enabled == 'true'
+        name: Inspector CLI (2025 and 2026-07-28 eras)
+        env:
+          TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -euo pipefail
+          inspector() {
+            pnpm dlx @modelcontextprotocol/inspector@2.19.0 --cli "$MCP_URL" --transport http \
+              --header "Authorization: Bearer $TOKEN" --format json "$@"
+          }
+          for era in legacy modern; do
+            inspector --protocol-era "$era" --method tools/list --strict > "tools-$era.json"
+            jq -e '[.tools[] | select(.title and .outputSchema and (.annotations.readOnlyHint != null) and (.annotations.destructiveHint == false))] | length == (input | .tools | length)' \
+              "tools-$era.json" "tools-$era.json"
+            inspector --protocol-era "$era" --method tools/call --tool-name list_deadlines \
+              --tool-arg withinDays=90 > "deadlines-$era.json"
+            jq -e '.structuredContent.deadlines | type == "array"' "deadlines-$era.json"
+          done

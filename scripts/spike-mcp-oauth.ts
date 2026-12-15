@@ -1,30 +1,34 @@
 // node scripts/spike-mcp-oauth.ts [base=http://localhost:8792]
-// M1.7 spike (ADR 0010): an MCP client's whole OAuth journey against the Worker
-// under workerd with MCP_OAUTH=on and the oauth_provider migration applied:
-// discovery (401 → RFC 9728 → RFC 8414), dynamic registration of a public
-// client, authorize with PKCE S256 and `resource`, sign-in and consent with a
-// building in a real browser, the code exchange, the token's audience and
-// building, then /mcp: initialize, tools/list and tools/call whoami (resolved
-// through the DAL under RLS), a tampered token, and refresh-token rotation.
+// M1.7 spike, extended for M6 (ADR 0010): an MCP client's whole OAuth journey
+// against the Worker under workerd with MCP_OAUTH=on and the OAuth and M6
+// migrations applied: discovery (401 → RFC 9728 → RFC 8414), dynamic
+// registration of a public client, authorize with PKCE S256 and `resource`,
+// sign-in and consent with a building in a real browser (requests left
+// unticked), the code exchange, the token's audience, building and scopes,
+// then /mcp: a 2025 initialize and a 2026-07-28 server/discover, tools/list,
+// list_deadlines and list_documents through the DAL under RLS, the step-up
+// challenge for create_request, a tampered token, and refresh rotation.
 // Creates a throwaway account (@test.invalid) and a building in that database.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { chromium } from "@playwright/test";
+import {
+  authorizeInBrowser,
+  authorizeRequest,
+  discover,
+  exchangeCode,
+  jwtParts,
+  json,
+  registerClient,
+  tokenRequest,
+} from "./lib/mcp-oauth-client.ts";
 
 const BASE = process.argv[2] ?? "http://localhost:8792";
 const MCP = `${BASE}/mcp`;
-const REDIRECT = "http://127.0.0.1:47123/callback";
 const PASSWORD = "correct horse battery staple";
-const b64url = (bytes: Buffer) => bytes.toString("base64url");
 
 function check(ok: unknown, what: string): asserts ok {
   if (!ok) throw new Error(`FAILED: ${what}`);
   console.log(`ok  ${what}`);
-}
-
-async function json<T>(response: Response): Promise<T> {
-  if (!response.ok)
-    throw new Error(`${response.url} → ${response.status} ${await response.text()}`);
-  return (await response.json()) as T;
 }
 
 const rpc = (token: string, id: number, method: string, params: object) =>
@@ -49,66 +53,26 @@ async function rpcResult(
 }
 
 // 1. Discovery, starting from an unauthenticated call (MCP authorization § 2.3)
-const challenge = await fetch(MCP, {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: "{}",
-});
-const wwwAuthenticate = challenge.headers.get("www-authenticate") ?? "";
-check(challenge.status === 401, "/mcp without a token → 401");
-const prmUrl = /resource_metadata="([^"]+)"/.exec(wwwAuthenticate)?.[1];
-check(prmUrl, `WWW-Authenticate names the resource metadata (${wwwAuthenticate})`);
-const prm = await json<{ resource: string; authorization_servers: string[] }>(await fetch(prmUrl));
+const { challenge, wwwAuthenticate, prm, issuer, as } = await discover(MCP);
+check(challenge.status === 401, `/mcp without a token → 401 (${wwwAuthenticate})`);
 check(prm.resource === MCP, "protected-resource metadata: resource = MCP URL");
-const issuer = new URL(prm.authorization_servers[0] ?? "");
-const as = await json<Record<string, unknown>>(
-  await fetch(`${issuer.origin}/.well-known/oauth-authorization-server${issuer.pathname}`),
-);
 check(as.issuer === issuer.href, "authorization-server metadata: issuer");
-check((as.code_challenge_methods_supported as string[]).includes("S256"), "AS metadata: PKCE S256");
-check(
-  (as.token_endpoint_auth_methods_supported as string[]).includes("none"),
-  "AS metadata: public clients",
-);
+check(as.code_challenge_methods_supported.includes("S256"), "AS metadata: PKCE S256");
+check(as.token_endpoint_auth_methods_supported.includes("none"), "AS metadata: public clients");
 check(
   as.authorization_response_iss_parameter_supported === true,
   "AS metadata: iss in responses (RFC 9207)",
 );
+check(
+  as.client_id_metadata_document_supported === true,
+  "AS metadata: client ID metadata documents",
+);
 
 // 2. Dynamic client registration (DCR) of a public client with a loopback redirect
-const client = await json<{ client_id: string }>(
-  await fetch(String(as.registration_endpoint), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      client_name: "M1.7 spike client",
-      redirect_uris: [REDIRECT],
-      token_endpoint_auth_method: "none",
-      grant_types: ["authorization_code", "refresh_token"],
-      response_types: ["code"],
-      scope: "documents:read offline_access",
-    }),
-  }),
-);
-check(client.client_id, "client registered (DCR, token_endpoint_auth_method none)");
+const clientId = await registerClient(as, "M6 smoke client");
+check(clientId, "client registered (DCR, token_endpoint_auth_method none)");
 
 // 3. A member with a building, then authorize in a fresh browser: sign-in, consent
-const verifier = b64url(randomBytes(32));
-const state = b64url(randomBytes(16));
-const authorize = new URL(String(as.authorization_endpoint));
-for (const [name, value] of Object.entries({
-  response_type: "code",
-  client_id: client.client_id,
-  redirect_uri: REDIRECT,
-  scope: "documents:read offline_access",
-  state,
-  code_challenge: b64url(createHash("sha256").update(verifier).digest()),
-  code_challenge_method: "S256",
-  resource: MCP,
-})) {
-  authorize.searchParams.set(name, value);
-}
-
 const browser = await chromium.launch();
 const email = `spike-${randomUUID()}@test.invalid`;
 const setup = await (await browser.newContext({ baseURL: BASE })).newPage();
@@ -129,100 +93,125 @@ await setup.getByRole("heading", { level: 1, name: "Dům pro MCP spike" }).waitF
 const buildingId = /\/b\/([0-9a-f-]{36})/.exec(setup.url())?.[1];
 check(buildingId, "member created a building");
 
-const context = await browser.newContext({ baseURL: BASE });
-let callback: URL | undefined;
-await context.route(`${REDIRECT}**`, async (route) => {
-  callback = new URL(route.request().url());
-  await route.fulfill({ status: 200, contentType: "text/plain", body: "done" });
-});
-const page = await context.newPage();
-await page.goto(authorize.href);
-await page.waitForURL(
-  /\/sign-in\?next=%2Fcs%2Foauth%2Fcontinue|\/sign-in\?next=\/cs\/oauth\/continue/,
+const authorize = authorizeRequest(as, clientId, MCP);
+const callback = await authorizeInBrowser(
+  browser,
+  authorize.url,
+  { email, password: PASSWORD, allowWrite: false },
+  async (page) => {
+    check(
+      await page.getByRole("heading", { name: /M6 smoke client chce přístup/ }).isVisible(),
+      "consent screen names the client",
+    );
+    check(
+      !(await page.getByRole("checkbox", { name: /Vytvářet požadavky/ }).isChecked()),
+      "consent: creating requests is offered unticked",
+    );
+  },
 );
-check(true, "authorize without a session → our sign-in page");
-await page.getByLabel("E-mail").fill(email);
-await page.getByLabel("Heslo", { exact: true }).fill(PASSWORD);
-await page.getByRole("button", { name: "Přihlásit se" }).click();
-await page.waitForURL(/\/oauth\/consent\?/);
 check(
-  await page.getByRole("heading", { name: /M1\.7 spike client chce přístup/ }).isVisible(),
-  "consent screen names the client",
+  callback.searchParams.get("state") === authorize.state,
+  "redirected back with the same state",
 );
-await page.getByRole("button", { name: "Povolit" }).click(); // no building chosen yet? one building → preselected
-await page.waitForURL(`${REDIRECT}**`);
-check(callback?.searchParams.get("state") === state, "redirected back with the same state");
-check(callback?.searchParams.get("iss") === issuer.href, "iss in the authorization response");
-const code = callback?.searchParams.get("code");
+check(callback.searchParams.get("iss") === issuer.href, "iss in the authorization response");
+const code = callback.searchParams.get("code");
 check(code, "authorization code issued");
 
 // 4. Code → tokens (PKCE verifier, resource)
-const tokenRequest = (body: Record<string, string>) =>
-  fetch(String(as.token_endpoint), {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(body),
-  });
-const tokens = await json<{ access_token: string; refresh_token?: string; token_type: string }>(
-  await tokenRequest({
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: REDIRECT,
-    client_id: client.client_id,
-    code_verifier: verifier,
-    resource: MCP,
-  }),
-);
-const [header, payload] = tokens.access_token
-  .split(".")
-  .slice(0, 2)
-  .map((part) => JSON.parse(Buffer.from(part, "base64url").toString()) as Record<string, unknown>);
-check(header?.typ === "at+jwt", `access token is a JWT (alg ${String(header?.alg)}, typ at+jwt)`);
-const audience = ([] as unknown[]).concat(payload?.aud);
+const tokens = await exchangeCode(as, {
+  code,
+  clientId,
+  verifier: authorize.verifier,
+  resource: MCP,
+});
+const [header, payload] = jwtParts(tokens.access_token);
+check(header.typ === "at+jwt", `access token is a JWT (alg ${String(header.alg)}, typ at+jwt)`);
+const audience = ([] as unknown[]).concat(payload.aud);
 check(audience.length === 1 && audience[0] === MCP, `aud = ${MCP}`);
-check(payload?.iss === issuer.href, "iss = the authorization server");
-check(payload?.building_id === buildingId, "the token is bound to the chosen building");
+check(payload.iss === issuer.href, "iss = the authorization server");
+check(payload.building_id === buildingId, "the token is bound to the chosen building");
 check(tokens.refresh_token, "refresh token issued (offline_access)");
+check(
+  !String(payload.scope).includes("requests:write"),
+  "scope without requests:write (left unticked)",
+);
 
-// 5. /mcp with the token: initialize, tools/list, whoami through the DAL and RLS
+// 5. /mcp with the token: both eras, the tools, data through the DAL and RLS
 const init = await rpcResult(
   await rpc(tokens.access_token, 1, "initialize", {
     protocolVersion: "2025-06-18",
     capabilities: {},
-    clientInfo: { name: "m1.7-spike", version: "0" },
+    clientInfo: { name: "m6-smoke", version: "0" },
   }),
 );
 check(
   init.result?.protocolVersion,
   `initialize (2025-era client) → ${String(init.result?.protocolVersion)}`,
 );
-const tools = await rpcResult(await rpc(tokens.access_token, 2, "tools/list", {}));
-const whoamiTool = (
-  tools.result?.tools as { name: string; annotations?: Record<string, unknown> }[]
-).find((t) => t.name === "whoami");
-check(whoamiTool?.annotations?.readOnlyHint === true, "tools/list: whoami, readOnlyHint");
-const whoami = await rpcResult(
-  await rpc(tokens.access_token, 3, "tools/call", { name: "whoami", arguments: {} }),
+const discovered = await rpcResult(
+  await fetch(MCP, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${tokens.access_token}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2026-07-28",
+      "mcp-method": "server/discover",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "server/discover",
+      params: {
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": { name: "m6-smoke", version: "0" },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+      },
+    }),
+  }),
 );
-const result = whoami.result?.structuredContent as {
-  building?: { id: string; name: string };
-  role?: string;
-};
+check(discovered.result, "server/discover (2026-07-28 client)");
+const tools = await rpcResult(await rpc(tokens.access_token, 3, "tools/list", {}));
+const listed = (
+  tools.result?.tools as { name: string; title?: string; annotations?: Record<string, unknown> }[]
+).map((t) => t.name);
 check(
-  result?.building?.id === buildingId && result.building.name === "Dům pro MCP spike",
-  "whoami: the building, read under RLS",
+  ["search", "fetch", "list_deadlines", "create_request", "draft_announcement"].every((name) =>
+    listed.includes(name),
+  ),
+  `tools/list (board): ${listed.join(", ")}`,
 );
-check(result?.role === "board", "whoami: the live role");
+const deadlines = await rpcResult(
+  await rpc(tokens.access_token, 4, "tools/call", {
+    name: "list_deadlines",
+    arguments: { withinDays: 90 },
+  }),
+);
+check(
+  Array.isArray((deadlines.result?.structuredContent as { deadlines?: unknown })?.deadlines),
+  "list_deadlines: structured result under RLS",
+);
+const step = await rpc(tokens.access_token, 5, "tools/call", {
+  name: "create_request",
+  arguments: { subject: "Test", body: "Test", idempotencyKey: randomUUID() },
+});
+check(
+  step.status === 403 &&
+    (step.headers.get("www-authenticate") ?? "").includes('error="insufficient_scope"'),
+  "create_request without requests:write → 403 step-up challenge",
+);
 
 const tampered = `${tokens.access_token.slice(0, -2)}AA`;
-check((await rpc(tampered, 4, "tools/list", {})).status === 401, "a tampered token → 401");
+check((await rpc(tampered, 6, "tools/list", {})).status === 401, "a tampered token → 401");
 
 // 6. Refresh-token rotation
 const refreshed = await json<{ access_token: string; refresh_token?: string }>(
-  await tokenRequest({
+  await tokenRequest(as, {
     grant_type: "refresh_token",
     refresh_token: tokens.refresh_token,
-    client_id: client.client_id,
+    client_id: clientId,
     resource: MCP,
   }),
 );
@@ -231,12 +220,12 @@ check(
   "refresh rotates the refresh token",
 );
 const again = await rpcResult(
-  await rpc(refreshed.access_token, 5, "tools/call", { name: "whoami", arguments: {} }),
+  await rpc(refreshed.access_token, 7, "tools/call", { name: "list_documents", arguments: {} }),
 );
 check(
-  (again.result?.structuredContent as { building?: { id: string } })?.building?.id === buildingId,
-  "the refreshed token works",
+  Array.isArray((again.result?.structuredContent as { items?: unknown })?.items),
+  "the refreshed token works (list_documents)",
 );
 
 await browser.close();
-console.log("\nM1.7 spike: all checks passed");
+console.log("\nMCP OAuth smoke: all checks passed");
