@@ -39,7 +39,8 @@
     "contracts": "Contracts",
     "inspections": "Inspections",
     "more": "More",
-    "boardOnly": "board only"
+    "boardOnly": "board only",
+    "connections": "Assistants"
   },
   "Auth": {
     "signInTitle": "Sign in",
@@ -289,9 +290,9 @@
     "pageTitle": "Allow access",
     "title": "{client} wants access to Paměť domu",
     "redirect": "After you answer, you return to",
-    "permissions": "It may",
-    "scopeRead": "read the documents, resolutions and deadlines you may see",
-    "same": "{client} sees exactly what you see in the app, and only in the building you choose.",
+    "permissions": "Permissions",
+    "scopeRead": "Read the documents, resolutions and deadlines you may see",
+    "same": "{client} sees exactly what you see in the app, and only in the building you choose. You can remove access at any time in Settings → Connected assistants.",
     "unknown": "We don’t know this application. Continue only if you added it yourself.",
     "building": "Building",
     "buildingHint": "Access covers one building.",
@@ -300,7 +301,11 @@
     "allow": "Allow",
     "deny": "Deny",
     "invalid": "This access request is not valid or has expired. Start connecting again in your application.",
-    "noBuilding": "You’re not in any building you could allow access to yet."
+    "noBuilding": "You’re not in any building you could allow access to yet.",
+    "scopeReadRequired": "The connection doesn’t work without it.",
+    "scopeWrite": "Create requests to the board in your name",
+    "scopeWriteHint": "Only when you ask your assistant to. For board members it also allows preparing a draft announcement; publishing stays in the app.",
+    "clientAddress": "The application identifies itself as"
   },
   "Documents": {
     "title": "Documents",
@@ -1134,5 +1139,31 @@
       "discarded": "Draft discarded.",
       "gone": "This draft no longer exists. Someone else on the board may have published or discarded it meanwhile."
     }
+  },
+  "Connections": {
+    "title": "Connected assistants",
+    "empty": "You can also use Paměť domu from your own Claude or ChatGPT.",
+    "howTo": "How to connect",
+    "unnamed": "Unnamed assistant",
+    "scopeRead": "Read documents and registers",
+    "scopeWrite": "Create requests",
+    "connectedOn": "Connected {date}",
+    "lastUsed": "last used {ago}",
+    "neverUsed": "not used yet",
+    "disconnect": "Disconnect",
+    "disconnectNamed": "Disconnect: {client} · {building}",
+    "confirmTitle": "Disconnect {client}?",
+    "confirmBody": "It loses access at once. Connecting it again needs a new permission.",
+    "keep": "Keep",
+    "disconnected": "Assistant disconnected.",
+    "howToTitle": "How to connect an assistant",
+    "step1": "In Claude or ChatGPT, add a custom connector (MCP server).",
+    "step2": "Enter this address:",
+    "step3": "Sign in to Paměť domu, choose the building and allow access.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "address": "MCP server address",
+    "privacy": "The assistant sees exactly what you see in the app, and only in the building you choose. Your own assistant does the answering; Paměť domu only hands it documents with links.",
+    "unavailable": "Connecting assistants isn’t switched on in this installation yet."
   }
 }

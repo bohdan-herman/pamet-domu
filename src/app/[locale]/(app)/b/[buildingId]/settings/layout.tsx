@@ -5,7 +5,8 @@ import { memberOnPage } from "@/server/auth/pages";
 
 /**
  * Settings (04-screens § 14, design review M1, m-4): one page title, the
- * sections as tabs under it (C§7). Owners have two: their units and AI usage.
+ * sections as tabs under it (C§7). Owners have three: their units, AI usage
+ * and their connected assistants (M6).
  */
 export default async function SettingsLayout({
   children,
@@ -30,10 +31,12 @@ export default async function SettingsLayout({
               { href: `${base}/units`, label: t("units") },
               { href: `${base}/invites`, label: t("invites") },
               { href: `${base}/usage`, label: t("usage") },
+              { href: `${base}/connections`, label: t("connections") },
             ]
           : [
               { href: `${base}/units`, label: t("units") },
               { href: `${base}/usage`, label: t("usage") },
+              { href: `${base}/connections`, label: t("connections") },
             ]
         ).map((s) => (
           <NavLink key={s.href} href={s.href} className="tab shrink-0">

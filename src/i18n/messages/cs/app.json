@@ -39,7 +39,8 @@
     "contracts": "Smlouvy",
     "inspections": "Revize",
     "more": "Více",
-    "boardOnly": "jen výbor"
+    "boardOnly": "jen výbor",
+    "connections": "Asistenti"
   },
   "Auth": {
     "signInTitle": "Přihlásit se",
@@ -289,9 +290,9 @@
     "pageTitle": "Povolit přístup",
     "title": "{client} chce přístup k Paměti domu",
     "redirect": "Po odpovědi se vrátíte na",
-    "permissions": "Smí",
-    "scopeRead": "číst dokumenty, usnesení a termíny, které smíte vidět vy",
-    "same": "{client} uvidí přesně to, co vidíte vy v aplikaci, a jen v domě, který vyberete.",
+    "permissions": "Oprávnění",
+    "scopeRead": "Číst dokumenty, usnesení a termíny, které smíte vidět",
+    "same": "{client} uvidí přesně to, co vidíte vy v aplikaci, a jen v domě, který vyberete. Přístup můžete kdykoli odebrat v Nastavení → Připojení asistenti.",
     "unknown": "Tuto aplikaci neznáme. Pokračujte, jen pokud jste ji přidali sami.",
     "building": "Dům",
     "buildingHint": "Přístup platí pro jeden dům.",
@@ -300,7 +301,11 @@
     "allow": "Povolit",
     "deny": "Zamítnout",
     "invalid": "Žádost o přístup neplatí nebo vypršela. Začněte připojení znovu ve své aplikaci.",
-    "noBuilding": "Zatím nejste v žádném domě, ke kterému by šlo přístup povolit."
+    "noBuilding": "Zatím nejste v žádném domě, ke kterému by šlo přístup povolit.",
+    "scopeReadRequired": "Bez toho připojení nefunguje.",
+    "scopeWrite": "Vytvářet požadavky výboru vaším jménem",
+    "scopeWriteHint": "Jen když o to asistenta požádáte. Členům výboru také dovolí připravit koncept oznámení; zveřejnit ho jde jen v aplikaci.",
+    "clientAddress": "Aplikace se prokazuje adresou"
   },
   "Documents": {
     "title": "Dokumenty",
@@ -1134,5 +1139,31 @@
       "discarded": "Návrh je zahozený.",
       "gone": "Tento návrh už neexistuje. Možná ho mezitím zveřejnil nebo zahodil někdo jiný z výboru."
     }
+  },
+  "Connections": {
+    "title": "Připojení asistenti",
+    "empty": "Paměť domu můžete používat i ze svého Claude nebo ChatGPT.",
+    "howTo": "Jak připojit",
+    "unnamed": "Asistent bez názvu",
+    "scopeRead": "Číst dokumenty a rejstříky",
+    "scopeWrite": "Vytvářet požadavky",
+    "connectedOn": "Připojeno {date}",
+    "lastUsed": "naposledy {ago}",
+    "neverUsed": "zatím nepoužito",
+    "disconnect": "Odpojit",
+    "disconnectNamed": "Odpojit: {client} · {building}",
+    "confirmTitle": "Odpojit {client}?",
+    "confirmBody": "Přestane mít přístup okamžitě. Znovu ho připojíte jen novým povolením.",
+    "keep": "Ponechat",
+    "disconnected": "Asistent je odpojený.",
+    "howToTitle": "Jak připojit asistenta",
+    "step1": "V Claude nebo ChatGPT přidejte vlastní konektor (MCP server).",
+    "step2": "Jako adresu vložte:",
+    "step3": "Přihlaste se do Paměti domu, vyberte dům a povolte přístup.",
+    "copy": "Kopírovat",
+    "copied": "Zkopírováno",
+    "address": "Adresa MCP serveru",
+    "privacy": "Asistent uvidí přesně to, co vidíte vy v aplikaci, a jen v domě, který vyberete. Odpovídá váš vlastní asistent; Paměť domu mu jen předá dokumenty s odkazy.",
+    "unavailable": "Připojení asistentů zatím není v této instalaci zapnuté."
   }
 }

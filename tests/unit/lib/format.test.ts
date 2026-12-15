@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatPercent,
   formatShare,
+  formatAgo,
   formatWhen,
   pragueToday,
 } from "@/lib/format";
@@ -51,6 +52,21 @@ describe("format", () => {
     expect(formatWhen("cs", new Date("2025-03-01T10:00:00Z"), now)).toBe("1.\u00a03.\u00a02025");
     expect(formatDateTime("cs", new Date("2026-12-08T19:41:00Z"))).toBe(
       "8.\u00a012.\u00a02026\u00a020:41",
+    );
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  it("says how long ago in the largest whole unit", () => {
+    expect(formatAgo("cs", new Date("2026-12-15T11:59:30Z"), now)).toBe("nyní");
+    expect(formatAgo("cs", new Date("2026-12-15T11:55:00Z"), now)).toBe("před 5 min");
+    expect(formatAgo("cs", new Date("2026-12-15T10:00:00Z"), now)).toBe("před 2 h");
+    expect(formatAgo("en", new Date("2026-12-14T11:00:00Z"), now)).toBe("yesterday");
+  });
+  it("falls back to the date after a week", () => {
+    expect(formatAgo("cs", new Date("2026-12-01T10:00:00Z"), now)).toBe(
+      formatDate("cs", new Date("2026-12-01T10:00:00Z")),
     );
   });
 });

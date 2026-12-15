@@ -113,3 +113,20 @@ export function formatWhen(locale: Locale, date: Date, now: Date = new Date()): 
 export function formatDateTime(locale: Locale, date: Date): string {
   return `${formatDate(locale, date)}${NBSP}${formatTime(date)}`;
 }
+
+/**
+ * How long ago, in the largest whole unit (04-screens § 15 "naposledy před
+ * 2 h"): minutes, hours, days, then the date. Under a minute is "now".
+ */
+export function formatAgo(locale: Locale, date: Date, now: Date = new Date()): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - date.getTime()) / 1000));
+  const relative = new Intl.RelativeTimeFormat(intlLocale[locale], {
+    numeric: "auto",
+    style: "short",
+  });
+  if (seconds < 60) return relative.format(0, "second");
+  if (seconds < 3_600) return relative.format(-Math.floor(seconds / 60), "minute");
+  if (seconds < 86_400) return relative.format(-Math.floor(seconds / 3_600), "hour");
+  if (seconds < 7 * 86_400) return relative.format(-Math.floor(seconds / 86_400), "day");
+  return formatDate(locale, date);
+}

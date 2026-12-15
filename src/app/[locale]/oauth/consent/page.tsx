@@ -7,6 +7,7 @@ import { HeaderAccount } from "@/components/header-account";
 import { pageMainClass, SiteChrome } from "@/components/site-chrome";
 import { Alert } from "@/components/ui/form-alert";
 import { ConsentForm } from "@/features/mcp/components/consent-form";
+import { metadataClientHost, requestedScopes } from "@/features/mcp/scopes";
 import { pageLocale } from "@/i18n/locale";
 import { typeset } from "@/lib/typeset";
 import { userOnPage } from "@/server/auth/pages";
@@ -22,10 +23,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * OAuth consent for an MCP client (04-screens § 15, ADR 0010; M1.7 spike):
- * which application, where it returns, one building, what it may read.
- * The query is Better Auth's signed authorize request; it is checked here
- * and again when the answer is posted.
+ * OAuth consent for an MCP client (04-screens § 15, ADR 0010): which
+ * application (a Client ID Metadata Document client by its address, a
+ * dynamically registered one with a warning), where it returns, one
+ * building, reading (always) and creating requests (opt-in). The query is
+ * Better Auth's signed authorize request; it is checked here and again
+ * when the answer is posted.
  */
 export default async function ConsentPage({ params, searchParams }: Props) {
   const locale = await pageLocale(params);
@@ -49,8 +52,11 @@ export default async function ConsentPage({ params, searchParams }: Props) {
         .catch(() => null)
     : null;
   const buildings = client ? await listMyBuildings(user) : [];
-  const name = client?.client_name ?? query.get("client_id") ?? "";
+  const clientId = query.get("client_id") ?? "";
+  const name = client?.client_name ?? clientId;
+  const clientHost = metadataClientHost(clientId);
   const redirectHost = URL.parse(query.get("redirect_uri") ?? "")?.host ?? "";
+  const asksWrite = requestedScopes(query).includes("requests:write");
 
   return (
     <SiteChrome locale={locale} actions={<HeaderAccount locale={locale} />}>
@@ -66,19 +72,18 @@ export default async function ConsentPage({ params, searchParams }: Props) {
           ) : (
             <>
               <dl className="flex flex-col gap-3 text-sm">
+                {clientHost ? (
+                  <div>
+                    <dt className="text-ink-muted">{t("clientAddress")}</dt>
+                    <dd className="font-mono">{clientHost}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt className="text-ink-muted">{t("redirect")}</dt>
                   <dd className="font-mono">{redirectHost}</dd>
                 </div>
-                <div>
-                  <dt className="text-ink-muted">{t("permissions")}</dt>
-                  <dd>{typeset(locale, t("scopeRead"))}</dd>
-                </div>
               </dl>
-              <Alert tone="info">{typeset(locale, t("unknown"))}</Alert>
-              <p className="text-sm text-ink-muted">
-                {typeset(locale, t("same", { client: name }))}
-              </p>
+              {clientHost ? null : <Alert tone="info">{typeset(locale, t("unknown"))}</Alert>}
               <ConsentForm
                 locale={locale}
                 oauthQuery={oauthQuery}
@@ -89,13 +94,22 @@ export default async function ConsentPage({ params, searchParams }: Props) {
                     .filter(Boolean)
                     .join(" · "),
                 }))}
+                asksWrite={asksWrite}
                 labels={{
                   building: t("building"),
                   buildingHint: t("buildingHint"),
+                  permissions: t("permissions"),
+                  scopeRead: typeset(locale, t("scopeRead")),
+                  scopeReadRequired: t("scopeReadRequired"),
+                  scopeWrite: typeset(locale, t("scopeWrite")),
+                  scopeWriteHint: typeset(locale, t("scopeWriteHint")),
                   allow: t("allow"),
                   deny: t("deny"),
                 }}
               />
+              <p className="text-sm text-ink-muted">
+                {typeset(locale, t("same", { client: name }))}
+              </p>
             </>
           )}
         </div>
