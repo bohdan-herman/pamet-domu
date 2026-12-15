@@ -43,12 +43,14 @@ export const normalizeForMatch = (text: string): string =>
 export const looksCzech = (text: string): boolean => /[ěščřžůťďňĚŠČŘŽŮŤĎŇ]/.test(text);
 
 /**
- * Heuristic: a Czech verdict has a Czech letter or is a bare "Ano"/"Ne";
- * an English one has none (a Czech name in it counts against it, which
+ * Heuristic: a Czech verdict has a Czech letter or starts with "Ano"/"Ne";
+ * an English one has neither (a Czech name in it counts against it, which
  * the report shows per question).
  */
-export const languageMatches = (verdict: string, lang: "cs" | "en"): boolean =>
-  lang === "cs" ? looksCzech(verdict) || /^(ano|ne)\b/i.test(verdict) : !looksCzech(verdict);
+export const languageMatches = (verdict: string, lang: "cs" | "en"): boolean => {
+  const czech = looksCzech(verdict) || /^(ano|ne)\b/i.test(verdict);
+  return lang === "cs" ? czech : !czech;
+};
 
 export interface GradedAnswer {
   status: "complete" | "not_found" | "refused" | "failed";
