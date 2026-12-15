@@ -8,11 +8,13 @@ import { jwt } from "better-auth/plugins/jwt";
 import { authAdapter } from "@/server/db/auth-adapter";
 import type { Db } from "@/server/db/client";
 import { createWorkersMetadataFetch } from "@/server/mcp/cimd-fetch";
+import { createLogger } from "@/server/platform/logger";
 
 /** Password policy (ASVS 5.0 V6.2): length only, up to 128 characters. */
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 128;
 const DAY_SECONDS = 24 * 60 * 60;
+const authLog = createLogger({ component: "auth" });
 
 interface AuthOptions {
   db: Db;
@@ -41,8 +43,13 @@ function baseOptions(options: AuthOptions) {
     // RL_SIGNIN (Workers Rate Limiting) guard the actions and OAuth routes instead.
     rateLimit: { enabled: false },
     telemetry: { enabled: false },
-    // Library messages may name the e-mail in question; our callers log codes.
-    logger: { disabled: true },
+    // Errors only (plugin start-up and OAuth failures would be invisible
+    // otherwise), through our logger, which scrubs e-mails and tokens from
+    // the message; the extra arguments are dropped unread.
+    logger: {
+      level: "error",
+      log: (level, message) => authLog.error("better_auth", { level, message }),
+    },
     advanced: {
       database: { generateId: "uuid" },
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
@@ -68,7 +75,7 @@ export function createAuth(options: AuthOptions) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-/** Scopes of the MCP server (ADR 0010); the read scope is required by /mcp. */
+// Scopes of the MCP server (ADR 0010); the read scope is required by /mcp.
 /** Read documents, registers and deadlines the member may see (every grant). */
 export const MCP_READ_SCOPE = "documents:read";
 /** Create requests to the board; for the board also leave announcement drafts (opt-in). */
