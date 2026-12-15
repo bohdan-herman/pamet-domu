@@ -37,6 +37,7 @@
     "db:setup:local": "pnpm db:up && pnpm db:migrate && APP_USER_PASSWORD=app_user_local AUTH_SVC_PASSWORD=auth_svc_local pnpm db:bootstrap-roles && node --env-file=.dev.vars scripts/db-set-context-key.ts",
     "db:owner": "node scripts/owner.ts",
     "db:seed": "node --env-file-if-exists=.dev.vars scripts/db-seed.ts",
+    "seed:demo": "node --env-file-if-exists=.dev.vars scripts/seed-demo.ts",
     "seed:render": "node scripts/seed-render.ts",
     "check:context-isolation": "node scripts/check-context-isolation.ts",
     "check:queue": "node scripts/check-queue.ts",
