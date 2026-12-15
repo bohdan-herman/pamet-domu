@@ -9,7 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BoardViewer, MemberViewer } from "@/server/auth/guards";
 import { parseFamilyOutput } from "@/server/ai/schemas/extraction";
-import { createUpload, markUploaded } from "@/server/dal/documents";
+import { createUpload, markUploaded, setPublished } from "@/server/dal/documents";
 import { listInspections, listObligations } from "@/server/dal/registers";
 import {
   confirmVerified,
@@ -130,7 +130,8 @@ const depsWith = (extractor: Extractor): PipelineDeps => ({
 });
 
 async function upload(lines: string[][], visibility: "owners" | "board" = "owners") {
-  const bytes = textPdf(lines);
+  // A reference line keeps every upload unique: the drive refuses a file it already has.
+  const bytes = textPdf([...lines, [`Ref. ${randomUUID()}`]]);
   const created = await createUpload(board, {
     title: `Report ${randomUUID().slice(0, 8)}`,
     sizeBytes: bytes.length,
@@ -141,7 +142,6 @@ async function upload(lines: string[][], visibility: "owners" | "board" = "owner
   objects.set(created.fileKey, bytes);
   const runId = randomUUID();
   await markUploaded(board, created.documentId, runId);
-  await ownerQuery("update documents set published = true where id = $1", [created.documentId]);
   const message: IngestMessage = {
     v: 1,
     kind: "ingest",
@@ -181,6 +181,8 @@ describe("extraction → recheck → derive → review (US-07, US-09)", () => {
       "recheck:done",
       "derive:done",
     ]);
+    // Only a processed document can be published (documents_published_chk).
+    expect(await setPublished(board, documentId, true)).toMatchObject({ ok: true });
   });
 
   it("verifies quotes in code and confirms the rest only by a checked citation", async () => {
