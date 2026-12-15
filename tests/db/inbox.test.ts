@@ -170,15 +170,17 @@ describe("snapshots and read state", () => {
       [id],
     );
     expect(request).toEqual({ author_name: "Test owner", author_units: "12" });
-    // author_name is not granted: naming it in an insert is refused.
-    expect(
-      await attempt(
-        "owner",
+    // author_name is granted (Prisma names it on create), but the trigger
+    // overwrites whatever the insert says.
+    const { rows } = await asUser(w.users.owner, (c) =>
+      c.query<{ author_name: string }>(
         `insert into request_messages (request_id, building_id, author_id, body, author_name)
-         values ($1, $2, $3, 'x', 'Výbor')`,
+         values ($1, $2, $3, 'x', 'Výbor') returning author_name`,
         [id, w.buildingA, w.users.owner],
       ),
-    ).toBe(false);
+    );
+    const [message] = rows;
+    expect(message?.author_name).toBe("Test owner");
   });
 
   it("a message marks the thread read for its sender only", async () => {
