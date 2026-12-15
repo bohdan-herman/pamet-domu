@@ -147,11 +147,13 @@ describe("EXPLAIN ANALYZE at 5,000 chunks (M3.1 snapshot)", () => {
     });
   });
 
-  // Expected plan (ADR 0009: no ANN index below ~50K chunks): the vector
-  // branch an exact scan of the building's chunks, the full-text branch a
-  // bitmap scan of chunks_tsv_gin. Written in build mode; the first run
-  // (M8) records its time in docs/perf.md.
-  it("uses the full-text index and stays well inside the latency budget", async () => {
+  // ADR 0009: no ANN index below ~50K chunks, so the vector branch is an
+  // exact scan of the building's chunks. The full-text branch cannot use
+  // chunks_tsv_gin under RLS: `tsv @@ query` (ts_match_vq) is not leakproof,
+  // so Postgres evaluates it after the policy and never as an index
+  // condition (measured in M8, docs/perf.md). What must hold is that both
+  // branches read only the building's chunks and the query fits the budget.
+  it("reads both branches within the building and stays inside the latency budget", async () => {
     const statement = hybridSearchSql({
       buildingId: building,
       vector: fakeEmbed("klimatizace na balkoně"),
@@ -165,10 +167,26 @@ describe("EXPLAIN ANALYZE at 5,000 chunks (M3.1 snapshot)", () => {
       );
       return result.rows.map((r) => r["QUERY PLAN"]);
     });
-    const text = JSON.stringify(plan);
-    expect(text).toContain("chunks_tsv_gin");
-    const time = (plan as [{ "Execution Time": number }])[0]["Execution Time"];
+    const root = (plan as [{ Plan: PlanNode; "Execution Time": number }])[0];
+    // A scan node with its children: a bitmap heap scan keeps the condition
+    // in its bitmap index scan.
+    const branchScans = planNodes(root.Plan).filter(
+      (n) =>
+        n["Relation Name"] === "chunks" &&
+        JSON.stringify(n).includes(`building_id = '${building}'::uuid`),
+    );
+    expect(branchScans).toHaveLength(2);
     // The budget is 150 ms p95 on Neon (docs/perf.md); a local run has headroom.
-    expect(time).toBeLessThan(150);
+    expect(root["Execution Time"]).toBeLessThan(150);
   });
 });
+
+interface PlanNode {
+  "Relation Name"?: string;
+  Plans?: PlanNode[];
+}
+
+const planNodes = (node: PlanNode): PlanNode[] => [
+  node,
+  ...(node.Plans ?? []).flatMap(planNodes),
+];
