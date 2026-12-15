@@ -624,4 +624,24 @@ export const POLICY_MATRIX: Record<string, TableEntry> = {
     },
     allow: { select: ["board"], insert: ["board"], update: ["board"], delete: ["board"] },
   },
+
+  // ─── demo copies (M7): written only by the job functions ───
+  // Building B is the world's demo copy; its member reads the row (expiry,
+  // personas), nobody writes it through the table.
+  demo_copies: {
+    statements: {
+      select: (w) => s("select id from demo_copies where id = $1", w.demoCopy),
+      insert: (w, actor) =>
+        s(
+          `insert into demo_copies (building_id, personas, expires_at)
+           values ($1, $2, now() + interval '1 day')`,
+          w.buildingA,
+          JSON.stringify([{ key: "jana", userId: actor }]),
+        ),
+      update: (w) =>
+        s("update demo_copies set expires_at = expires_at where id = $1", w.demoCopy),
+      delete: (w) => s("delete from demo_copies where id = $1", w.demoCopy),
+    },
+    allow: { select: ["otherBoard"] },
+  },
 };

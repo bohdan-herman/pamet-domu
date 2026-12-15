@@ -11,8 +11,9 @@
 // owners' document also carries the
 // M4 registers: a pending extracted field, a confirmed resolution, a
 // confirmed inspection and an owner-visible deadline; the board-only
-// document a contract and a queued batch item. Every id is fresh, so test
-// files never collide.
+// document a contract and a queued batch item. Building B is a private demo
+// copy (M7): its demo_copies row lists the other board member as a persona.
+// Every id is fresh, so test files never collide.
 import { randomBytes, randomUUID } from "node:crypto";
 import type { ClientBase } from "pg";
 import { testDb, withClient } from "./db";
@@ -66,6 +67,8 @@ export interface World {
   announcementDraft: string;
   /** The owner's connection of an assistant to building A (M6), client `oauth.clientId`. */
   mcpConnection: string;
+  /** Building B's demo_copies row (M7). */
+  demoCopy: string;
   /** M4 rows in building A (see the header). */
   registers: {
     field: string;
@@ -134,6 +137,7 @@ export async function createWorld(): Promise<World> {
     announcement: randomUUID(),
     announcementDraft: randomUUID(),
     mcpConnection: randomUUID(),
+    demoCopy: randomUUID(),
     registers: {
       field: randomUUID(),
       resolution: randomUUID(),
@@ -402,6 +406,11 @@ async function insertAsk(c: ClientBase, w: World): Promise<void> {
     `insert into mcp_connections (id, building_id, user_id, client_id, client_name, scopes)
      values ($1, $2, $3, $4, 'Claude', $5)`,
     [w.mcpConnection, w.buildingA, w.users.owner, w.oauth.clientId, ["documents:read"]],
+  );
+  await c.query(
+    `insert into demo_copies (id, building_id, personas, expires_at)
+     values ($1, $2, $3, now() + interval '1 day')`,
+    [w.demoCopy, w.buildingB, JSON.stringify([{ key: "marek", userId: w.users.otherBoard }])],
   );
 }
 

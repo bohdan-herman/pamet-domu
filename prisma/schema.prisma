@@ -481,14 +481,16 @@ model Profile {
 // app.invite_preview / app.audit, the last-board-member trigger.
 
 model Building {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String   @db.VarChar(120)
-  street      String?  @db.VarChar(120)
-  city        String?  @db.VarChar(80)
-  postalCode  String?  @map("postal_code") @db.VarChar(6)
-  createdById String?  @map("created_by_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String   @db.VarChar(120)
+  street         String?  @db.VarChar(120)
+  city           String?  @db.VarChar(80)
+  postalCode     String?  @map("postal_code") @db.VarChar(6)
+  createdById    String?  @map("created_by_id") @db.Uuid
+  /// The one template the demo copies are cloned from (M7; SQL: at most one, partial unique index).
+  isDemoTemplate Boolean  @default(false) @map("is_demo_template")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
   units       Unit[]
@@ -518,6 +520,8 @@ model Building {
   batchItems      BatchItem[]
 
   mcpConnections McpConnection[]
+
+  demoCopy DemoCopy?
 
   @@map("buildings")
 }
@@ -1317,4 +1321,26 @@ model McpConnection {
   @@index([buildingId])
   // SQL: check (cardinality(scopes) > 0 and day_calls >= 0)
   @@map("mcp_connections")
+}
+
+// ─────────────────────────────── demo (M7) ───────────────────────────────
+// SQL (migration 20261215200000_demo_copies): RLS enabled + forced, members
+// read their own copy's row; rows are written only by the job-context
+// functions app.clone_demo_building / app.delete_demo_copy (ADR 0011).
+
+/// A visitor's private copy of the demo template (US-17). The building is the
+/// copy; personas are the Better Auth users created for it, [{key, userId}].
+/// Purged with its persona users and its own R2 prefix once expired.
+model DemoCopy {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId String   @unique @map("building_id") @db.Uuid
+  personas   Json     @db.JsonB
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt]) // purge of expired copies; the cap counts live ones
+  // SQL: check (jsonb_typeof(personas) = 'array' and jsonb_array_length(personas) between 1 and 8)
+  @@map("demo_copies")
 }
