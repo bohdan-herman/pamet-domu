@@ -1,4 +1,5 @@
 import "server-only";
+import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
 import { APIError } from "better-auth/api";
 import { betterAuth, type BetterAuthOptions } from "better-auth/minimal";
@@ -6,6 +7,7 @@ import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins/jwt";
 import { authAdapter } from "@/server/db/auth-adapter";
 import type { Db } from "@/server/db/client";
+import { createWorkersMetadataFetch } from "@/server/mcp/cimd-fetch";
 
 /** Password policy (ASVS 5.0 V6.2): length only, up to 128 characters. */
 export const PASSWORD_MIN_LENGTH = 10;
@@ -67,8 +69,11 @@ export function createAuth(options: AuthOptions) {
 export type Auth = ReturnType<typeof createAuth>;
 
 /** Scopes of the MCP server (ADR 0010); the read scope is required by /mcp. */
+/** Read documents, registers and deadlines the member may see (every grant). */
 export const MCP_READ_SCOPE = "documents:read";
-const MCP_SCOPES = [MCP_READ_SCOPE, "offline_access"];
+/** Create requests to the board; for the board also leave announcement drafts (opt-in). */
+export const MCP_WRITE_SCOPE = "requests:write";
+export const MCP_SCOPES = [MCP_READ_SCOPE, MCP_WRITE_SCOPE, "offline_access"];
 
 export interface OAuthServerOptions extends AuthOptions {
   /** MCP_RESOURCE_URL: the token audience (RFC 8707). */
@@ -80,9 +85,10 @@ export interface OAuthServerOptions extends AuthOptions {
 }
 
 /**
- * The same instance plus the OAuth 2.1 server for MCP (ADR 0010, M1.7
- * spike): JWT access tokens bound to the MCP resource, PKCE S256, public
- * clients through dynamic registration, refresh-token rotation. A grant is
+ * The same instance plus the OAuth 2.1 server for MCP (ADR 0010): JWT
+ * access tokens bound to the MCP resource, PKCE S256, public clients
+ * through Client ID Metadata Documents (preferred by 2026-07-28 clients)
+ * or dynamic registration (capped per IP, pruned), refresh-token rotation. A grant is
  * bound to one building: the consent page passes it as `buildingId`, which
  * becomes the consent's reference id and the token's `building_id` claim.
  * Without a chosen building the consent lookup finds nothing, so every
@@ -126,6 +132,13 @@ export function createOAuthServerAuth(options: OAuthServerOptions) {
           }
           return { building_id: referenceId };
         },
+      }),
+      cimd({
+        fetchClientMetadataResource: createWorkersMetadataFetch(),
+        metadataProfile: "mcp-2026-07-28",
+        // Workers isolates are short-lived: keep the per-instance budgets small.
+        metadataFetchPolicy: { maximumConcurrentFetches: 4, maximumFetchesPerMinute: 30 },
+        maxCacheEntries: 100,
       }),
       nextCookies(),
     ],

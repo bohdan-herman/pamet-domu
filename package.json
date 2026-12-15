@@ -49,6 +49,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",
     "@base-ui/react": "1.9.0",
+    "@better-auth/cimd": "1.7.30",
     "@better-auth/mcp": "1.7.30",
     "@better-auth/oauth-provider": "1.7.30",
     "@modelcontextprotocol/server": "2.4.0",

@@ -1,13 +1,22 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { negotiateLocale } from "@/i18n/negotiate";
+import type { OAuthServerAuth } from "@/server/auth/better-auth";
+import {
+  countRecentRegistrations,
+  DCR_PER_IP_PER_DAY,
+  tagRegistration,
+} from "@/server/auth/oauth-grants";
 import { getOAuthServerAuth } from "@/server/auth/session";
+import { hmacSha256Hex } from "@/server/platform/crypto";
 import { getEnv } from "@/server/platform/env";
 import { errorResponse } from "@/server/platform/http";
+import { createLogger } from "@/server/platform/logger";
 import { clientIp, withinLimit } from "@/server/platform/ratelimit";
 
 /**
- * The OAuth server's HTTP surface (ADR 0010; M1.7 spike). Better Auth's
+ * The OAuth server's HTTP surface (ADR 0010). Better Auth's
  * handler is reached only through this allowlist, and only while MCP_OAUTH
  * is on; everything else under /api/auth stays unmounted (sign-in, sign-up
  * and sign-out remain server actions with zod, Turnstile and rate limits).
@@ -15,6 +24,7 @@ import { clientIp, withinLimit } from "@/server/platform/ratelimit";
 const OAUTH_PATHS =
   /^\/(api\/auth\/(oauth2\/(authorize|token|register|revoke)|jwks)|\.well-known\/oauth-(authorization-server|protected-resource)(\/.*)?)$/;
 const LIMITED_PATHS = /^\/api\/auth\/oauth2\/(token|register)$/;
+const REGISTER_PATH = "/api/auth/oauth2/register";
 
 export async function handleOAuthRequest(request: Request): Promise<Response> {
   const auth = getOAuthServerAuth();
@@ -26,7 +36,43 @@ export async function handleOAuthRequest(request: Request): Promise<Response> {
     const allowed = await withinLimit(getEnv().RL_AUTH, `oauth:${clientIp(request.headers)}`);
     if (!allowed) return errorResponse("rate_limited");
   }
+  if (pathname === REGISTER_PATH && request.method === "POST") return register(auth, request);
   return auth.handler(request);
+}
+
+const RegisteredClient = z.object({ client_id: z.string().min(1).max(2048) });
+
+/**
+ * Dynamic client registration, the fallback for clients without a Client
+ * ID Metadata Document (threat model AC9): at most DCR_PER_IP_PER_DAY per
+ * client IP, counted on the clients themselves through an HMAC tag of the
+ * IP (never the address); unused ones are pruned by the cron job.
+ */
+async function register(auth: OAuthServerAuth, request: Request): Promise<Response> {
+  const env = getEnv();
+  const ip = clientIp(request.headers);
+  const ipTag = `dcr:${(await hmacSha256Hex(env.DB_CONTEXT_HMAC_KEY, `dcr-ip:${ip}`)).slice(0, 32)}`;
+  if ((await countRecentRegistrations(auth, ipTag)) >= DCR_PER_IP_PER_DAY) {
+    return Response.json(
+      {
+        error: "too_many_requests",
+        error_description: "Registration limit reached. Try tomorrow.",
+      },
+      { status: 429, headers: { "Retry-After": "86400", "Cache-Control": "no-store" } },
+    );
+  }
+  const response = await auth.handler(request);
+  if (response.status === 200 || response.status === 201) {
+    const client = RegisteredClient.safeParse(
+      await response
+        .clone()
+        .json()
+        .catch(() => null),
+    );
+    if (client.success) await tagRegistration(auth, client.data.client_id, ipTag);
+    else createLogger().warn("oauth.register.untagged");
+  }
+  return response;
 }
 
 /** Better Auth signs the authorize parameters it hands to our pages; these are its own. */
