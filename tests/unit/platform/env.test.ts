@@ -4,6 +4,7 @@ import {
   authDatabase,
   chatLimits,
   claudeConfig,
+  demoConfig,
   EnvError,
   parseEnv,
   r2Signing,
@@ -46,6 +47,8 @@ const valid = {
   AI_BOARD_DAILY_LIMIT_USD: "1",
   RL_CHAT: limiter,
   RL_MCP: limiter,
+  RL_DEMO: limiter,
+  RL_ADMIN: limiter,
   UNRELATED_VAR: "ignored",
 };
 
@@ -215,5 +218,38 @@ describe("chatLimits", () => {
   it("defaults the relevance floor and rejects one outside 0..1", () => {
     expect(parseEnv(valid).RETRIEVAL_MIN_SIMILARITY).toBe(0.5);
     expect(() => parseEnv({ ...valid, RETRIEVAL_MIN_SIMILARITY: "1.5" })).toThrow(EnvError);
+  });
+});
+
+describe("parseEnv: Turnstile test keys (M7)", () => {
+  const TEST_SITE = "1x00000000000000000000AA";
+  const TEST_SECRET = "1x0000000000000000000000000000000AA";
+
+  it("refuses test keys on a deployed (https) origin when enforced", () => {
+    expect(() => parseEnv({ ...valid, TURNSTILE_SITE_KEY: TEST_SITE })).toThrow(EnvError);
+    expect(() => parseEnv({ ...valid, TURNSTILE_SECRET_KEY: TEST_SECRET })).toThrow(EnvError);
+  });
+
+  it("allows them on a local origin", () => {
+    const local = {
+      ...valid,
+      BETTER_AUTH_URL: "http://localhost:3002",
+      TURNSTILE_SITE_KEY: TEST_SITE,
+      TURNSTILE_SECRET_KEY: TEST_SECRET,
+    };
+    expect(parseEnv(local).TURNSTILE_SITE_KEY).toBe(TEST_SITE);
+  });
+});
+
+describe("demoConfig", () => {
+  it("is off with a cap of 40 by default", () => {
+    expect(demoConfig(parseEnv(valid))).toEqual({ enabled: false, maxActiveCopies: 40 });
+  });
+
+  it("reads the switch and the cap, and bounds the cap", () => {
+    const env = parseEnv({ ...valid, DEMO_ENABLED: "true", DEMO_MAX_ACTIVE_COPIES: "10" });
+    expect(demoConfig(env)).toEqual({ enabled: true, maxActiveCopies: 10 });
+    expect(() => parseEnv({ ...valid, DEMO_MAX_ACTIVE_COPIES: "0" })).toThrow(EnvError);
+    expect(() => parseEnv({ ...valid, DEMO_MAX_ACTIVE_COPIES: "1000" })).toThrow(EnvError);
   });
 });

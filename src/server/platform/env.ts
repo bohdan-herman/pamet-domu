@@ -17,6 +17,15 @@ const hyperdrive = binding<Hyperdrive>((v) => "connectionString" in v);
 const rateLimiter = binding<RateLimit>((v) => "limit" in v);
 const usd = z.coerce.number().positive().max(1000);
 
+/**
+ * Cloudflare's documented Turnstile test keys (always pass, always block,
+ * forced challenge): site keys `1x…AA`, `2x…AB`, `3x…FF`, secrets `1x…AA`
+ * and the like. Fine locally and in CI, never on a deployed Worker.
+ */
+export const TURNSTILE_TEST_KEY = /^[123]x0{20,}[A-F]{2}$/;
+const isTurnstileTestKey = (key: string | undefined) =>
+  key !== undefined && TURNSTILE_TEST_KEY.test(key);
+
 const EnvSchema = z
   .object({
     DB_CONTEXT_HMAC_KEY: hexKey,
@@ -38,8 +47,14 @@ const EnvSchema = z
     RL_MCP: rateLimiter, // per member and building: /mcp calls (60/min)
     RL_AUTH: rateLimiter, // per client IP: sign-up, sign-in, invites
     RL_SIGNIN: rateLimiter, // per account: sign-ins without a Turnstile token
-    // Enables the protected admin diagnostics routes (preview and local only).
+    // Enables the protected admin routes: diagnostics, the scheduled jobs
+    // on demand (preview has no Cron Trigger) and the demo template steps.
     ADMIN_JOBS_TOKEN: hexKey.optional(),
+    RL_ADMIN: rateLimiter, // one key: the admin routes together (6/min)
+    // Private demo copies (M7, ADR 0011): "Try the demo" on the landing page.
+    DEMO_ENABLED: z.enum(["true", "false"]).default("false"),
+    DEMO_MAX_ACTIVE_COPIES: z.coerce.number().int().min(1).max(100).default(40),
+    RL_DEMO: rateLimiter, // per client IP: demo starts (3/min)
     INGEST_QUEUE: binding<Queue<QueueMessage>>((v) => "send" in v),
     // Documents (ADR 0007): private bucket; uploads by presigned PUT, or
     // through the Worker where there is no S3 endpoint (Miniflare, local).
@@ -107,6 +122,16 @@ const EnvSchema = z
       env.TURNSTILE_MODE === "off" ||
       (env.TURNSTILE_SITE_KEY !== undefined && env.TURNSTILE_SECRET_KEY !== undefined),
     { message: "Turnstile keys are required when enforced", path: ["TURNSTILE_SECRET_KEY"] },
+  )
+  // A deployed (https) Worker never runs on Cloudflare's always-pass test
+  // keys: they would turn Turnstile into a no-op on sign-up and the demo.
+  .refine(
+    (env) =>
+      !env.BETTER_AUTH_URL.startsWith("https://") ||
+      env.TURNSTILE_MODE === "off" ||
+      (!isTurnstileTestKey(env.TURNSTILE_SITE_KEY) &&
+        !isTurnstileTestKey(env.TURNSTILE_SECRET_KEY)),
+    { message: "Turnstile test keys on a deployed origin", path: ["TURNSTILE_SITE_KEY"] },
   );
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -159,6 +184,15 @@ export function turnstileConfig(env: Env): TurnstileConfig {
     siteKey: env.TURNSTILE_SITE_KEY ?? "",
     secretKey: env.TURNSTILE_SECRET_KEY ?? "",
   };
+}
+
+export interface DemoConfig {
+  enabled: boolean;
+  maxActiveCopies: number;
+}
+
+export function demoConfig(env: Env): DemoConfig {
+  return { enabled: env.DEMO_ENABLED === "true", maxActiveCopies: env.DEMO_MAX_ACTIVE_COPIES };
 }
 
 export interface R2Signing {

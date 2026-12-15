@@ -72,7 +72,7 @@
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
     "TURNSTILE_MODE": "enforce",
     "DEMO_ENABLED": "true",
-    "DEMO_MAX_ACTIVE_COPIES": "5",
+    "DEMO_MAX_ACTIVE_COPIES": "20",
     "OPS_ADMIN_USER_IDS": ""
   },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
@@ -97,13 +97,16 @@
   // shares 127.0.0.1, so its local limit is higher (preview/production: 10).
   // RL_SIGNIN counts sign-ins without a Turnstile token per account: the
   // fourth in a minute needs Turnstile (04-screens § 2).
+  // RL_DEMO is per client IP like RL_AUTH (deployed: 3 demo starts a
+  // minute); RL_ADMIN guards the bearer-token admin routes as one key.
   "ratelimits": [
     { "name": "RL_CHAT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_MCP", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_AUTH", "namespace_id": "2003", "simple": { "limit": 300, "period": 60 } },
     { "name": "RL_SIGNIN", "namespace_id": "2006", "simple": { "limit": 3, "period": 60 } },
     { "name": "RL_UPLOAD", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } },
-    { "name": "RL_DEMO", "namespace_id": "2005", "simple": { "limit": 3, "period": 60 } }
+    { "name": "RL_DEMO", "namespace_id": "2005", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_ADMIN", "namespace_id": "2007", "simple": { "limit": 6, "period": 60 } }
   ],
 
   "env": {
@@ -173,7 +176,8 @@
         { "name": "RL_AUTH", "namespace_id": "2103", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_SIGNIN", "namespace_id": "2106", "simple": { "limit": 3, "period": 60 } },
         { "name": "RL_UPLOAD", "namespace_id": "2104", "simple": { "limit": 20, "period": 60 } },
-        { "name": "RL_DEMO", "namespace_id": "2105", "simple": { "limit": 3, "period": 60 } }
+        { "name": "RL_DEMO", "namespace_id": "2105", "simple": { "limit": 3, "period": 60 } },
+        { "name": "RL_ADMIN", "namespace_id": "2107", "simple": { "limit": 6, "period": 60 } }
       ]
       // secrets (preview): BETTER_AUTH_SECRET, DB_CONTEXT_HMAC_KEY, DATABASE_URL_APP,
       //   DATABASE_URL_AUTH, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY,
@@ -246,7 +250,8 @@
         { "name": "RL_AUTH", "namespace_id": "2203", "simple": { "limit": 10, "period": 60 } },
         { "name": "RL_SIGNIN", "namespace_id": "2206", "simple": { "limit": 3, "period": 60 } },
         { "name": "RL_UPLOAD", "namespace_id": "2204", "simple": { "limit": 20, "period": 60 } },
-        { "name": "RL_DEMO", "namespace_id": "2205", "simple": { "limit": 3, "period": 60 } }
+        { "name": "RL_DEMO", "namespace_id": "2205", "simple": { "limit": 3, "period": 60 } },
+        { "name": "RL_ADMIN", "namespace_id": "2207", "simple": { "limit": 6, "period": 60 } }
       ]
       // secrets (production): BETTER_AUTH_SECRET, DB_CONTEXT_HMAC_KEY,
       //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ANTHROPIC_API_KEY,

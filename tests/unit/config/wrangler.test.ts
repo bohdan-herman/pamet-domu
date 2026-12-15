@@ -102,6 +102,22 @@ describe("wrangler.jsonc", () => {
     expect(wrangler.env.preview.vars.TURNSTILE_MODE).toBe("off");
   });
 
+  it("keeps Cloudflare's Turnstile test keys out of preview and production (M7)", () => {
+    const testKey = /^[123]x0{20,}[A-F]{2}$/;
+    for (const env of [wrangler.env.preview, wrangler.env.production]) {
+      for (const value of Object.values(env.vars)) expect(value).not.toMatch(testKey);
+    }
+  });
+
+  it.each(envs)("%s: demo and admin rate limits bound, demo cap set (M7)", (name, env) => {
+    const limit = (binding: string) => env.ratelimits.find((r) => r.name === binding)?.simple;
+    // Locally the parallel e2e browsers share one IP; deployed: 3 demo starts a minute.
+    expect(limit("RL_DEMO")).toEqual({ limit: name === "local" ? 30 : 3, period: 60 });
+    expect(limit("RL_ADMIN")).toEqual({ limit: 6, period: 60 });
+    expect(env.vars.DEMO_ENABLED).toBe("true");
+    expect(Number(env.vars.DEMO_MAX_ACTIVE_COPIES)).toBeGreaterThan(0);
+  });
+
   it("connects preview through the Neon pooler, not Hyperdrive (shared config cap)", () => {
     expect(wrangler.env.preview.hyperdrive).toBeUndefined();
   });
