@@ -57,7 +57,7 @@ export interface ReviewFieldsLabels {
   rejected: string;
   /** "s. {page}" */
   page: string;
-  /** "Otevřít stranu {page}" */
+  /** "Otevřít s. {page}": contains the visible "s. {page}" (WCAG 2.5.3) */
   openPage: string;
   fullQuote: string;
   /** "Potvrdit {count} ověřených" (an ICU template, filled by the server per count). */

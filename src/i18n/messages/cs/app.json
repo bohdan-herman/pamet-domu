@@ -826,7 +826,7 @@
     "confirmed": "Potvrzeno",
     "rejected": "Zamítnuto",
     "page": "s. {page}",
-    "openPage": "Otevřít stranu {page}",
+    "openPage": "Otevřít s. {page}",
     "fullQuote": "Celý citát",
     "toastConfirmed": "Údaj potvrzen.",
     "toastRejected": "Údaj zamítnut.",

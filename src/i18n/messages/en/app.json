@@ -826,7 +826,7 @@
     "confirmed": "Confirmed",
     "rejected": "Rejected",
     "page": "p. {page}",
-    "openPage": "Open page {page}",
+    "openPage": "Open p. {page}",
     "fullQuote": "Full quote",
     "toastConfirmed": "Field confirmed.",
     "toastRejected": "Field rejected.",
