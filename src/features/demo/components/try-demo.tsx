@@ -100,11 +100,11 @@ export function TryDemo({
   const failed = phase === "rate_limited" || phase === "error";
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="flex w-full flex-col items-start gap-3 sm:w-auto">
+      <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 sm:w-auto">
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary w-full sm:w-auto"
           onClick={busy || phase === "verifying" ? undefined : press}
           disabled={!online}
           aria-disabled={busy || phase === "verifying" ? true : undefined}

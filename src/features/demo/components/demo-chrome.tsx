@@ -64,10 +64,11 @@ export function DemoStrip({
   return (
     <div className="flex min-h-7 items-center justify-between gap-3 border-b border-line bg-accent-subtle px-4 text-caption text-accent-ink md:px-6">
       <p className="truncate">
-        <span role="status">
-          {notice ? <strong className="font-semibold">{notice} </strong> : null}
+        {/* The notice takes the strip's place for five seconds: on a phone both would not fit. */}
+        <span role="status" className="font-semibold">
+          {notice}
         </span>
-        {text}
+        {notice ? null : text}
       </p>
       <Link href={picker} className="shrink-0 font-medium underline underline-offset-2">
         {switchLabel}
