@@ -35,6 +35,7 @@ const EnvSchema = z
     // the M1.7 spike runs it locally; preview and production get it in M6.
     MCP_OAUTH: z.enum(["on", "off"]).default("off"),
     MCP_RESOURCE_URL: z.url({ protocol: /^https?$/ }).optional(),
+    RL_MCP: rateLimiter, // per member and building: /mcp calls (60/min)
     RL_AUTH: rateLimiter, // per client IP: sign-up, sign-in, invites
     RL_SIGNIN: rateLimiter, // per account: sign-ins without a Turnstile token
     // Enables the protected admin diagnostics routes (preview and local only).

@@ -45,6 +45,7 @@ const valid = {
   AI_OWNER_DAILY_LIMIT_USD: "0.30",
   AI_BOARD_DAILY_LIMIT_USD: "1",
   RL_CHAT: limiter,
+  RL_MCP: limiter,
   UNRELATED_VAR: "ignored",
 };
 

@@ -7,6 +7,7 @@ import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
 import { withUser } from "@/server/db/rls";
 import type { Citation } from "@/lib/ask";
 import { snippet, storedReply, type RequestCategory, type RequestStatus } from "@/lib/inbox";
+import { audit } from "./audit";
 import { StoredCitation } from "./conversations";
 import { decodeCursor, encodeCursor } from "./documents";
 
@@ -395,6 +396,15 @@ export async function createRequest(
         },
         select: { id: true },
       });
+      // Through an assistant (MCP create_request): the trail says actor_kind mcp.
+      if (viewer.mcpConnectionId) {
+        await audit(tx, {
+          buildingId: viewer.buildingId,
+          action: "request.create",
+          target: { type: "request", id: requestId },
+          metadata: { connection: viewer.mcpConnectionId },
+        });
+      }
       return { ok: true, requestId };
     });
   } catch (error) {

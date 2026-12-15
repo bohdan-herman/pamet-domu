@@ -158,7 +158,7 @@ export async function searchInTx(
   );
 }
 
-/** Retrieval on its own (tests, the MCP search tool in M6). */
+/** Retrieval on its own (tests, the MCP search tool). */
 export function searchPassages(
   viewer: BuildingMember,
   query: { question: string; vector: number[]; minSimilarity: number; limit?: number },
@@ -195,4 +195,78 @@ export async function getPageExcerpt(
   );
   const excerpt = row?.text.slice(range.start, range.end).trim();
   return excerpt ? excerpt : null;
+}
+
+/** What the MCP `fetch` tool returns for one id (architecture § 9.4). */
+export interface SourceText {
+  id: string;
+  documentId: string;
+  title: string;
+  docType: DocType;
+  documentDate: string | null; // ISO date
+  visibility: Visibility;
+  superseded: boolean;
+  /** The first page of `text`. */
+  page: number;
+  /** How the text was obtained: the PDF's text layer or an AI transcription. */
+  textSource: "pdf_text" | "ai_transcription" | "mixed";
+  text: string;
+  /** More text exists than `maxChars` allowed. */
+  truncated: boolean;
+}
+
+/**
+ * The text behind a search result (a chunk id: the pages it spans) or a
+ * whole document (a document id: pages from the first, up to `maxChars`).
+ * Read under RLS, so an id the viewer may not see is simply not found.
+ */
+export async function getSourceText(
+  viewer: BuildingMember,
+  id: string,
+  maxChars: number,
+): Promise<SourceText | null> {
+  return withUser(viewer, async (tx) => {
+    const chunk = await tx.chunk.findFirst({
+      where: { id, buildingId: viewer.buildingId, document: { deletedAt: null } },
+      select: { documentId: true, superseded: true, pageFrom: true, pageTo: true },
+    });
+    const documentId = chunk?.documentId ?? id;
+    const document = await tx.document.findFirst({
+      where: {
+        id: documentId,
+        buildingId: viewer.buildingId,
+        deletedAt: null,
+        status: { in: ["review", "ready"] },
+      },
+      select: { title: true, docType: true, documentDate: true, visibility: true },
+    });
+    if (!document) return null;
+    const pages = await tx.documentPage.findMany({
+      where: {
+        documentId,
+        buildingId: viewer.buildingId,
+        ...(chunk ? { pageNo: { gte: chunk.pageFrom, lte: chunk.pageTo } } : {}),
+      },
+      orderBy: { pageNo: "asc" },
+      take: chunk ? undefined : 200,
+      select: { pageNo: true, text: true, textSource: true },
+    });
+    const first = pages[0];
+    if (!first) return null;
+    const full = pages.map((p) => p.text).join("\n\n");
+    const sources = new Set(pages.map((p) => p.textSource));
+    return {
+      id,
+      documentId,
+      title: document.title,
+      docType: document.docType,
+      documentDate: document.documentDate?.toISOString().slice(0, 10) ?? null,
+      visibility: document.visibility,
+      superseded: chunk?.superseded ?? false,
+      page: first.pageNo,
+      textSource: sources.size > 1 ? "mixed" : first.textSource,
+      text: full.slice(0, maxChars),
+      truncated: full.length > maxChars,
+    };
+  });
 }

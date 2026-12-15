@@ -40,6 +40,8 @@ export interface ResolutionDto {
 export interface ResolutionFilters {
   topic?: RuleTopic;
   year?: number;
+  /** Meetings on or after this ISO date (MCP list_resolutions). */
+  since?: string;
   showSuperseded?: boolean;
 }
 
@@ -61,7 +63,9 @@ export async function listResolutions(
                 lt: new Date(Date.UTC(filters.year + 1, 0, 1)),
               },
             }
-          : {}),
+          : filters.since
+            ? { meetingDate: { gte: new Date(`${filters.since}T00:00:00Z`) } }
+            : {}),
         ...(filters.showSuperseded ? {} : { supersededById: null }),
       },
       orderBy: [{ meetingDate: "desc" }, { entityKey: "asc" }],
@@ -110,6 +114,116 @@ export async function listResolutions(
       reviewStatus: r.reviewStatus,
     }))
     .sort(byMeetingThenNumber);
+}
+
+export interface ResolutionLink {
+  id: string;
+  number: string;
+  meetingDate: string | null;
+}
+
+export interface ResolutionDetail extends ResolutionDto {
+  votesAgainst: number | null;
+  votesAbstain: number | null;
+  /** Older resolutions this one replaced, newest first. */
+  supersedes: ResolutionLink[];
+  /** The resolutions that replaced this one, in order, up to the one in force. */
+  supersededChain: ResolutionLink[];
+  /** The resolution's wording on its source page (the verified quote). */
+  quote: string | null;
+}
+
+const MAX_CHAIN = 10;
+const MAX_QUOTE = 2_000;
+
+/**
+ * One resolution with its votes, its supersession history both ways and
+ * the quote from its minutes (MCP get_resolution). Everything is read
+ * under RLS in one transaction: a link to a resolution the viewer may not
+ * see is left out, and an id she may not see is not found.
+ */
+export async function getResolution(
+  viewer: BuildingMember,
+  id: string,
+): Promise<ResolutionDetail | null> {
+  return withUser(viewer, async (tx) => {
+    const visible = { buildingId: viewer.buildingId, ...pending(viewer.role === "board") };
+    const link = { id: true, number: true, meetingDate: true, supersededById: true } as const;
+    const r = await tx.resolution.findFirst({
+      where: { id, ...visible },
+      select: {
+        id: true,
+        documentId: true,
+        meetingDate: true,
+        number: true,
+        title: true,
+        text: true,
+        outcome: true,
+        votesFor: true,
+        votesAgainst: true,
+        votesAbstain: true,
+        totalVotes: true,
+        presentShare: true,
+        topic: true,
+        sourcePage: true,
+        charStart: true,
+        charEnd: true,
+        reviewStatus: true,
+        supersededById: true,
+        document: { select: { title: true } },
+        supersedes: { where: visible, select: link, orderBy: { meetingDate: "desc" } },
+      },
+    });
+    if (!r) return null;
+
+    const chain: ResolutionLink[] = [];
+    let next = r.supersededById;
+    while (next && chain.length < MAX_CHAIN && !chain.some((c) => c.id === next)) {
+      const row = await tx.resolution.findFirst({ where: { id: next, ...visible }, select: link });
+      if (!row) break;
+      chain.push({ id: row.id, number: row.number, meetingDate: iso(row.meetingDate) });
+      next = row.supersededById;
+    }
+
+    let quote: string | null = null;
+    if (r.sourcePage !== null && r.charStart !== null && r.charEnd !== null) {
+      const page = await tx.documentPage.findFirst({
+        where: { documentId: r.documentId, buildingId: viewer.buildingId, pageNo: r.sourcePage },
+        select: { text: true },
+      });
+      quote = page?.text.slice(r.charStart, Math.min(r.charEnd, r.charStart + MAX_QUOTE)) || null;
+    }
+
+    const first = chain[0];
+    return {
+      id: r.id,
+      documentId: r.documentId,
+      documentTitle: r.document.title,
+      meetingDate: iso(r.meetingDate),
+      number: r.number,
+      title: r.title,
+      text: r.text,
+      outcome: r.outcome,
+      votesFor: r.votesFor,
+      votesAgainst: r.votesAgainst,
+      votesAbstain: r.votesAbstain,
+      totalVotes: r.totalVotes,
+      presentShare: r.presentShare === null ? null : Number(r.presentShare),
+      topic: r.topic,
+      supersededBy: first ?? null,
+      sourcePage: r.sourcePage,
+      charStart: r.charStart,
+      charEnd: r.charEnd,
+      reviewStatus: r.reviewStatus,
+      supersedes: r.supersedes.map((s) => ({
+        id: s.id,
+        number: s.number,
+        meetingDate: iso(s.meetingDate),
+      })),
+      supersededChain: chain,
+      quote,
+    };
+  });
 }
 
 /** Numbers sort naturally within a meeting ("2" before "10"). */

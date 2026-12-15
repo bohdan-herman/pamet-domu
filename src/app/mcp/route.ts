@@ -1,4 +1,4 @@
-import { handleMcpRequest } from "@/features/mcp/server";
+import { handleMcpRequest } from "@/server/mcp/handler";
 import { getEnv } from "@/server/platform/env";
 import { errorResponse } from "@/server/platform/http";
 

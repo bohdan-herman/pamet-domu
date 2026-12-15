@@ -19,13 +19,29 @@ const membership = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/server/auth/session", () => ({ getSessionUser: async () => session.user }));
-vi.mock("@/server/dal/memberships", () => ({
-  findActiveMembership: async () => membership.value,
-  findMemberContext: async () => membership.value,
+const connection = vi.hoisted(() => ({
+  value: null as null | {
+    membershipId: string;
+    role: "board" | "owner";
+    unitIds: string[];
+    connectionId: string;
+    dayCalls: number;
+  },
+  calls: [] as unknown[],
 }));
 
-const { AccessError, requireBoard, requireMcpMember, requireMember, requireUser } =
+vi.mock("@/server/auth/session", () => ({ getSessionUser: async () => session.user }));
+vi.mock("@/server/dal/memberships", () => ({
+  findMemberContext: async () => membership.value,
+}));
+vi.mock("@/server/dal/mcp-connections", () => ({
+  loadMcpCaller: async (token: unknown) => {
+    connection.calls.push(token);
+    return connection.value;
+  },
+}));
+
+const { AccessError, requireBoard, requireMcpCaller, requireMember, requireUser } =
   await import("@/server/auth/guards");
 
 const USER = { userId: "6f1d1d36-0f4a-4b0e-9a8e-8f7f3c1f2a11", email: "a@test.invalid", name: "A" };
@@ -74,18 +90,39 @@ describe("guards", () => {
     expect(await codeOf(requireBoard(BUILDING))).toBe("not_found");
   });
 
-  it("resolve an MCP token's member live, without a cookie session", async () => {
+  it("resolve an MCP token's member and grant live, without a cookie session", async () => {
     session.user = null;
-    await expect(requireMcpMember(USER.userId, BUILDING)).resolves.toEqual({
+    const token = {
+      userId: USER.userId,
+      buildingId: BUILDING,
+      clientId: "https://client.example.org/meta.json",
+      scopes: ["documents:read"],
+      issuedAt: 1_800_000_000,
+    };
+    connection.value = {
+      membershipId: "m",
+      role: "owner",
+      unitIds: ["u"],
+      connectionId: "c",
+      dayCalls: 3,
+    };
+    await expect(requireMcpCaller(token)).resolves.toEqual({
       userId: USER.userId,
       buildingId: BUILDING,
       membershipId: "m",
-      role: "board",
-      unitIds: [],
+      role: "owner",
+      unitIds: ["u"],
+      mcpConnectionId: "c",
+      clientId: token.clientId,
+      scopes: ["documents:read"],
+      dayCalls: 3,
     });
-    expect(await codeOf(requireMcpMember(USER.userId, "not-a-uuid"))).toBe("not_found");
-    membership.value = null;
-    expect(await codeOf(requireMcpMember(USER.userId, BUILDING))).toBe("not_found");
+    expect(connection.calls.at(-1)).toEqual(token);
+    expect(await codeOf(requireMcpCaller({ ...token, buildingId: "not-a-uuid" }))).toBe(
+      "not_found",
+    );
+    connection.value = null; // left the building, or the grant was revoked or renewed
+    expect(await codeOf(requireMcpCaller(token))).toBe("not_found");
   });
 
   it("give the board a board viewer", async () => {

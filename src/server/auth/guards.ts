@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { z } from "zod";
 import type { BuildingSummary } from "@/server/dal/buildings";
-import { findActiveMembership, findMemberContext } from "@/server/dal/memberships";
+import { loadMcpCaller } from "@/server/dal/mcp-connections";
+import { findMemberContext } from "@/server/dal/memberships";
 import type { Viewer } from "@/server/db/rls";
 import { getSessionUser, type SessionUser } from "./session";
 
@@ -53,19 +54,41 @@ export const requireMember = cache(async (buildingId: string): Promise<MemberVie
   return { ...user, buildingId, ...membership };
 });
 
+/** A member acting through an assistant: one connection, one building (ADR 0010). */
+export interface McpCaller extends BuildingMember {
+  mcpConnectionId: string;
+  clientId: string;
+  scopes: string[];
+  /** Calls through this connection today, this one included. */
+  dayCalls: number;
+}
+
 /**
- * The member behind an MCP access token (ADR 0010): the same live lookup as
- * requireMember, for the user and building the verified token names, so a
- * removed member or a demoted role takes effect on the next call.
+ * The member behind a verified MCP access token: the same live lookup as
+ * requireMember, for the user, building and client the token names, plus
+ * the member's grant to that client, which must be active and must predate
+ * the token. A removed member, a demoted role or a grant revoked in
+ * Settings takes effect on the next call.
  */
-export async function requireMcpMember(
-  userId: string,
-  buildingId: string,
-): Promise<BuildingMember> {
-  if (!z.uuid().safeParse(buildingId).success) throw new AccessError("not_found");
-  const membership = await findActiveMembership({ userId }, buildingId);
-  if (!membership) throw new AccessError("not_found");
-  return { userId, buildingId, ...membership };
+export async function requireMcpCaller(token: {
+  userId: string;
+  buildingId: string;
+  clientId: string;
+  scopes: string[];
+  issuedAt: number;
+}): Promise<McpCaller> {
+  if (!z.uuid().safeParse(token.buildingId).success) throw new AccessError("not_found");
+  const record = await loadMcpCaller(token);
+  if (!record) throw new AccessError("not_found");
+  const { connectionId, ...membership } = record;
+  return {
+    userId: token.userId,
+    buildingId: token.buildingId,
+    ...membership,
+    mcpConnectionId: connectionId,
+    clientId: token.clientId,
+    scopes: token.scopes,
+  };
 }
 
 export const isBoard = (viewer: MemberViewer): viewer is BoardViewer => viewer.role === "board";
