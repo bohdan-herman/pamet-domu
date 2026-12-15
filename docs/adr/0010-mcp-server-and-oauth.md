@@ -252,6 +252,21 @@ the decision above or settles a spike finding:
   event).
 - **Better Auth's logger** now writes errors through our redacting logger
   instead of being disabled.
+- **Smoke run (2026-12-15, local):** `node scripts/spike-mcp-oauth.ts`
+  against the built Worker in `wrangler dev` with `MCP_OAUTH=on` passes
+  all 32 checks: discovery, CIMD flag, DCR, PKCE + `resource`, consent
+  with requests unticked, token audience/building/scopes, a 2025
+  `initialize` and a 2026-07-28 `server/discover`, the eight tools for the
+  board, `list_deadlines` under RLS, the 403 step-up, a tampered token,
+  refresh rotation, then a renewed grant with requests ticked (older token
+  refused, `create_request` and `draft_announcement` succeed, audited as
+  `mcp`). A browser check showed the consent screen, Settings → Connected
+  assistants (empty, listed, confirm, after disconnect) and the next
+  `/mcp` call answering 401 after Odpojit. It found two bugs, both fixed:
+  Prisma 7 sends client-side defaults on insert, which the column grants
+  of M2–M6 refused (migration `20261215100100_insert_client_defaults`);
+  and the resource row seeded in M1.7 kept its old allowed scopes, so
+  tokens silently lost `requests:write` (`resourceSeedMode: "merge"`).
 - **Open (M8):** the protected-resource metadata's `scopes_supported`
   should now list all three scopes (asserted by
   `tests/integration/mcp-oauth.test.ts`); `search` p95 ≤ 500 ms on preview;

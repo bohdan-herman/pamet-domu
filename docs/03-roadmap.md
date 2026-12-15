@@ -539,8 +539,12 @@ integration (`tests/integration/mcp-oauth.test.ts`: DCR, PKCE,
 `resource`, consent scopes, audience/passthrough/opaque/tampered
 refusals, refresh rotation, revocation, DCR cap, pruning), security
 (`tests/security/canary-mcp.test.ts`: T8, T10, writes audited as `mcp`);
-the DB, integration and security files run in M8. M6.8 is the user's
-manual step.
+the DB, integration and security files run in M8. Smoke run locally
+(`scripts/spike-mcp-oauth.ts` against `wrangler dev`, 32 checks pass); it
+found and fixed two bugs (column grants for Prisma's client-side insert
+defaults, migration `20261215100100_insert_client_defaults`, which also
+affected M2–M5 inserts; stale resource scopes). M6.8 is the user's manual
+step.
 
 ---
 

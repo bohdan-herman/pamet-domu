@@ -11,8 +11,8 @@ Order matters: the Worker with `MCP_OAUTH=on` needs the OAuth and M6 tables.
 
 1. Merge `feat/build` into `main` with green CI (M8). CI never migrates Neon.
 2. Apply the migrations to the Neon `preview` branch as its owner
-   (`20261208200000_oauth_provider`, `20261215100000_mcp_connections` and
-   everything before them):
+   (`20261208200000_oauth_provider`, `20261215100000_mcp_connections`,
+   `20261215100100_insert_client_defaults` and everything before them):
    `pnpm db:owner preview pnpm db:migrate`, then `pnpm db:owner preview pnpm db:drift`
    (must print no difference).
 3. In `wrangler.jsonc`, `env.preview.vars`: `"MCP_OAUTH": "on"`. Check that
