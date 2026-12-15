@@ -48,8 +48,12 @@ function bounds(boxes: Box[]): Box {
 }
 
 async function loadPdfjs(): Promise<typeof Pdfjs> {
+  // An absolute URL built at runtime: a string literal here survives into
+  // the server chunk of this client component, where OpenNext's esbuild
+  // pass tries to resolve it as a file and fails the Worker build.
+  const url = new URL(PDFJS_URL, window.location.origin).href;
   const pdfjs = (await import(
-    /* webpackIgnore: true */ /* turbopackIgnore: true */ PDFJS_URL
+    /* webpackIgnore: true */ /* turbopackIgnore: true */ url
   )) as typeof Pdfjs;
   pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
   return pdfjs;
