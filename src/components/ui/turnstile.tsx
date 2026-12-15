@@ -34,8 +34,9 @@ function loadScript(): Promise<void> {
 
 /**
  * Cloudflare Turnstile, rendered explicitly. The token travels in a hidden
- * input named turnstileToken; a new `resetKey` (one per form submission)
- * resets the widget, because a token is valid only once.
+ * input named turnstileToken (and to `onToken`, for callers without a
+ * form); a new `resetKey` (one per submission) resets the widget, because
+ * a token is valid only once.
  */
 export function TurnstileWidget({
   siteKey,
@@ -43,13 +44,19 @@ export function TurnstileWidget({
   locale,
   label,
   resetKey,
+  onToken,
 }: {
   siteKey: string;
-  action: "sign-in" | "sign-up";
+  action: "sign-in" | "sign-up" | "demo";
   locale: string;
   label: string;
   resetKey: unknown;
+  onToken?: (token: string) => void;
 }) {
+  const tokenCallback = useRef(onToken);
+  useEffect(() => {
+    tokenCallback.current = onToken;
+  });
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const [token, setToken] = useState("");
@@ -66,7 +73,10 @@ export function TurnstileWidget({
           "response-field": false,
           "refresh-expired": "auto",
           size: "flexible", // as wide as the fields (design review M1, m-11)
-          callback: (value: string) => setToken(value),
+          callback: (value: string) => {
+            setToken(value);
+            tokenCallback.current?.(value);
+          },
           "expired-callback": () => setToken(""),
           "error-callback": () => setToken(""),
         });

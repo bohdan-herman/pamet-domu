@@ -6,7 +6,49 @@
   },
   "Landing": {
     "title": "What our building decided—and where it’s written.",
-    "lede": "The board uploads bylaws, minutes, contracts and inspections. Owners ask in plain language and get an answer that points to the exact page—only from documents they’re allowed to see."
+    "lede": "The board uploads bylaws, minutes, contracts and inspections. Owners ask in plain language and get an answer that points to the exact page—only from documents they’re allowed to see.",
+    "tryDemo": "Try the demo",
+    "howLink": "How it works",
+    "disclosure": "The demo building is fictional. Nothing to sign up for; your copy is deleted after 24 hours.",
+    "starting": "Preparing your copy of the building…",
+    "startingSlow": "Just a moment—copying the building’s documents, answers and deadlines.",
+    "turnstile": "Checking you’re not a robot (Cloudflare)",
+    "rateLimited": "Too many demos were just started from this network. Please try again in a minute.",
+    "error": "The demo could not be started. Please try again in a minute.",
+    "retry": "Try again",
+    "offline": "You’re offline. The demo needs an internet connection.",
+    "specimenLabel": "A sample answer from the demo building",
+    "question": "Can I put an air conditioner on my balcony?",
+    "answer": "Yes. On 14 June 2021 the assembly allowed outdoor units on balconies as long as they stay inside the railing and condensate does not run down the facade. You have to notify the board in writing beforehand.",
+    "sourceResolution": "Resolution 4, assembly of 14 June 2021",
+    "sourceBylaws": "Bylaws, art. 14.3",
+    "sourceBoardMinutes": "Board meeting 3 Nov 2026—noise complaint",
+    "answerNote": "Quotes the building’s documents. Not legal advice.",
+    "howTitle": "How it works",
+    "howBody": "The board uploads PDFs: bylaws, minutes, contracts, inspections. Paměť domu pulls out resolutions, obligations and deadlines and checks each one against a citation on a specific page. Owners ask in their own words, and the answer shows where it comes from—one tap opens the highlighted passage.",
+    "sameTitle": "Same question, different evidence",
+    "sameBody": "Every document says who may read it: all owners, the board only, or the owner of one unit. The database itself enforces this, not just the app—so an answer can only draw on what the person asking could open themselves.",
+    "jana": "Jana—owner of unit 12",
+    "janaSees": "Sees documents for owners and letters for unit 12.",
+    "marek": "Marek—chair of the board",
+    "marekSees": "Sees everything, including board minutes.",
+    "boardOnly": "Board only",
+    "fieldsTitle": "Facts from documents, verified by citation",
+    "fieldsBody": "Dates, amounts and deadlines are pulled from every document. Before the board confirms them, each one is checked against the text of its page:",
+    "fieldVerified": "the value is in the quoted text.",
+    "fieldCitation": "a second check found a passage that states the value.",
+    "fieldUnverified": "the board has to check it on the page.",
+    "assistantsTitle": "From your own Claude or ChatGPT",
+    "assistantsBody": "Owners can connect their own assistant. It asks the way the app does—it sees only the documents their account may see, and the connection can be removed at any time.",
+    "honestyTitle": "Plainly",
+    "honestySynthetic": "The demo building, Dům U Tří lip, and all its documents are made up.",
+    "honestyLegal": "Answers quote the building’s documents; they are not legal advice.",
+    "honestyPrivacy": "Your demo copy is yours alone and is deleted after 24 hours, together with anything you upload. We don’t log questions or documents.",
+    "realTitle": "Have a real building?",
+    "realBody": "The board creates the building and invites owners with a code from the noticeboard.",
+    "sourcesLabel": "Sources",
+    "signIn": "Sign in",
+    "signUp": "Create an account"
   },
   "Nav": {
     "main": "Main navigation",
@@ -1165,5 +1207,39 @@
     "address": "MCP server address",
     "privacy": "The assistant sees exactly what you see in the app, and only in the building you choose. Your own assistant does the answering; Paměť domu only hands it documents with links.",
     "unavailable": "Connecting assistants isn’t switched on in this installation yet."
+  },
+  "Demo": {
+    "pageTitle": "Who do you want to be?",
+    "title": "Who do you want to be?",
+    "strip": "Demo · fictional building · deleted in {hours} h",
+    "stripShort": "Demo · deleted in {hours} h",
+    "switch": "Switch persona",
+    "switchHint": "You can switch persona at any time from the menu.",
+    "phoneHint": "Recommended on a phone",
+    "current": "now",
+    "switched": "You are now {name} ({role}).",
+    "box": "Demo",
+    "role": {
+      "owner": "owner",
+      "board": "board"
+    },
+    "persona": {
+      "jana": {
+        "title": "owner of unit 12",
+        "sees": "Sees documents for owners and letters for unit 12."
+      },
+      "petr": {
+        "title": "owner of unit 7",
+        "sees": "Sees documents for owners and letters for unit 7."
+      },
+      "marek": {
+        "title": "chair of the board",
+        "sees": "Sees everything, including board minutes."
+      }
+    },
+    "expiredPageTitle": "Demo expired",
+    "expiredTitle": "This demo copy has expired.",
+    "expiredBody": "Copies are deleted after 24 hours.",
+    "expiredAction": "Start a new demo"
   }
 }

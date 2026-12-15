@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { AppFrame } from "@/components/app-frame";
+import { DemoStrip, PersonaSwitcher } from "@/features/demo/components/demo-chrome";
+import { personaRows } from "@/features/demo/rows";
 import { pageLocale } from "@/i18n/locale";
 import { systemMessages } from "@/i18n/system-messages";
+import { demoHoursLeft } from "@/lib/demo";
 import { typesetText } from "@/lib/typeset";
 import { memberOnPage } from "@/server/auth/pages";
 import { countUnreadRequests } from "@/server/dal/requests";
@@ -14,11 +17,42 @@ export default async function BuildingLayout({
   const { buildingId } = await params;
   const viewer = await memberOnPage(locale, buildingId, `/${locale}/b/${buildingId}`);
   const { building } = viewer;
-  const [t, unreadRequests] = await Promise.all([
+  const [t, td, unreadRequests, rows] = await Promise.all([
     getTranslations({ locale, namespace: "Nav" }),
+    getTranslations({ locale, namespace: "Demo" }),
     countUnreadRequests(viewer),
+    viewer.demo ? personaRows(locale, viewer.demo, viewer.userId) : null,
   ]);
   const role = viewer.role === "board" ? t("roleBoard") : t("roleOwner");
+  // The copy's hours are counted when the page renders (the strip is static).
+  const hours = viewer.demo ? demoHoursLeft(viewer.demo.expiresAt, new Date()) : 0;
+  const demo =
+    viewer.demo && rows
+      ? {
+          strip: (
+            <DemoStrip
+              locale={locale}
+              buildingId={building.id}
+              text={typesetText(locale, td("strip", { hours }))}
+              switchLabel={td("switch")}
+            />
+          ),
+          box: (
+            <section aria-label={td("box")} className="flex flex-col gap-1.5 px-1">
+              <p className="px-1.5 text-caption font-medium text-ink-muted">
+                {typesetText(locale, td("stripShort", { hours }))}
+              </p>
+              <PersonaSwitcher
+                locale={locale}
+                buildingId={building.id}
+                rows={rows}
+                currentLabel={td("current")}
+                compact
+              />
+            </section>
+          ),
+        }
+      : undefined;
 
   return (
     <AppFrame
@@ -28,6 +62,7 @@ export default async function BuildingLayout({
       buildingCount={building.viewerBuildingCount}
       isBoard={viewer.role === "board"}
       unreadRequests={unreadRequests}
+      demo={demo}
       labels={{
         main: t("main"),
         skip: t("skip"),

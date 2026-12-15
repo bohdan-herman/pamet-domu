@@ -57,7 +57,9 @@ export interface AppFrameLabels {
  * M2 adds Documents, M3 Ask, M4 review, deadlines and the registers, M5
  * Požadavky with its unread count (a plain number in the sidebar and the
  * tab, a dot on the rail). Phones get five tabs: Přehled, Zeptat se,
- * Dokumenty, Požadavky and "Více" with everything else.
+ * Dokumenty, Požadavky and "Více" with everything else. In a demo copy
+ * (M7, C§26) the strip sits above every width's content and the sidebar
+ * gets the demo box with the persona rows.
  */
 interface Item {
   href: string;
@@ -76,6 +78,7 @@ export function AppFrame({
   isBoard,
   unreadRequests,
   labels,
+  demo,
   children,
 }: {
   locale: Locale;
@@ -85,6 +88,7 @@ export function AppFrame({
   user: { name: string; email: string };
   buildingCount: number;
   labels: AppFrameLabels;
+  demo?: { strip: ReactNode; box: ReactNode };
   children: ReactNode;
 }) {
   const base = `/${locale}/b/${building.id}`;
@@ -196,6 +200,7 @@ export function AppFrame({
           {registers.map(sidebarItem)}
           <div className="pt-4">{sidebarItem(settings)}</div>
         </nav>
+        {demo?.box}
         <div className="flex flex-col gap-0.5">
           <div className="px-2.5 pb-2">
             <p className="truncate text-sm font-medium">{user.name}</p>
@@ -236,6 +241,7 @@ export function AppFrame({
       </aside>
 
       <div className="flex min-w-0 flex-col">
+        {demo?.strip}
         {/* Phone top bar */}
         <header className="sticky top-0 z-(--z-nav) flex h-(--topbar-height) items-center justify-between gap-3 border-b border-line bg-canvas pr-1 pl-4 md:hidden">
           <div className="min-w-0">

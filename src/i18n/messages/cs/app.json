@@ -6,7 +6,49 @@
   },
   "Landing": {
     "title": "Co jsme si v domě odhlasovali – a kde to stojí.",
-    "lede": "Výbor nahraje stanovy, zápisy, smlouvy a revize. Vlastníci se ptají česky a dostanou odpověď s odkazem na konkrétní stránku – jen z dokumentů, které smějí vidět."
+    "lede": "Výbor nahraje stanovy, zápisy, smlouvy a revize. Vlastníci se ptají česky a dostanou odpověď s odkazem na konkrétní stránku – jen z dokumentů, které smějí vidět.",
+    "tryDemo": "Vyzkoušet demo",
+    "howLink": "Jak to funguje",
+    "disclosure": "Demo dům je smyšlený. Nic se neregistruje; kopie se smaže za 24 h.",
+    "starting": "Připravujeme vaši kopii domu…",
+    "startingSlow": "Ještě chvilku – kopírujeme dokumenty, odpovědi a termíny domu.",
+    "turnstile": "Ověření, že nejste robot (Cloudflare)",
+    "rateLimited": "Z této sítě se právě spustilo příliš mnoho dem. Zkuste to prosím za minutu.",
+    "error": "Demo se nepodařilo spustit. Zkuste to prosím znovu za minutu.",
+    "retry": "Zkusit znovu",
+    "offline": "Jste offline. Demo potřebuje připojení k internetu.",
+    "specimenLabel": "Ukázka odpovědi z demo domu",
+    "question": "Můžu si dát klimatizaci na balkon?",
+    "answer": "Ano. Shromáždění 14. 6. 2021 souhlasilo s venkovními jednotkami na balkonech, pokud nepřesahují líc zábradlí a kondenzát nestéká po fasádě. Instalaci musíte předem písemně oznámit výboru.",
+    "sourceResolution": "Usnesení č. 4, shromáždění 14. 6. 2021",
+    "sourceBylaws": "Stanovy, čl. 14.3",
+    "sourceBoardMinutes": "Schůze výboru 3. 11. 2026 – stížnost na hluk",
+    "answerNote": "Cituje dokumenty domu. Nejde o právní radu.",
+    "howTitle": "Jak to funguje",
+    "howBody": "Výbor nahraje PDF: stanovy, zápisy, smlouvy, revize. Paměť domu z nich vytáhne usnesení, povinnosti a termíny a každý údaj ověří citací na konkrétní stránce. Vlastník se zeptá vlastními slovy a odpověď ukáže, odkud pochází – klepnutím se otevře přímo zvýrazněná pasáž.",
+    "sameTitle": "Stejná otázka, jiné zdroje",
+    "sameBody": "Každý dokument má určeno, kdo ho smí číst: všichni vlastníci, jen výbor, nebo vlastník jedné jednotky. Hlídá to samotná databáze, ne až aplikace – do odpovědi se proto dostane jen to, co by tazatel směl otevřít i sám.",
+    "jana": "Jana – vlastnice jednotky 12",
+    "janaSees": "Vidí dokumenty pro vlastníky a dopisy pro jednotku 12.",
+    "marek": "Marek – předseda výboru",
+    "marekSees": "Vidí vše včetně zápisů výboru.",
+    "boardOnly": "Jen výbor",
+    "fieldsTitle": "Údaje z dokumentů, ověřené citací",
+    "fieldsBody": "Z každého dokumentu se vytáhnou data, částky a lhůty. Než je výbor potvrdí, každé se porovná s textem stránky:",
+    "fieldVerified": "hodnota stojí v citovaném textu.",
+    "fieldCitation": "druhá kontrola našla pasáž, která hodnotu uvádí.",
+    "fieldUnverified": "výbor ji musí zkontrolovat na stránce.",
+    "assistantsTitle": "Z vašeho Claude nebo ChatGPT",
+    "assistantsBody": "Vlastník si může připojit vlastního asistenta. Ten se ptá stejně jako aplikace – vidí jen dokumenty, které smí vidět jeho účet, a připojení lze kdykoli odebrat.",
+    "honestyTitle": "Na rovinu",
+    "honestySynthetic": "Demo dům Dům U Tří lip i všechny jeho dokumenty jsou smyšlené.",
+    "honestyLegal": "Odpovědi citují dokumenty domu; nejde o právní radu.",
+    "honestyPrivacy": "Demo kopie je jen vaše a po 24 hodinách se smaže i s tím, co do ní nahrajete. Otázky ani dokumenty nelogujeme.",
+    "realTitle": "Máte skutečný dům?",
+    "realBody": "Výbor založí dům a pozve vlastníky kódem z nástěnky.",
+    "sourcesLabel": "Zdroje",
+    "signIn": "Přihlásit se",
+    "signUp": "Vytvořit účet"
   },
   "Nav": {
     "main": "Hlavní navigace",
@@ -1165,5 +1207,39 @@
     "address": "Adresa MCP serveru",
     "privacy": "Asistent uvidí přesně to, co vidíte vy v aplikaci, a jen v domě, který vyberete. Odpovídá váš vlastní asistent; Paměť domu mu jen předá dokumenty s odkazy.",
     "unavailable": "Připojení asistentů zatím není v této instalaci zapnuté."
+  },
+  "Demo": {
+    "pageTitle": "Kým chcete být?",
+    "title": "Kým chcete být?",
+    "strip": "Demo · fiktivní dům · smaže se za {hours} h",
+    "stripShort": "Demo · smaže se za {hours} h",
+    "switch": "Přepnout osobu",
+    "switchHint": "Osobu můžete kdykoli přepnout v menu.",
+    "phoneHint": "Doporučeno pro telefon",
+    "current": "teď",
+    "switched": "Teď jste {name} ({role}).",
+    "box": "Demo",
+    "role": {
+      "owner": "vlastník",
+      "board": "výbor"
+    },
+    "persona": {
+      "jana": {
+        "title": "vlastnice jednotky 12",
+        "sees": "Vidí dokumenty pro vlastníky a dopisy pro jednotku 12."
+      },
+      "petr": {
+        "title": "vlastník jednotky 7",
+        "sees": "Vidí dokumenty pro vlastníky a dopisy pro jednotku 7."
+      },
+      "marek": {
+        "title": "předseda výboru",
+        "sees": "Vidí vše včetně zápisů výboru."
+      }
+    },
+    "expiredPageTitle": "Demo vypršelo",
+    "expiredTitle": "Tato demo kopie už vypršela.",
+    "expiredBody": "Kopie se po 24 hodinách mažou.",
+    "expiredAction": "Spustit nové demo"
   }
 }
