@@ -4,7 +4,7 @@
 // it unread, opens it, drafts with AI, edits the draft, sends it; the
 // owner sees the reply marked as an edited AI draft, and her unread state
 // clears after the thread was in view. An owner writes a request of her
-// own, and the board's announcement reaches her home. (That owners never
+// own, and the board's announcement reaches her inbox. (That owners never
 // see each other's requests is proven under RLS in tests/db and
 // tests/integration.)
 import { expect, test } from "@playwright/test";
@@ -126,8 +126,9 @@ test("an owner writes a new request; the board publishes an announcement", async
   await form.getByRole("button", { name: /Zveřejnit pro/ }).click();
   await expect(page.getByText("Oznámení zveřejněno.")).toBeVisible();
 
-  await owner.goto(buildingPath);
-  await expect(owner.getByRole("heading", { name: "Oznámení" })).toBeVisible();
+  // US-15: owners see it in their inbox (the home of a building without
+  // published documents shows the owner's first-run state, 04-screens § 3).
+  await owner.goto(`${buildingPath}/inbox/announcements`);
   await expect(owner.getByText("Odečty vodoměrů")).toBeVisible();
   await context.close();
 });
