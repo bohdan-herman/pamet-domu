@@ -42,8 +42,15 @@ export function DocumentList({
   initialCursor: string | null;
   labels: DocumentListLabels;
 }) {
-  const [rows, setRows] = useState(initialRows);
-  const [cursor, setCursor] = useState(initialCursor);
+  // The server's first page plus the pages loaded here. A refresh (after an
+  // upload, or when a tracked document is processed) brings a new first
+  // page, which replaces the list: state seeded once would keep showing
+  // the drive as it was before the upload.
+  const [list, setList] = useState({ base: initialRows, rows: initialRows, cursor: initialCursor });
+  if (list.base !== initialRows) {
+    setList({ base: initialRows, rows: initialRows, cursor: initialCursor });
+  }
+  const { rows, cursor } = list;
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const firstNew = useRef<HTMLAnchorElement>(null);
@@ -56,8 +63,11 @@ export function DocumentList({
       if (!result.ok) return setFailed(true);
       setFailed(false);
       setFirstNewId(result.rows[0]?.id ?? null);
-      setRows((current) => [...current, ...result.rows]);
-      setCursor(result.nextCursor);
+      setList((current) => ({
+        ...current,
+        rows: [...current.rows, ...result.rows],
+        cursor: result.nextCursor,
+      }));
       requestAnimationFrame(() => firstNew.current?.focus());
     });
   };
