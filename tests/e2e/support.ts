@@ -70,11 +70,15 @@ export async function signIn(page: Page, who: Person, password = PASSWORD) {
 }
 
 /**
- * Runs axe on the settled page: colour transitions (100 ms on buttons when
- * they change state) finish first, or axe samples a colour halfway between
- * the disabled and the enabled look and reports a contrast that no one sees.
+ * Runs axe on the settled page. A client navigation streams the new
+ * page's metadata after the page itself, so its title is wanted first (a
+ * page without one still fails, here). Colour transitions (100 ms on
+ * buttons when they change state) finish too, or axe samples a colour
+ * halfway between the disabled and the enabled look and reports a
+ * contrast that no one sees.
  */
 export async function expectAccessible(page: Page) {
+  await expect(page).toHaveTitle(/\S/);
   await page.evaluate(() =>
     Promise.race([
       Promise.all(
