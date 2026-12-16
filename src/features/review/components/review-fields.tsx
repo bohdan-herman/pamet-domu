@@ -126,11 +126,14 @@ export function ReviewFields({
     ...optimistic.filter((r) => r.status !== "pending"),
   ];
 
+  // The toaster keeps three (C§9): the result with its [Zpět] goes last so
+  // created deadlines never push it out; they also appear in the
+  // "Po potvrzení vzniknou termíny" list on the page.
   function announce(result: ReviewSuccess, undo?: () => void) {
-    toast(result.message, undo ? { label: labels.undo, onClick: undo } : undefined);
     for (const line of result.deadlines) {
       toast(line, { label: labels.show, onClick: () => router.push(deadlinesHref) });
     }
+    toast(result.message, undo ? { label: labels.undo, onClick: undo } : undefined);
   }
 
   function run(
