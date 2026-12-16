@@ -69,7 +69,23 @@ export async function signIn(page: Page, who: Person, password = PASSWORD) {
   ]);
 }
 
+/**
+ * Runs axe on the settled page: colour transitions (100 ms on buttons when
+ * they change state) finish first, or axe samples a colour halfway between
+ * the disabled and the enabled look and reports a contrast that no one sees.
+ */
 export async function expectAccessible(page: Page) {
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 1_000)),
+    ]),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude("iframe") // the Turnstile challenge is Cloudflare's document
