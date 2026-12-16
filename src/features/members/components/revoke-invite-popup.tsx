@@ -3,8 +3,9 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Menu } from "@base-ui/react/menu";
 import { Ellipsis } from "lucide-react";
-import { useId, useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/form-alert";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import {
   actionsClass,
   backdropClass,
@@ -19,8 +20,7 @@ import type { RevokeInviteProps } from "./revoke-invite";
 /**
  * Revoking an invite asks first: the printed code stops working (04-screens
  * § 14, design review M1, m-3). A button in the table, the row's ellipsis
- * menu in the phone list (M-5). Loaded on the first press: the button
- * variant opens the confirmation at once, the menu variant opens the menu.
+ * menu in the phone list (M-5). Loaded on the first press, then pressed.
  */
 export function RevokeInvitePopup({
   locale,
@@ -29,8 +29,9 @@ export function RevokeInvitePopup({
   variant,
   labels,
 }: RevokeInviteProps) {
-  const triggerId = useId();
-  const [confirming, setConfirming] = useState(variant === "button");
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const confirm = () => {
@@ -46,6 +47,7 @@ export function RevokeInvitePopup({
     <div className="flex flex-col items-end gap-1">
       {variant === "button" ? (
         <button
+          ref={trigger}
           type="button"
           className="btn btn-secondary btn-sm"
           onClick={() => setConfirming(true)}
@@ -53,9 +55,9 @@ export function RevokeInvitePopup({
           {labels.revoke}
         </button>
       ) : (
-        <Menu.Root defaultOpen defaultTriggerId={triggerId}>
+        <Menu.Root>
           <Menu.Trigger
-            id={triggerId}
+            ref={trigger}
             className="btn btn-ghost btn-icon"
             aria-label={labels.actions}
           >

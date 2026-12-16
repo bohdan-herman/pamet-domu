@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/form-alert";
 import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import { useDelayedSpinner } from "@/components/ui/submit-button";
 import { FieldError } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toaster";
@@ -20,7 +21,7 @@ import type { NewRequestDialogProps } from "./new-request-dialog";
  * [Nový požadavek] (04-screens § 11): subject, category (Dotaz, Oprava,
  * Stížnost, Jiné) and message; "Uvidí ho jen výbor." One key per opened
  * form, so a double press or a retry creates one request. On success the
- * new thread opens. Loaded on the first press, open.
+ * new thread opens. Loaded on the first press, then pressed.
  */
 export function NewRequestSheet({
   locale,
@@ -28,7 +29,9 @@ export function NewRequestSheet({
   labels,
   primary = true,
 }: NewRequestDialogProps) {
-  const [open, setOpen] = useState(true); // mounted by the first press
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const [session, setSession] = useState(0);
   const subject = useRef<HTMLInputElement>(null);
   return (
@@ -39,7 +42,7 @@ export function NewRequestSheet({
         if (!next) setSession((s) => s + 1);
       }}
     >
-      <Dialog.Trigger className={`btn ${primary ? "btn-primary" : "btn-secondary"}`}>
+      <Dialog.Trigger ref={trigger} className={`btn ${primary ? "btn-primary" : "btn-secondary"}`}>
         <Plus aria-hidden strokeWidth={1.75} />
         {labels.new.open}
       </Dialog.Trigger>

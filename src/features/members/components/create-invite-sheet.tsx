@@ -6,6 +6,7 @@ import { useActionState, useEffect, useRef, useState, type ReactNode, type RefOb
 import { createPortal } from "react-dom";
 import { FormAlert } from "@/components/ui/form-alert";
 import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { FieldError, TextField } from "@/components/ui/text-field";
 import { useFocusFirstInvalid } from "@/components/ui/use-focus-invalid";
@@ -24,7 +25,9 @@ const fill = (template: string, value: string, key: string) => template.replace(
  * copy or share, and an A5 print sheet. Closing the sheet forgets the code.
  */
 export function CreateInviteSheet(props: CreateInviteProps) {
-  const [open, setOpen] = useState(true); // mounted by the first press
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const [session, setSession] = useState(0); // a fresh form each time
   const firstField = useRef<HTMLInputElement>(null);
   return (
@@ -35,7 +38,9 @@ export function CreateInviteSheet(props: CreateInviteProps) {
         if (!next) setSession((s) => s + 1);
       }}
     >
-      <Dialog.Trigger className="btn btn-primary">{props.labels.create}</Dialog.Trigger>
+      <Dialog.Trigger ref={trigger} className="btn btn-primary">
+        {props.labels.create}
+      </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdropClass} />
         <Dialog.Popup className={popupClass} initialFocus={firstField}>

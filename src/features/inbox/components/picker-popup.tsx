@@ -2,8 +2,9 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
-import { useId } from "react";
+import { useRef } from "react";
 import { menuItemClass, menuPopupClass } from "@/components/ui/overlay";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import type { PickerProps } from "./request-controls";
 
 /** The Base UI menu of a thread-header picker, loaded on first use, open. */
@@ -14,12 +15,13 @@ export function PickerPopup<T extends string>({
   options,
   onChange,
 }: PickerProps<T>) {
-  const triggerId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const text = options.find((o) => o.value === value)?.text ?? value;
   return (
-    <Menu.Root defaultOpen defaultTriggerId={triggerId}>
+    <Menu.Root>
       <Menu.Trigger
-        id={triggerId}
+        ref={trigger}
         className="btn btn-secondary btn-sm"
         aria-label={`${label}: ${text}`}
       >

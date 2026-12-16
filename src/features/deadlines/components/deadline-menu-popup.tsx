@@ -3,8 +3,9 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronRight, Ellipsis } from "lucide-react";
-import { useId, useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Alert } from "@/components/ui/form-alert";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import {
   actionsClass,
   backdropClass,
@@ -31,7 +32,8 @@ export function DeadlineMenuPopup({
   labels,
   onReject,
 }: DeadlineMenuProps) {
-  const triggerId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const [postponing, setPostponing] = useState(false);
   const [, startTransition] = useTransition();
 
@@ -46,8 +48,8 @@ export function DeadlineMenuPopup({
 
   return (
     <>
-      <Menu.Root defaultOpen defaultTriggerId={triggerId}>
-        <Menu.Trigger id={triggerId} className={TRIGGER_CLASS} aria-label={menuLabel(labels, row)}>
+      <Menu.Root>
+        <Menu.Trigger ref={trigger} className={TRIGGER_CLASS} aria-label={menuLabel(labels, row)}>
           <Ellipsis aria-hidden strokeWidth={1.75} />
         </Menu.Trigger>
         <Menu.Portal>

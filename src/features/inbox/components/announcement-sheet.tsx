@@ -5,6 +5,7 @@ import { LoaderCircle, Megaphone, X } from "lucide-react";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Alert } from "@/components/ui/form-alert";
 import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import { useDelayedSpinner } from "@/components/ui/submit-button";
 import { FieldError } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toaster";
@@ -24,7 +25,7 @@ import type {
  * optional "valid until"; then a preview as owners will see it and
  * "Zveřejnit pro všech 48 jednotek". Published at once; no edits after.
  * With `draft` it opens on an assistant's draft, which publishing replaces.
- * Loaded on the first press, open.
+ * Loaded on the first press, then pressed.
  */
 export function AnnouncementSheet({
   locale,
@@ -34,7 +35,9 @@ export function AnnouncementSheet({
   primary = false,
   draft,
 }: AnnouncementDialogProps) {
-  const [open, setOpen] = useState(true); // mounted by the first press
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const [session, setSession] = useState(0);
   const first = useRef<HTMLInputElement>(null);
   return (
@@ -46,6 +49,7 @@ export function AnnouncementSheet({
       }}
     >
       <Dialog.Trigger
+        ref={trigger}
         className={`btn ${primary ? "btn-primary" : "btn-secondary"} ${draft ? "btn-sm" : ""}`}
       >
         {draft ? null : <Megaphone aria-hidden strokeWidth={1.75} />}

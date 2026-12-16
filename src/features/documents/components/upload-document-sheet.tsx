@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 import { Alert } from "@/components/ui/form-alert";
 import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import { toast } from "@/components/ui/toaster";
 import { FieldError } from "@/components/ui/text-field";
 import type { Visibility } from "@/lib/documents";
@@ -54,7 +55,7 @@ function put(
  * default) → unit when "Jen jedna jednotka" → "Nahrát a zpracovat". The
  * upload state lives here, outside the sheet, so closing the sheet keeps
  * the upload going. The server re-checks everything the browser checks.
- * Mounted by the first press (and kept), open.
+ * Mounted by the first press (and kept), then pressed.
  */
 export function UploadDocumentSheet({
   locale,
@@ -64,7 +65,9 @@ export function UploadDocumentSheet({
   variant = "primary",
 }: UploadDocumentProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(true); // mounted by the first press
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [visibility, setVisibility] = useState<Visibility | null>(null);
@@ -182,7 +185,7 @@ export function UploadDocumentSheet({
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className={`btn btn-${variant}`}>
+      <Dialog.Trigger ref={trigger} className={`btn btn-${variant}`}>
         <Upload aria-hidden strokeWidth={1.75} />
         {labels.trigger}
       </Dialog.Trigger>

@@ -3,8 +3,9 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Menu } from "@base-ui/react/menu";
 import { Ellipsis } from "lucide-react";
-import { useId, useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/form-alert";
+import { usePressOnMount } from "@/components/ui/on-demand";
 import {
   actionsClass,
   backdropClass,
@@ -30,15 +31,16 @@ export function MemberActionsPopup({
   canLeaveBoard,
   labels,
 }: MemberActionsProps) {
-  const triggerId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  usePressOnMount(trigger);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fields = { locale, buildingId, membershipId };
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Menu.Root defaultOpen defaultTriggerId={triggerId}>
-        <Menu.Trigger id={triggerId} className="btn btn-ghost btn-icon" aria-label={labels.actions}>
+      <Menu.Root>
+        <Menu.Trigger ref={trigger} className="btn btn-ghost btn-icon" aria-label={labels.actions}>
           <Ellipsis aria-hidden strokeWidth={1.75} />
         </Menu.Trigger>
         <Menu.Portal>
