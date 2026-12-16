@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { Suspense, useCallback, useRef, useState, type ReactNode } from "react";
 
 /*
  * Base UI's Menu and Popover (with floating-ui, ≈ 29 KB gzip) and its
@@ -22,16 +14,17 @@ export interface TriggerProps {
   onClick: () => void;
   onPointerEnter: () => void;
   onFocus: () => void;
-  "aria-busy"?: true;
 }
 
 /**
  * A trigger-owning overlay (a row menu, a sheet with its own button). Until
  * the first press, `trigger` renders a plain button that looks and reads
  * like the real one; hovering or focusing it starts the download. The press
- * loads the overlay in a transition, so the button stays where it is (and
- * keeps focus) until `overlay` replaces it with Base UI's own trigger in the
- * same place, which the overlay then presses (usePressOnMount).
+ * renders `overlay` (a copy of the button stands in while it loads), whose
+ * Base UI trigger takes the button's place and is pressed once
+ * (usePressOnMount), so the overlay opens and takes focus as it would have.
+ * No Suspense boundary wraps the plain button: it hydrates with the page,
+ * so a press right after load is not lost to a boundary still hydrating.
  */
 export function OnDemand({
   trigger,
@@ -43,14 +36,13 @@ export function OnDemand({
   preload: () => unknown;
 }) {
   const [used, setUsed] = useState(false);
-  const [pending, startTransition] = useTransition();
   const props: TriggerProps = {
-    onClick: () => startTransition(() => setUsed(true)),
+    onClick: () => setUsed(true),
     onPointerEnter: () => void preload(),
     onFocus: () => void preload(),
-    ...(pending ? { "aria-busy": true } : {}),
   };
-  return <Suspense fallback={trigger(props)}>{used ? overlay : trigger(props)}</Suspense>;
+  if (!used) return trigger(props);
+  return <Suspense fallback={trigger(props)}>{overlay}</Suspense>;
 }
 
 /**
@@ -65,17 +57,22 @@ export function WhenOpened({ open, children }: { open: boolean; children: ReactN
 }
 
 /**
- * In an on-demand overlay: press its Base UI trigger once when it mounts, so
- * it opens exactly as if the person had pressed it (a menu highlights its
- * first item, a dialog takes focus and returns it to the trigger). Mounting
- * with `defaultOpen` instead lost to the press that loaded it on touch
- * screens: the menu closed again at once.
+ * In an on-demand overlay, the ref for its Base UI trigger: presses it once,
+ * on the first frame it is in the document, so the overlay opens exactly as
+ * if the person had pressed it (a menu highlights its first item, a dialog
+ * takes focus and returns it to the trigger). Mounting with `defaultOpen`
+ * instead lost to the press that loaded it on touch screens (the menu
+ * closed again at once), and a press from an effect sometimes found no
+ * element yet.
  */
-export function usePressOnMount(trigger: RefObject<HTMLElement | null>) {
+export function usePressOnMount(): (element: HTMLElement | null) => void {
   const pressed = useRef(false);
-  useEffect(() => {
-    if (pressed.current) return; // once, also under StrictMode's double effects
-    pressed.current = true;
-    trigger.current?.click();
-  }, [trigger]);
+  return useCallback((element: HTMLElement | null) => {
+    if (!element || pressed.current) return;
+    requestAnimationFrame(() => {
+      if (pressed.current || !element.isConnected) return;
+      pressed.current = true;
+      element.click();
+    });
+  }, []);
 }

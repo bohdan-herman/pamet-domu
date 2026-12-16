@@ -66,8 +66,7 @@ export function UploadDocumentSheet({
 }: UploadDocumentProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [visibility, setVisibility] = useState<Visibility | null>(null);

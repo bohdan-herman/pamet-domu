@@ -3,7 +3,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Menu } from "@base-ui/react/menu";
 import { Ellipsis } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Alert } from "@/components/ui/form-alert";
 import { usePressOnMount } from "@/components/ui/on-demand";
 import {
@@ -29,8 +29,7 @@ export function RevokeInvitePopup({
   variant,
   labels,
 }: RevokeInviteProps) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

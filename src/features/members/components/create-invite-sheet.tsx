@@ -26,8 +26,7 @@ const fill = (template: string, value: string, key: string) => template.replace(
  */
 export function CreateInviteSheet(props: CreateInviteProps) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const [session, setSession] = useState(0); // a fresh form each time
   const firstField = useRef<HTMLInputElement>(null);
   return (

@@ -2,7 +2,6 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
-import { useRef } from "react";
 import { menuItemClass, menuPopupClass } from "@/components/ui/overlay";
 import { usePressOnMount } from "@/components/ui/on-demand";
 import type { PickerProps } from "./request-controls";
@@ -15,8 +14,7 @@ export function PickerPopup<T extends string>({
   options,
   onChange,
 }: PickerProps<T>) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const text = options.find((o) => o.value === value)?.text ?? value;
   return (
     <Menu.Root>

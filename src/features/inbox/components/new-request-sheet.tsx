@@ -30,8 +30,7 @@ export function NewRequestSheet({
   primary = true,
 }: NewRequestDialogProps) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const [session, setSession] = useState(0);
   const subject = useRef<HTMLInputElement>(null);
   return (

@@ -32,8 +32,7 @@ export function DeadlineMenuPopup({
   labels,
   onReject,
 }: DeadlineMenuProps) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const [postponing, setPostponing] = useState(false);
   const [, startTransition] = useTransition();
 

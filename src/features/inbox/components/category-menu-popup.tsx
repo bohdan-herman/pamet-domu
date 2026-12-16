@@ -3,7 +3,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
 import { menuItemClass, menuPopupClass } from "@/components/ui/overlay";
 import { usePressOnMount } from "@/components/ui/on-demand";
 import { REQUEST_CATEGORIES } from "@/lib/inbox";
@@ -11,8 +10,7 @@ import type { CategoryFilterProps } from "./category-filter";
 
 /** The "Kategorie" menu of links, loaded on first use, open. */
 export function CategoryMenu({ hrefFor, labels }: Omit<CategoryFilterProps, "current">) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   return (
     <Menu.Root>
       <Menu.Trigger ref={trigger} className="chip">

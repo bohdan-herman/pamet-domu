@@ -36,8 +36,7 @@ export function AnnouncementSheet({
   draft,
 }: AnnouncementDialogProps) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  usePressOnMount(trigger);
+  const trigger = usePressOnMount();
   const [session, setSession] = useState(0);
   const first = useRef<HTMLInputElement>(null);
   return (
