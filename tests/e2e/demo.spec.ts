@@ -54,6 +54,8 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   await page.getByRole("button", { name: "Z čeho odpověď vychází" }).click();
   await expect(page.getByText(/jako vlastník jednotky 12/)).toBeVisible();
   await expect(page.getByText(BOARD_MINUTES)).toHaveCount(0);
+  // On a phone the panel is a modal sheet over the strip: close it first.
+  await page.getByRole("button", { name: "Zavřít panel" }).click();
 
   // Switch through the strip; the picker brings her back to Ask as Marek.
   await page.getByRole("link", { name: "Přepnout osobu" }).click();
