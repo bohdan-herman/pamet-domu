@@ -58,13 +58,39 @@ function useMedia(query: string): boolean {
   );
 }
 
+type AskViewProps = Omit<Parameters<typeof AskView>[0], "onCreated">;
+
+/**
+ * Mounts a fresh AskView for each conversation the reader opens, but not
+ * when the view's own first question created the conversation: the
+ * refresh after that answer brings the new id as a prop, and remounting
+ * then would close whatever the reader opened meanwhile (the "Zeptat se
+ * výboru" sheet, the source panel) and drop the streamed state.
+ */
+export function AskViewHost(props: AskViewProps) {
+  const id = props.conversation?.id ?? null;
+  const [view, setView] = useState({ mount: 0, id, created: null as string | null });
+  if (view.created !== null && id === view.created) {
+    setView({ mount: view.mount, id, created: null });
+  } else if (id !== view.id) {
+    setView({ mount: view.mount + 1, id, created: null });
+  }
+  return (
+    <AskView
+      key={view.mount}
+      {...props}
+      onCreated={(created) => setView((current) => ({ ...current, created }))}
+    />
+  );
+}
+
 /**
  * The Ask screen (04-screens § 4): the conversation at reading width, the
  * composer at the bottom, sources in a side panel from 1280 px and in a
  * sheet below. A question appears at once; the answer streams in with its
  * markers; the sources list follows on `done`.
  */
-export function AskView({
+function AskView({
   locale,
   buildingId,
   scope,
@@ -74,6 +100,7 @@ export function AskView({
   allowance,
   labels,
   viewerLabels,
+  onCreated,
 }: {
   locale: "cs" | "en";
   buildingId: string;
@@ -84,6 +111,8 @@ export function AskView({
   allowance: { left: number; total: number };
   labels: AskLabels;
   viewerLabels: PdfViewerLabels;
+  /** The first question of a new conversation created it (before the refresh). */
+  onCreated: (conversationId: string) => void;
 }) {
   const router = useRouter();
   const base = `/${locale}/b/${buildingId}/ask`;
@@ -243,6 +272,7 @@ export function AskView({
           searched = event.searchedDocuments;
           if (!conversationId) {
             setConversationId(event.conversationId);
+            onCreated(event.conversationId);
             window.history.replaceState(null, "", `${base}/${event.conversationId}`);
           }
           setTurns((all) =>

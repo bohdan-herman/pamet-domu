@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Toaster } from "@/components/ui/toaster";
 import { buildingPageTitle } from "@/features/buildings/page-title";
-import { AskView } from "@/features/ask/components/ask-view";
+import { AskViewHost } from "@/features/ask/components/ask-view";
 import type { AskLabels } from "@/features/ask/labels";
 import type { ClientTurn } from "@/features/ask/types";
 import { documentLabels } from "@/features/documents/labels";
@@ -92,8 +92,7 @@ export default async function AskPage({ params }: Props) {
 
   return (
     <>
-      <AskView
-        key={conversation?.id ?? "new"}
+      <AskViewHost
         locale={locale}
         buildingId={buildingId}
         scope={{ role: viewer.role, unitLabels }}
