@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { AppFrame } from "@/components/app-frame";
-import { DemoStrip, PersonaSwitcher } from "@/features/demo/components/demo-chrome";
+import { DemoStrip, PersonaSwitcher } from "@/features/demo/components/demo-chrome-on-demand";
 import { personaRows } from "@/features/demo/rows";
 import { pageLocale } from "@/i18n/locale";
 import { systemMessages } from "@/i18n/system-messages";
