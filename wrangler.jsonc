@@ -83,7 +83,9 @@
       {
         "queue": "pamet-domu-ingest-local",
         "max_batch_size": 5,
-        "max_batch_timeout": 5,
+        // Locally each of the six steps would wait up to 5 s for a batch to
+        // fill; 1 s keeps a test upload near 10 s (deployed: 5, below).
+        "max_batch_timeout": 1,
         "max_retries": 5,
         "max_concurrency": 5,
         "dead_letter_queue": "pamet-domu-ingest-local-dlq"
