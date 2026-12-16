@@ -60,6 +60,8 @@ test("an owner asks, follows a citation and sends an unanswered question to the 
 
   // Not found: no model call, then one tap to the board.
   await owner.getByRole("link", { name: "Nová otázka" }).click();
+  // a fresh view replaces the conversation: type once it is there
+  await expect(owner.getByRole("heading", { name: "Zeptejte se na pravidla domu." })).toBeVisible();
   await owner.getByRole("textbox", { name: "Otázka" }).fill("Jaké bude zítra počasí v Ostravě?");
   await owner.getByRole("button", { name: "Odeslat otázku" }).click();
   await expect(owner.getByText("Vaše dokumenty tohle neřeší.")).toBeVisible({ timeout: 30_000 });
