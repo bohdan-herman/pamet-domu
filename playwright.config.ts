@@ -9,6 +9,11 @@ export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // One local Worker (wrangler dev) is one workerd process: it serves every
+  // page and also runs ingestion (pdf.js) from the local queue, so parallel
+  // journeys starve each other of CPU in a way deployed Workers never do,
+  // and timings stop meaning anything. A deployed preview takes the default.
+  workers: process.env.E2E_BASE_URL ? undefined : 1,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
