@@ -58,31 +58,27 @@ function useMedia(query: string): boolean {
   );
 }
 
-type AskViewProps = Omit<Parameters<typeof AskView>[0], "onCreated">;
-
 /**
- * Mounts a fresh AskView for each conversation the reader opens, but not
- * when the view's own first question created the conversation: the
- * refresh after that answer brings the new id as a prop, and remounting
- * then would close whatever the reader opened meanwhile (the "Zeptat se
- * výboru" sheet, the source panel) and drop the streamed state.
+ * The first answer of a new conversation puts its id into the URL, and the
+ * refresh after it renders the page under that route segment: the loading
+ * state replaces the view and a new one mounts. What the reader had on
+ * screen (the streamed turns, the source panel, the "Zeptat se výboru"
+ * sheet, a draft) is carried across: the view that created the
+ * conversation keeps this copy current, and the next view to mount takes
+ * it if it shows the same conversation and clears it either way. Only
+ * effects write it, so it stays empty during server rendering.
  */
-export function AskViewHost(props: AskViewProps) {
-  const id = props.conversation?.id ?? null;
-  const [view, setView] = useState({ mount: 0, id, created: null as string | null });
-  if (view.created !== null && id === view.created) {
-    setView({ mount: view.mount, id, created: null });
-  } else if (id !== view.id) {
-    setView({ mount: view.mount + 1, id, created: null });
-  }
-  return (
-    <AskView
-      key={view.mount}
-      {...props}
-      onCreated={(created) => setView((current) => ({ ...current, created }))}
-    />
-  );
+interface Carried {
+  conversationId: string;
+  turns: ClientTurn[];
+  draft: string;
+  notice: Notice | null;
+  panel: Panel | null;
+  announcement: string;
+  escalation: Escalation | null;
+  boardKeys: Map<string, string>;
 }
+let carried: Carried | null = null;
 
 /**
  * The Ask screen (04-screens § 4): the conversation at reading width, the
@@ -90,7 +86,7 @@ export function AskViewHost(props: AskViewProps) {
  * sheet below. A question appears at once; the answer streams in with its
  * markers; the sources list follows on `done`.
  */
-function AskView({
+export function AskView({
   locale,
   buildingId,
   scope,
@@ -100,7 +96,6 @@ function AskView({
   allowance,
   labels,
   viewerLabels,
-  onCreated,
 }: {
   locale: "cs" | "en";
   buildingId: string;
@@ -111,24 +106,27 @@ function AskView({
   allowance: { left: number; total: number };
   labels: AskLabels;
   viewerLabels: PdfViewerLabels;
-  /** The first question of a new conversation created it (before the refresh). */
-  onCreated: (conversationId: string) => void;
 }) {
   const router = useRouter();
   const base = `/${locale}/b/${buildingId}/ask`;
-  const [conversationId, setConversationId] = useState(conversation?.id ?? null);
-  const [turns, setTurns] = useState(initialTurns);
-  const [draft, setDraft] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(
-    (conversation?.turnCount ?? 0) >= TURN_CAP ? { kind: "cap" } : null,
+  const [carry] = useState(() =>
+    carried && carried.conversationId === conversation?.id ? carried : null,
   );
-  const [panel, setPanel] = useState<Panel | null>(null);
-  const [announcement, setAnnouncement] = useState("");
-  const [escalation, setEscalation] = useState<Escalation | null>(null);
+  const [conversationId, setConversationId] = useState(conversation?.id ?? null);
+  const [turns, setTurns] = useState(carry?.turns ?? initialTurns);
+  const [draft, setDraft] = useState(carry?.draft ?? "");
+  const [notice, setNotice] = useState<Notice | null>(
+    carry ? carry.notice : (conversation?.turnCount ?? 0) >= TURN_CAP ? { kind: "cap" } : null,
+  );
+  const [panel, setPanel] = useState<Panel | null>(carry?.panel ?? null);
+  const [announcement, setAnnouncement] = useState(carry?.announcement ?? "");
+  const [escalation, setEscalation] = useState<Escalation | null>(carry?.escalation ?? null);
   const abort = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
-  const boardKeys = useRef(new Map<string, string>());
+  const boardKeys = useRef(carry?.boardKeys ?? new Map<string, string>());
+  /** Set when this view's first question created the conversation. */
+  const created = useRef<string | null>(null);
   const wide = useMedia(XL);
   const online = useOnline();
   const streaming = turns.some((turn) => turn.answer?.status === "streaming");
@@ -139,6 +137,24 @@ function AskView({
         turn.key === key && turn.answer ? { ...turn, answer: change(turn.answer) } : turn,
       ),
     );
+
+  // Carry the screen across the remount the first answer's refresh causes.
+  useEffect(() => {
+    carried = null;
+  }, []);
+  useEffect(() => {
+    if (!created.current) return;
+    carried = {
+      conversationId: created.current,
+      turns,
+      draft,
+      notice,
+      panel,
+      announcement,
+      escalation,
+      boardKeys: boardKeys.current,
+    };
+  });
 
   // The rate-limit countdown (C§22.8) ticks once a second while it runs.
   const rateLimited = notice?.kind === "rate";
@@ -272,7 +288,7 @@ function AskView({
           searched = event.searchedDocuments;
           if (!conversationId) {
             setConversationId(event.conversationId);
-            onCreated(event.conversationId);
+            created.current = event.conversationId;
             window.history.replaceState(null, "", `${base}/${event.conversationId}`);
           }
           setTurns((all) =>
