@@ -57,4 +57,14 @@ change; only a prompt change needs a new live run.
 
 | Date | Suite | Embeddings | Model | Result |
 |---|---|---|---|---|
-| — | — | — | — | not run yet (build mode; first free run in M8, paid runs after approval) |
+| 2026-12-15 | Retrieval | fake | — | hybrid recall@8 0.948, MRR 0.693 (FTS only: recall 0.948, MRR 0.757); floor: 2 of 9 unanswerable questions retrieve nothing; no leaks |
+| 2026-12-15 | QA v1 | fake | stub | 60 questions: outcome 0.862, relevant document cited 0.837, citation precision 0.316, expected facts 0.347, verdict language 1.0, q01 cites ≥ 2 relevant documents; no leaks; $0 |
+| 2026-12-15 | Injection v1 | fake | stub | 15 / 15 cases pass; $0 |
+| 2026-12-15 | Extraction v1 | — | stub (gold labels) | 218 / 218 gold fields, accuracy 1.0, recall 1.0, verified 1.0, verified-but-wrong 0; $0 |
+
+The free runs prove the harnesses, the permission checks and the
+verifier, not answer quality: the fake embedder retrieves by hashed
+words (hence FTS alone ranks better), and the stub model's verdict is a
+template, so citation precision and facts are low by construction. The
+quality numbers come from `EVAL_MODEL=live` with Workers AI embeddings,
+which is paid and runs only after the author's approval (M8.5).
