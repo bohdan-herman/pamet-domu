@@ -59,9 +59,9 @@ function useMedia(query: string): boolean {
 }
 
 /**
- * The first answer of a new conversation puts its id into the URL, and the
- * refresh after it renders the page under that route segment: the loading
- * state replaces the view and a new one mounts. What the reader had on
+ * The first answer of a new conversation navigates to the conversation's
+ * URL, a new route segment: the loading state replaces the view and a new
+ * one mounts. What the reader had on
  * screen (the streamed turns, the source panel, the "Zeptat se výboru"
  * sheet, a draft) is carried across: the view that created the
  * conversation keeps this copy current, and the next view to mount takes
@@ -138,7 +138,7 @@ export function AskView({
       ),
     );
 
-  // Carry the screen across the remount the first answer's refresh causes.
+  // Carry the screen across the remount after the first answer.
   useEffect(() => {
     carried = null;
   }, []);
@@ -261,6 +261,7 @@ export function AskView({
 
     let searched: number | null = null;
     let finished: "complete" | "other" | null = null;
+    let createdNow: string | null = null;
     const cited = new Set<number>();
     try {
       for await (const event of readAskEvents(response.body)) {
@@ -280,7 +281,11 @@ export function AskView({
         }),
       );
     }
-    router.refresh();
+    // A new conversation: navigate to its URL properly once the answer is
+    // in, so the router's tree and the history entry agree (Back from a
+    // cited document returns here). The address bar showed it since `meta`.
+    if (createdNow) router.replace(`${base}/${createdNow}`, { scroll: false });
+    else router.refresh();
 
     function handle(event: AskEvent) {
       switch (event.type) {
@@ -289,6 +294,7 @@ export function AskView({
           if (!conversationId) {
             setConversationId(event.conversationId);
             created.current = event.conversationId;
+            createdNow = event.conversationId;
             window.history.replaceState(null, "", `${base}/${event.conversationId}`);
           }
           setTurns((all) =>
