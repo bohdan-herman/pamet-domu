@@ -4,7 +4,7 @@
 // then the cited page with the passage highlighted; a board-only document
 // on the same topic never appears; a question her documents do not answer
 // gets "not found" without a model call and goes to the board in one tap.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { boardWithOwner, upload } from "./building";
 import { expectAccessible, watchConsole } from "./support";
 
@@ -13,6 +13,15 @@ const RULES = [
   "Klimatizaci na balkone nebo lodzii lze umistit po predchozim pisemnem oznameni vyboru.",
   "Jednotka nesmi presahovat zabradli a kondenzat nesmi stekat po fasade.",
 ];
+/**
+ * The first answer of a new conversation navigates to the conversation's
+ * URL once it is complete; the page has settled when the server-rendered
+ * history lists it as the current one. A reader looks at the answer for
+ * longer than that; the test waits for it before it reads or presses.
+ */
+const settled = (page: Page) =>
+  expect(page.locator('#ask-history a[aria-current="page"]')).toBeAttached();
+
 const MINUTES = [
   "Bod 3 Dluznici a klimatizace",
   "Seznam dluzniku je veden pod interni znackou KANARIK-VYBOR-7F3A.",
@@ -41,6 +50,7 @@ test("an owner asks, follows a citation and sends an unanswered question to the 
 
   // The stub says what it is and cites the owners' rules only.
   await expect(owner.getByText(/Toto není odpověď AI/)).toBeVisible({ timeout: 30_000 });
+  await settled(owner);
   const chip = owner.getByRole("button", { name: /^Zdroj 1: Domovni rad 2023, strana 1/ });
   await expect(chip).toBeVisible();
   await expect(owner.getByText("Cituje dokumenty vašeho domu. Nejde o právní radu.")).toBeVisible();
@@ -65,6 +75,7 @@ test("an owner asks, follows a citation and sends an unanswered question to the 
   await owner.getByRole("textbox", { name: "Otázka" }).fill("Jaké bude zítra počasí v Ostravě?");
   await owner.getByRole("button", { name: "Odeslat otázku" }).click();
   await expect(owner.getByText("Vaše dokumenty tohle neřeší.")).toBeVisible({ timeout: 30_000 });
+  await settled(owner);
   await expect(owner.getByText("Tento dotaz se nezapočítal do denního limitu.")).toBeVisible();
   await expectAccessible(owner);
   // The escalation sheet (04-screens § 13): prefilled, sent once, then linked.
@@ -104,6 +115,7 @@ test("the board's answer may cite board-only documents, marked as such", async (
   await expect(
     page.getByRole("button", { name: /^Zdroj 1: Zapis vyboru listopad, strana 1, jen pro výbor/ }),
   ).toBeVisible({ timeout: 30_000 });
+  await settled(page);
   await expectAccessible(page);
   await context.close();
 });
