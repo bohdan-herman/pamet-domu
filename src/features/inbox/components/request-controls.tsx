@@ -1,9 +1,8 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown } from "lucide-react";
-import { startTransition, useOptimistic } from "react";
-import { menuItemClass, menuPopupClass } from "@/components/ui/overlay";
+import { ChevronDown } from "lucide-react";
+import { lazy, startTransition, useOptimistic } from "react";
+import { OnDemand } from "@/components/ui/on-demand";
 import { toast } from "@/components/ui/toaster";
 import type { Locale } from "@/i18n/routing";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@/lib/inbox";
 import { updateRequestAction } from "../actions";
 import type { InboxLabels } from "../labels";
+import type { PickerPopup as PickerPopupModule } from "./picker-popup";
 
 const DOT = { open: "bg-accent", answered: "bg-success", closed: "bg-ink-faint" };
 
@@ -68,46 +68,42 @@ export function RequestControls({
   );
 }
 
-function Picker<T extends string>({
-  label,
-  value,
-  dot,
-  options,
-  onChange,
-}: {
+export interface PickerProps<T extends string> {
   label: string;
   value: T;
   dot?: string;
   options: { value: T; text: string }[];
   onChange: (value: T) => void;
-}) {
+}
+
+const load = () => import("./picker-popup");
+// React.lazy drops the export's type parameter; the component is the same.
+const PickerPopup = lazy(() =>
+  load().then((m) => ({ default: m.PickerPopup })),
+) as unknown as typeof PickerPopupModule;
+
+/** A chip-like menu button; the menu loads on first use (on-demand.tsx). */
+function Picker<T extends string>(props: PickerProps<T>) {
+  const { label, value, dot, options } = props;
   const text = options.find((o) => o.value === value)?.text ?? value;
   return (
-    <Menu.Root>
-      <Menu.Trigger className="btn btn-secondary btn-sm" aria-label={`${label}: ${text}`}>
-        {dot ? <span aria-hidden className={`size-2 rounded-full ${dot}`} /> : null}
-        {text}
-        <ChevronDown aria-hidden strokeWidth={1.75} />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="end" className="z-(--z-overlay)">
-          <Menu.Popup className={menuPopupClass} aria-label={label}>
-            <Menu.RadioGroup value={value} onValueChange={(next: T) => onChange(next)}>
-              {options.map((option) => (
-                <Menu.RadioItem key={option.value} value={option.value} className={menuItemClass}>
-                  <Menu.RadioItemIndicator
-                    keepMounted
-                    className="mr-2 flex size-4 items-center data-unchecked:invisible"
-                  >
-                    <Check aria-hidden className="size-4" strokeWidth={1.75} />
-                  </Menu.RadioItemIndicator>
-                  {option.text}
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioGroup>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <OnDemand
+      preload={load}
+      overlay={<PickerPopup {...props} />}
+      trigger={(trigger) => (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          aria-label={`${label}: ${text}`}
+          aria-haspopup="menu"
+          aria-expanded={false}
+          {...trigger}
+        >
+          {dot ? <span aria-hidden className={`size-2 rounded-full ${dot}`} /> : null}
+          {text}
+          <ChevronDown aria-hidden strokeWidth={1.75} />
+        </button>
+      )}
+    />
   );
 }

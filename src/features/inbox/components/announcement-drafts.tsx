@@ -1,11 +1,9 @@
 "use client";
 
-import { AlertDialog } from "@base-ui/react/alert-dialog";
-import { LoaderCircle, PenLine } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/form-alert";
-import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
-import { useDelayedSpinner } from "@/components/ui/submit-button";
 import { toast } from "@/components/ui/toaster";
 import { usePageshowReset } from "@/components/ui/use-pageshow-reset";
 import type { Locale } from "@/i18n/routing";
@@ -116,7 +114,6 @@ function DiscardDraft({
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const spinner = useDelayedSpinner(pending);
   usePageshowReset(() => setConfirming(false));
 
   const discard = () =>
@@ -133,33 +130,16 @@ function DiscardDraft({
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirming(true)}>
         {labels.discard}
       </button>
-      <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
-        <AlertDialog.Portal>
-          <AlertDialog.Backdrop className={backdropClass} />
-          <AlertDialog.Popup className={popupClass}>
-            <AlertDialog.Title className="text-title font-semibold">
-              {labels.discardTitle}
-            </AlertDialog.Title>
-            <AlertDialog.Description className="text-ink-muted">
-              {labels.discardBody}
-            </AlertDialog.Description>
-            <div className={actionsClass}>
-              <AlertDialog.Close className="btn btn-secondary">{labels.keep}</AlertDialog.Close>
-              <button
-                type="button"
-                className="btn btn-danger"
-                aria-busy={pending || undefined}
-                onClick={() => !pending && discard()}
-              >
-                {spinner ? (
-                  <LoaderCircle aria-hidden className="spinner" strokeWidth={1.75} />
-                ) : null}
-                {labels.discardConfirm}
-              </button>
-            </div>
-          </AlertDialog.Popup>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={labels.discardTitle}
+        body={labels.discardBody}
+        keep={labels.keep}
+        confirm={labels.discardConfirm}
+        pending={pending}
+        onConfirm={discard}
+      />
       {error ? (
         <div className="basis-full">
           <Alert tone="danger">{error}</Alert>

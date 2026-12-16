@@ -1,11 +1,8 @@
 "use client";
 
-import { AlertDialog } from "@base-ui/react/alert-dialog";
-import { LoaderCircle } from "lucide-react";
 import { useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/form-alert";
-import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
-import { useDelayedSpinner } from "@/components/ui/submit-button";
 import { toast } from "@/components/ui/toaster";
 import { usePageshowReset } from "@/components/ui/use-pageshow-reset";
 import { disconnectAction } from "../actions";
@@ -40,7 +37,6 @@ export function DisconnectButton({
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const spinner = useDelayedSpinner(pending);
   usePageshowReset(() => setConfirming(false));
 
   const disconnect = () =>
@@ -62,33 +58,16 @@ export function DisconnectButton({
       >
         {labels.disconnect}
       </button>
-      <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
-        <AlertDialog.Portal>
-          <AlertDialog.Backdrop className={backdropClass} />
-          <AlertDialog.Popup className={popupClass}>
-            <AlertDialog.Title className="text-title font-semibold">
-              {labels.title}
-            </AlertDialog.Title>
-            <AlertDialog.Description className="text-ink-muted">
-              {labels.body}
-            </AlertDialog.Description>
-            <div className={actionsClass}>
-              <AlertDialog.Close className="btn btn-secondary">{labels.keep}</AlertDialog.Close>
-              <button
-                type="button"
-                className="btn btn-danger"
-                aria-busy={pending || undefined}
-                onClick={() => !pending && disconnect()}
-              >
-                {spinner ? (
-                  <LoaderCircle aria-hidden className="spinner" strokeWidth={1.75} />
-                ) : null}
-                {labels.confirm}
-              </button>
-            </div>
-          </AlertDialog.Popup>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={labels.title}
+        body={labels.body}
+        keep={labels.keep}
+        confirm={labels.confirm}
+        pending={pending}
+        onConfirm={disconnect}
+      />
       {error ? <Alert tone="danger">{error}</Alert> : null}
     </div>
   );

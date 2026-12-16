@@ -35,6 +35,22 @@ const prismaOnlyInDataLayer = {
   paths: [{ name: "pg", message: "Database drivers are used only in src/server/db." }],
 };
 
+/**
+ * Base UI's overlays weigh 24–29 KB gzip each and load on first use
+ * (src/components/ui/on-demand.tsx, docs/perf.md § M8): only the on-demand
+ * modules may import them.
+ */
+const baseUiOnDemand = {
+  group: ["@base-ui/*"],
+  message:
+    "Import Base UI only in a *-popup.tsx or *-sheet.tsx module loaded through OnDemand or WhenOpened (docs/perf.md § M8).",
+};
+const dbClientPath = {
+  name: "@/server/db/client",
+  message:
+    "Database clients are created in src/server/db (withUser/withJob) and for Better Auth in src/server/auth only.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -77,16 +93,18 @@ export default defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          ...prismaOnlyInDataLayer,
-          paths: [
-            ...prismaOnlyInDataLayer.paths,
-            {
-              name: "@/server/db/client",
-              message:
-                "Database clients are created in src/server/db (withUser/withJob) and for Better Auth in src/server/auth only.",
-            },
-          ],
+          patterns: [...prismaOnlyInDataLayer.patterns, baseUiOnDemand],
+          paths: [...prismaOnlyInDataLayer.paths, dbClientPath],
         },
+      ],
+    },
+  },
+  {
+    files: ["src/**/*-popup.tsx", "src/**/*-sheet.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { ...prismaOnlyInDataLayer, paths: [...prismaOnlyInDataLayer.paths, dbClientPath] },
       ],
     },
   },

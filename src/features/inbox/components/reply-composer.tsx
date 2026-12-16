@@ -1,6 +1,5 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
 import { LoaderCircle, Lock, RefreshCw, Sparkles, Square, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
@@ -24,6 +23,7 @@ import { readSseEvents } from "@/lib/sse";
 import { replyAction } from "../actions";
 import { EMPTY_REPLY, useKeptReply, useOpenNext } from "../reply-store";
 import { fill, plural, type InboxLabels } from "../labels";
+import { SendConfirm } from "./send-confirm";
 
 type DraftState =
   | "idle"
@@ -442,57 +442,32 @@ export function ReplyComposer({
         <span className="hidden text-caption text-ink-muted lg:inline">
           {labels.reply.shortcut}
         </span>
-        <Popover.Root open={confirming} onOpenChange={setConfirming}>
-          <button
-            ref={sendButton}
-            type="button"
-            className="btn btn-primary max-lg:flex-1"
-            aria-busy={sending || undefined}
-            aria-disabled={!online || generating || undefined}
-            onClick={() => send(false)}
-          >
-            {spinner ? <LoaderCircle aria-hidden className="spinner" strokeWidth={1.75} /> : null}
-            <span className="lg:hidden">{labels.reply.sendSticky}</span>
-            <span className="max-lg:hidden">{labels.reply.send}</span>
-          </button>
-          <Popover.Portal>
-            <Popover.Positioner
-              anchor={sendButton}
-              side="top"
-              align="end"
-              sideOffset={8}
-              className="z-(--z-overlay)"
-            >
-              <Popover.Popup className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-container border border-line bg-raised p-4 shadow-overlay outline-none">
-                <Popover.Title className="text-sm font-semibold">
-                  {labels.draft.confirmTitle}
-                </Popover.Title>
-                <Popover.Description className="text-sm text-ink-muted">
-                  {fill(labels.draft.confirmBody, { name: ownerName })}
-                </Popover.Description>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      setConfirming(false);
-                      textarea.current?.focus();
-                    }}
-                  >
-                    {labels.draft.confirmEdit}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => send(true)}
-                  >
-                    {labels.draft.confirmSend}
-                  </button>
-                </div>
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+        <button
+          ref={sendButton}
+          type="button"
+          className="btn btn-primary max-lg:flex-1"
+          aria-busy={sending || undefined}
+          aria-disabled={!online || generating || undefined}
+          onClick={() => send(false)}
+        >
+          {spinner ? <LoaderCircle aria-hidden className="spinner" strokeWidth={1.75} /> : null}
+          <span className="lg:hidden">{labels.reply.sendSticky}</span>
+          <span className="max-lg:hidden">{labels.reply.send}</span>
+        </button>
+        <SendConfirm
+          open={confirming}
+          onOpenChange={setConfirming}
+          anchor={sendButton}
+          title={labels.draft.confirmTitle}
+          body={fill(labels.draft.confirmBody, { name: ownerName })}
+          edit={labels.draft.confirmEdit}
+          send={labels.draft.confirmSend}
+          onEdit={() => {
+            setConfirming(false);
+            textarea.current?.focus();
+          }}
+          onSend={() => send(true)}
+        />
       </div>
     </section>
   );
