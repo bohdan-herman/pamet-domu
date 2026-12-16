@@ -71,7 +71,7 @@ export default async function BuildingLayout({
         documents: t("documents"),
         review: t("review"),
         inbox: t("inbox"),
-        unread: t("unread"),
+        unread: t.raw("unread") as string, // a template: AppFrame fills {count}
         deadlines: t("deadlines"),
         registers: t("registers"),
         resolutions: t("resolutions"),
