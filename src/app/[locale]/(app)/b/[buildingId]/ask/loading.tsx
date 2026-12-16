@@ -1,6 +1,10 @@
 /**
  * Loading a conversation (04-screens § 4): the question block on the
  * right, three text lines and two source rows, at the answer's width.
+ * It sits above `[[...conversationId]]`, so it shows when Ask is entered
+ * but not when one conversation replaces another (a new conversation's
+ * first answer navigates to its URL): that keeps the current view on
+ * screen until the next one is ready instead of flashing the skeleton.
  */
 export default function AskLoading() {
   return (
