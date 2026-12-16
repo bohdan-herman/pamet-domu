@@ -241,7 +241,13 @@ describe("the resource server refuses", () => {
 
   it("a tampered token", async () => {
     const tokens = await connect(await register());
-    expect(await passes(`${tokens.access_token.slice(0, -2)}AA`)).toBe(401);
+    // Change the first signature character: always a different signature.
+    // (Replacing the last two with "AA" left it valid when they already
+    // were "A" plus a character whose significant bits are zero.)
+    const [header, payload, signature = ""] = tokens.access_token.split(".");
+    const first = signature.startsWith("A") ? "B" : "A";
+    const tampered = `${header}.${payload}.${first}${signature.slice(1)}`;
+    expect(await passes(tampered)).toBe(401);
   });
 });
 
