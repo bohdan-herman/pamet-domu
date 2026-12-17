@@ -408,7 +408,7 @@ export function ReplyComposer({
               onClick={() => void startDraft(true)}
             >
               <Eye aria-hidden strokeWidth={1.75} />
-              {fill(labels.draft.includeHidden, { name: ownerName })}
+              {labels.draft.includeHidden}
             </button>
           ) : null}
         </div>
@@ -447,7 +447,7 @@ export function ReplyComposer({
                     disabled={!online}
                   >
                     <Eye aria-hidden strokeWidth={1.75} />
-                    {fill(labels.draft.includeHidden, { name: ownerName })}
+                    {labels.draft.includeHidden}
                   </button>
                 )}
                 <button

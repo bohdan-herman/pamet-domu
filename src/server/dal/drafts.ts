@@ -93,8 +93,9 @@ export type StartDraftResult =
  * By default only passages the request's author may open are candidates
  * (B-2): a reply never quotes a neighbour's letter or a board-only minute
  * by accident. With `includeHidden` the board asked explicitly to search
- * everything it sees; each passage then says whether the author can open
- * it and the composer warns before such a reply is sent. Nothing above the
+ * its own documents too (board only, unpublished) — never another unit's
+ * letters (N-5); each passage then says whether the author can open it and
+ * the composer warns before such a reply is sent. Nothing above the
  * relevance floor ⇒ no model call, no charge.
  */
 export async function startDraft(
@@ -134,7 +135,10 @@ function startDraftInTx(
       question: input.query,
       vector: input.vector,
       minSimilarity: input.minSimilarity,
-      audience: input.includeHidden ? undefined : input.audience,
+      audience:
+        input.includeHidden && !input.audience.all
+          ? { ...input.audience, boardDocuments: true }
+          : input.audience,
     });
     if (found.length === 0) return { ok: true, kind: "not_found" };
     const passages = found.map((p) => ({

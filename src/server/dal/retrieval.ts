@@ -84,15 +84,22 @@ export function ftsQuery(question: string): string {
  * Whose eyes the passages are for, when that is not the viewer: a drafted
  * reply searches as the board but only among what the request's author may
  * open (B-2). `all` = the author is on the board; otherwise published
- * owners' documents and the author's own units' letters.
+ * owners' documents and the author's own units' letters. With
+ * `boardDocuments` the board opted in to its own documents as well (board
+ * only, unpublished), but never another unit's letters: those carry a
+ * neighbour's personal data (design re-check N-5).
  */
-export type Audience = { all: true } | { all: false; unitIds: string[] };
+export type Audience = { all: true } | { all: false; unitIds: string[]; boardDocuments?: boolean };
 
-const audienceFilter = (audience: Audience | undefined): Prisma.Sql =>
-  !audience || audience.all
-    ? Prisma.empty
-    : Prisma.sql` and c.published and (c.visibility = 'owners'
+const audienceFilter = (audience: Audience | undefined): Prisma.Sql => {
+  if (!audience || audience.all) return Prisma.empty;
+  if (audience.boardDocuments) {
+    return Prisma.sql` and (c.visibility <> 'unit'
+        or c.unit_id = any(${audience.unitIds}::uuid[]))`;
+  }
+  return Prisma.sql` and c.published and (c.visibility = 'owners'
         or (c.visibility = 'unit' and c.unit_id = any(${audience.unitIds}::uuid[])))`;
+};
 
 /** Whether a passage is one the audience may open (the same rule as the filter). */
 export const audienceSees = (audience: Audience, passage: RetrievedPassage): boolean =>

@@ -3,7 +3,8 @@
 // does not, by any path M2–M3 open: retrieval, the chat (sources, model
 // request, answer, stored history), the drive, the detail page, the file,
 // the highlighted excerpt behind a citation link, and the owner's
-// conversation that cites it. MCP paths join in M6.
+// conversation that cites it, and the board's drafted reply to unit 7 (not
+// even with the board-only opt-in, design re-check N-5). MCP paths join in M6.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDocumentDetail, getDocumentFile, listDocuments } from "@/server/dal/documents";
@@ -142,9 +143,20 @@ describe("the board's drafted reply to another unit's owner (B-2)", () => {
     expect(row?.recipientVisible).toBe(true);
   });
 
-  it("flags it as hidden from the recipient when the board asks for everything", async () => {
-    const { sources } = await draftFor("otherOwner", true);
-    const row = sources.find((p) => p.documentId === letter.documentId);
+  // Design re-check N-5: the opt-in reaches the board's own documents, never
+  // another unit's letter (a neighbour's personal data).
+  it("never offers the unit-12 letter in a reply to unit 7, not even with the board-only opt-in", async () => {
+    const minutes = await addDocument(w, {
+      title: "Zápis ze schůze výboru – havárie vody",
+      visibility: "board",
+      heading: "Havárie vody v koupelně jednotky 12",
+      text: "Výbor projednal opravu po havárii vody v koupelně a podíl vlastníka na opravě.",
+    });
+    const { sources, requests } = await draftFor("otherOwner", true);
+    expect(sources.some((p) => p.documentId === letter.documentId)).toBe(false);
+    expect(JSON.stringify(requests).includes(SECRET)).toBe(false);
+    // Board-only minutes are a legitimate opt-in, flagged for the composer.
+    const row = sources.find((p) => p.documentId === minutes.documentId);
     expect(row?.recipientVisible).toBe(false);
   });
 });
