@@ -35,7 +35,7 @@ import {
   type StepBody,
   type StepResult,
 } from "./step";
-import type { Extractor } from "./extractor";
+import { goldExtractor, type Extractor } from "./extractor";
 import { injectionSignals } from "./injection";
 import { extractPdfText, isScannedPage, withTimeout } from "./pdf-text";
 import { transcribePages } from "./transcribe";
@@ -94,7 +94,7 @@ export async function runIngestStep(
   let result: StepResult;
   try {
     const run = STEPS[message.step];
-    result = await run(step, nextRunId, deps, log);
+    result = await run(step, nextRunId, claim.demoCopy ? offlineDeps(deps) : deps, log);
   } catch (error) {
     log.error("ingest.step.crashed", { error });
     result = transient("internal");
@@ -117,6 +117,20 @@ export async function runIngestStep(
   log.info("ingest.step.done", { attempt: step.attempt, next: result.next });
   return "done";
 }
+
+/**
+ * Uploads inside a visitor's demo copy never reach Claude (security review
+ * M1): classification by rules, no transcription, and the seed corpus's
+ * gold labels for extraction (any other file reaches review with no
+ * fields) — exactly the CLAUDE_MODE=off path. Embeddings stay on.
+ */
+const offlineDeps = (deps: PipelineDeps): PipelineDeps => ({
+  ...deps,
+  claude: null,
+  transcribe: false,
+  extractor: goldExtractor,
+  extractBatch: false,
+});
 
 // ─── text ──────────────────────────────────────────────────────────────────
 

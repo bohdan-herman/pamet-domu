@@ -316,3 +316,81 @@ describe("a forged viewer gets nothing (T6)", () => {
     );
   });
 });
+
+describe("uploads inside a visitor's demo copy (security review M1)", () => {
+  it("never reach Claude: rules, no transcription, gold labels only", async () => {
+    // World building B is a demo copy; its board member is `otherBoard`.
+    const demoBoard = {
+      ...viewer(w.users.otherBoard, "board"),
+      buildingId: w.buildingB,
+      building: { id: w.buildingB, name: "B", city: null, unitCount: 1, viewerBuildingCount: 1 },
+    } as BoardViewer;
+    const bytes = bylaws();
+    const created = await createUpload(demoBoard, {
+      title: `Demo upload ${randomUUID().slice(0, 8)}`,
+      sizeBytes: bytes.length,
+      sha256: sha256(bytes),
+      visibility: "owners",
+    });
+    if (!created.ok) throw new Error(created.code);
+    objects.set(created.fileKey, bytes);
+    const runId = randomUUID();
+    expect(await markUploaded(demoBoard, created.documentId, runId)).toBe(true);
+
+    const touched: string[] = [];
+    const claude = new Proxy(
+      {},
+      {
+        get: (_target, property) => {
+          touched.push(String(property));
+          throw new Error("Claude must not be called in a demo copy");
+        },
+      },
+    ) as NonNullable<PipelineDeps["claude"]>;
+    const live: PipelineDeps = {
+      ...deps,
+      claude,
+      transcribe: true,
+      extractor: {
+        kind: "scripted",
+        pass1: async () => {
+          touched.push("pass1");
+          return { ok: false, reason: "not_extracted" };
+        },
+        recheck: null,
+      },
+    };
+    const pending: IngestMessage[] = [
+      {
+        v: 1,
+        kind: "ingest",
+        requestId: randomUUID(),
+        documentId: created.documentId,
+        buildingId: w.buildingB,
+        actorUserId: demoBoard.userId,
+        contentVersion: 1,
+        step: "text",
+        runId,
+      },
+    ];
+    const outcomes: string[] = [];
+    for (let message = pending.shift(); message; message = pending.shift()) {
+      outcomes.push(
+        `${message.step}:${await runIngestStep(message, {
+          ...live,
+          enqueue: async (next) => {
+            pending.push(next);
+          },
+        })}`,
+      );
+    }
+    expect(outcomes).toEqual([
+      "text:done",
+      "classify:done",
+      "chunk_embed:done",
+      "extract:done",
+      "derive:done",
+    ]);
+    expect(touched).toEqual([]);
+  });
+});

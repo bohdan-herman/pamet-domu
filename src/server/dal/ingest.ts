@@ -16,7 +16,14 @@ export interface StepRef {
 }
 
 export type ClaimResult =
-  | { claimed: true; stepId: string; attempts: number; buildingId: string }
+  | {
+      claimed: true;
+      stepId: string;
+      attempts: number;
+      buildingId: string;
+      /** A visitor's demo copy: no live Claude work (security review M1). */
+      demoCopy: boolean;
+    }
   | { claimed: false; reason: "gone" | "done_or_busy" | "exhausted" };
 
 /**
@@ -30,7 +37,7 @@ export async function claimStep(viewer: Viewer, ref: StepRef, runId: string): Pr
   return withUser(viewer, async (tx) => {
     const document = await tx.document.findFirst({
       where: { id: ref.documentId, contentVersion: ref.contentVersion, deletedAt: null },
-      select: { buildingId: true },
+      select: { buildingId: true, building: { select: { demoCopy: { select: { id: true } } } } },
     });
     if (!document) return { claimed: false, reason: "gone" };
 
@@ -61,6 +68,7 @@ export async function claimStep(viewer: Viewer, ref: StepRef, runId: string): Pr
       stepId: row.id,
       attempts: row.attempts,
       buildingId: document.buildingId,
+      demoCopy: document.building.demoCopy !== null,
     };
   });
 }
