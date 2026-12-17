@@ -6,7 +6,7 @@ obligations and deadlines with **verified citations**; owners ask in Czech or
 English and get answers cited **only from documents they may see** — in the
 app or from their own Claude / ChatGPT through our MCP server.
 
-Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) and M6 (MCP server and OAuth for Claude and ChatGPT: CIMD + capped DCR, consent with chosen permissions, eight tools with live grant checks, Settings → Connected assistants) and M7 (demo template, private demo copies with personas, 24 h TTL and recycling, the scheduled-job dispatcher, the full landing) written on `feat/build`, unverified until M8; MCP stays off on preview (`MCP_OAUTH`) until its migrations are on Neon; M8 next.
+Portfolio project, slot 2 (AI-native). Status: architecture and design approved 2026-12-08; M0 (walking skeleton, spikes) and M1 (identity, buildings, members, invites, RLS policy matrix, the M1 design-review fixes) deployed to preview; M2 (document drive and ingestion), M3 (permission-aware retrieval, streaming chat with verified citations, "Ask the board", eval harness) and M4 (two-pass verified extraction, review queue, registers, deadlines, supersession, extraction eval) and M5 (inbox: requests with unread state, AI-drafted cited replies the board edits and confirms, escalation from Ask, announcements, the building home, the deadline row menu) and M6 (MCP server and OAuth for Claude and ChatGPT: CIMD + capped DCR, consent with chosen permissions, eight tools with live grant checks, Settings → Connected assistants) and M7 (demo template, private demo copies with personas, 24 h TTL and recycling, the scheduled-job dispatcher, the full landing) written on `feat/build` in build mode and verified locally in M8 step 1 (2026-12-17: unit, DB + integration + canaries, drift, free evals, Playwright desktop + phone on the real Worker, size budgets; Worker budget now 7 MiB gzip); MCP stays off on preview (`MCP_OAUTH`) until its migrations are on Neon; next: the rest of M8 (security pass, design review, Neon migrations, preview deploy, load, Lighthouse).
 
 **Build mode (user decision 2026-12-09): M2–M7 are written back to back on `feat/build`; per milestone only typecheck + lint; tests are written with the code but run, together with one design review, the security pass, CI and Neon migrations, in M8 (verification).**
 
@@ -35,8 +35,9 @@ pnpm test                    # unit (Vitest)
 pnpm test:db                 # DB + integration + security canaries against Docker (pamet_domu_test, migrated by the suite)
 pnpm eval:retrieval | eval:qa | eval:injection | eval:extraction   # evals on the seed corpus; free by default (stub model,
                              # fake embeddings); EVAL_MODEL=live is PAID and needs the user's OK (docs/evals.md)
-pnpm test:e2e                # build:worker + Playwright (desktop + phone) on :8792
-pnpm size && pnpm check:worker-size   # client JS guard, Worker upload ≤ 5 MiB gzip
+pnpm test:e2e                # build:worker + Playwright (desktop + phone, one worker) on :8792; needs pnpm seed:demo once
+pnpm size && pnpm check:worker-size   # framework floor + all-chunks guard; Worker upload ≤ 7 MiB gzip
+                             # (JS per route: tests/e2e/budgets.spec.ts; Base UI overlays load on demand)
 pnpm db:migrate              # prisma migrate deploy; DATABASE_URL_OWNER or local Docker
 pnpm db:drift                # migrated database vs schema.prisma must be empty (CI)
 # Neon migrations: only from main after green CI, by a separate step (not from feature work)

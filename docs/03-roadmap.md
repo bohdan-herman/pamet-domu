@@ -161,28 +161,28 @@ classified, chunked and embedded; members browse only what they may see.
 
 - [x] **M2.1** Tables + RLS: `documents`, `document_pages`, `chunks`,
   `ingest_steps`; visibility copy/propagate triggers; generated `tsv`; partial
-  and unique indexes. — *written (unverified until M8)*
+  and unique indexes. — *verified locally in M8*
 - [x] **M2.2** R2: bucket CORS; presigned PUT via `aws4fetch` (one key, one
   content type, 10 min); `confirmUpload` (size, `%PDF-`); keys without
-  personal data; `RL_UPLOAD`; limits 20 MB / 200 pages. — *written (unverified until M8)*
+  personal data; `RL_UPLOAD`; limits 20 MB / 200 pages. — *verified locally in M8*
 - [x] **M2.3** Queue consumer: step state machine, idempotent claims in
-  `ingest_steps`, retries, DLQ, reclaim of stuck steps; server-side SHA-256. — *written (unverified until M8)*
+  `ingest_steps`, retries, DLQ, reclaim of stuck steps; server-side SHA-256. — *verified locally in M8*
 - [x] **M2.4** Text layer: `unpdf` per page *(D1)*; AI transcription fallback
-  with `claude-haiku-5-5` *(D3)* behind a flag; per-step time budget. — *written (unverified until M8)*
+  with `claude-haiku-5-5` *(D3)* behind a flag; per-step time budget. — *verified locally in M8*
 - [x] **M2.5** AI client via AI Gateway (authenticated, payload logging off),
   `ai_calls` ledger, `app.reserve_ai_budget` / `app.settle_ai_call`, refusal
-  handling; classification step with structured output. — *written (unverified until M8)*
+  handling; classification step with structured output. — *verified locally in M8*
 - [x] **M2.6** Structure-aware chunking; embeddings with Workers AI `bge-m3`
-  into `halfvec(1024)`; deterministic fake embedder for tests. — *written (unverified until M8)*
+  into `halfvec(1024)`; deterministic fake embedder for tests. — *verified locally in M8*
 - [x] **M2.7** Injection heuristic at ingestion → `suspicious_content` flag
-  (shown in review later). — *written (unverified until M8)*
+  (shown in review later). — *verified locally in M8*
 - [x] **M2.8** Drive UI: list (filters, keyset pagination), upload dialog with
   visibility, publish toggle, status polling, retry, empty states; file route
-  with RLS + Range; pdf.js viewer (lazy) with page jump. — *written (unverified until M8)*
+  with RLS + Range; pdf.js viewer (lazy) with page jump. — *verified locally in M8*
 - [ ] **M2.9** Seed corpus v1: `seed-corpus/bible.md`, 10 synthetic documents
   + official legal texts, HTML → PDF render script with watermark,
   `manifest.json`; `pnpm db:seed`. — *written except the official legal texts (downloading them needs the user's OK)*
-- [x] **M2.10** Canary tests for drive, file stream, status endpoint (T6). — *written (unverified until M8)*
+- [x] **M2.10** Canary tests for drive, file stream, status endpoint (T6). — *verified locally in M8*
 
 **Acceptance:** US-04, US-05, US-06; a 10-page text PDF reaches `review` p95
 ≤ 90 s on preview; duplicate upload detected; owner cannot list, open or
@@ -196,7 +196,7 @@ same message twice), e2e (upload → status → publish → owner sees it), T6.
 list p95 ≤ 300 ms at 500 documents; carried over from M1: the members page
 ≤ 300 ms p95 on preview (measured 0.9–1.5 s, `perf.md`).
 
-**As built (M2, written 2026-12-09, unverified until M8).** Migrations
+**As built (M2, written 2026-12-09, verified locally in M8 on 2026-12-17).** Migrations
 `20261209100000_documents_and_ingestion` (the six tables, triggers, RLS,
 `app.stale_ingest_steps`, `app.reserve_ai_budget`, `app.settle_ai_call`,
 `app.release_stale_ai_reservations`), `20261209100100_documents_insert_id`
@@ -231,31 +231,32 @@ redelivery, duplicates, checksum, paging, forged viewer), e2e
 passages they may see; the guarantee is proven by the canary suite.
 
 - [x] **M3.1** Hybrid retrieval SQL in the DAL (exact vector scan + FTS + RRF,
-  superseded weighting, relevance floor); `EXPLAIN ANALYZE` snapshot test. — *written (unverified until M8)*
+  superseded weighting, relevance floor); `EXPLAIN ANALYZE` snapshot test. — *verified locally in M8*
 - [x] **M3.2** `POST /api/chat` (SSE): Viewer → `RL_CHAT` → budget reserve →
   embed → tx1 retrieval → Claude stream with `search_result` blocks and
   citations → tx2 persist → settle; `not_found` without a model call;
-  idempotency key. — *written (unverified until M8)*
+  idempotency key. — *verified locally in M8*
 - [x] **M3.3** Citation mapping (chunk → document, page, offsets) → chips →
-  viewer highlight; `citations_revoked` handling. — *written (unverified until M8)*
+  viewer highlight; `citations_revoked` handling. — *verified locally in M8*
 - [x] **M3.4** Restricted Markdown renderer (no HTML, no images, same-origin
-  links only) with unit tests incl. exfiltration payloads. — *written (unverified until M8)*
+  links only) with unit tests incl. exfiltration payloads. — *verified locally in M8*
 - [x] **M3.5** System prompt v1 (versioned), not-legal-advice line, language
-  following, superseded labelling; refusal handling with the fallback beta. — *written (unverified until M8)*
+  following, superseded labelling; refusal handling with the fallback beta. — *verified locally in M8*
 - [x] **M3.6** Permission lens panel (board + demo): retrieved passages with
-  visibility labels. — *written (unverified until M8)*
+  visibility labels. — *verified locally in M8*
 - [x] **M3.7** Budget meter (own daily allowance) and usage page (own; board:
-  building month). — *written (unverified until M8)*
+  building month). — *verified locally in M8*
 - [ ] **M3.8** Security: canary chat suite (T5), unit letters (T9), property
   test (T11); injection eval v1 (15 prompts, live, manual budget ≤ $1). — *suites
-  and the injection harness written (unverified until M8); the live run needs
-  the user's approval*
+  pass and the free stub run holds 15/15 (M8, `docs/evals.md`); the live run
+  needs the user's approval*
 - [ ] **M3.9** Retrieval eval (recall@8, MRR vs FTS-only) and QA eval v1 (60
   owner questions) — live, manual budget ≤ $5; results in `docs/evals.md`. —
-  *harness and datasets written (stub / replay / live modes); not run; the live
-  run needs the user's approval*
+  *harness and datasets written (stub / replay / live modes); the free runs
+  (fake embeddings, stub model) are in `docs/evals.md` (M8); the live run
+  needs the user's approval*
 - [x] **M3.10** "Ask the board" creates a minimal `requests` row (table + RLS
-  here; inbox UI in M5). — *written (unverified until M8)*
+  here; inbox UI in M5). — *verified locally in M8*
 
 **Acceptance:** US-10, US-11, US-12; first token p95 ≤ 3.5 s on preview; 0
 canary leaks; demo question about AC units answered with ≥ 2 correct citations.
@@ -267,7 +268,7 @@ AC17 (part).
 **Performance checks:** retrieval p95 ≤ 150 ms at 5 K chunks (seeded synthetic
 load); `/ask` JS ≤ 130 KB gzip; INP ≤ 200 ms while streaming.
 
-**As built (M3, written 2026-12-09 – 2026-12-14, unverified until M8).**
+**As built (M3, written 2026-12-09 – 2026-12-14, verified locally in M8 on 2026-12-17).**
 Migrations `20261209200000_ask_and_requests` (`conversations`, `messages`,
 `requests`, `request_messages` with forced RLS and their policies; the
 visibility trigger that flags `citations_revoked`; `app.try_reserve_ai_budget`,
@@ -309,32 +310,33 @@ deadlines, each field with a verified quote, confirmed by the board.
 
 - [x] **M4.1** Family schemas (zod → JSON Schema): assembly minutes →
   resolutions; contracts → terms; inspection reports → results, defects,
-  next due; bylaws/house rules → articles. — *written (unverified until M8);
+  next due; bylaws/house rules → articles. — *verified locally in M8;
   bylaws and house rules are not extracted (their articles serve answers
   through the chunker; review shows the 0-field state)*
 - [x] **M4.2** Pass 1 extraction step (structured output, quote + page per
-  field, `stop_reason` checks, zod validation). — *written (unverified until M8)*
+  field, `stop_reason` checks, zod validation). — *verified locally in M8*
 - [x] **M4.3** Verifier: normalisation with offset map, locate/relocate,
   value-in-quote parsers for Czech numbers, money, dates, shares — property
-  tests with fast-check. — *written (unverified until M8)* *(verifier unit tests and the
+  tests with fast-check. — *verified locally in M8* *(verifier unit tests and the
   gold-label check were run once during development: 45 passed)*
 - [x] **M4.4** Pass 2 re-check with citations on custom content (cached
-  prefix), `verified_by_citation`. — *written (unverified until M8)*
+  prefix), `verified_by_citation`. — *verified locally in M8*
 - [x] **M4.5** Tables + RLS: `extracted_fields`, `resolutions`, `contracts`,
   `inspections`, `obligations`; derive step (next due dates, defect deadlines,
-  contract notice dates). — *written (unverified until M8)*
+  contract notice dates). — *verified locally in M8*
 - [x] **M4.6** Review queue (board): quotes, badges, confirm / edit / reject,
-  bulk-confirm verified, supersession proposals, suspicious-content badge. — *written (unverified until M8)*
+  bulk-confirm verified, supersession proposals, suspicious-content badge. — *verified locally in M8*
 - [x] **M4.7** Registers: resolutions log (topic filter, superseded chain),
   contracts (board), inspections calendar; deadlines page and "due soon" on
-  the building home; owners see confirmed owner-visible items only. — *written (unverified until M8)*
+  the building home; owners see confirmed owner-visible items only. — *verified locally in M8*
 - [x] **M4.8** Batch API path for bulk import (≥ 5 documents), polled by cron;
-  results keyed by `ai_calls.id`. — *written (unverified until M8)* *(off by
+  results keyed by `ai_calls.id`. — *verified locally in M8* *(off by
   `AI_EXTRACT_BATCH` until AI Gateway's batch support is checked)*
 - [ ] **M4.9** Extraction eval (~150 labelled fields): verified share, value
   accuracy, cost per document per model → data for **D3**. — *harness written
-  (`pnpm eval:extraction`, stub / replay / live over ~218 gold fields); not
-  run; the live run needs the user's approval*
+  (`pnpm eval:extraction`, stub / replay / live over ~218 gold fields); the
+  free stub run passes 218/218 (M8, `docs/evals.md`); the live run needs the
+  user's approval*
 - [ ] **M4.10** Seed corpus v2: the full ~50 documents, every one labelled. —
   *16 documents, the 10 extractable ones labelled (218 fields); the rest of
   the ~50 is left*
@@ -348,7 +350,7 @@ responses), e2e (upload inspection → review → deadline).
 **Performance checks:** review page p95 ≤ 300 ms with 200 pending fields;
 extraction cost per 6-page document recorded per model.
 
-**As built (M4, written 2026-12-14, unverified until M8).** Migration
+**As built (M4, written 2026-12-14, verified locally in M8 on 2026-12-17).** Migration
 `20261214100000_extraction_and_registers` (local Docker only):
 `extracted_fields`, `resolutions`, `contracts`, `inspections`, `obligations`,
 `batch_items`, all with `building_id` and forced RLS. Fields are board-only
@@ -399,17 +401,17 @@ during development (57 passed); everything else waits for M8.
 with AI-drafted, cited replies it must confirm.
 
 - [x] **M5.1** Tables + RLS: `request_messages`, `request_reads`,
-  `announcements` (requests from M3.10 extended). — *written (unverified until M8)*
+  `announcements` (requests from M3.10 extended). — *verified locally in M8*
 - [x] **M5.2** Inbox UI: list with unread state, status and category filters,
-  thread view, mobile layout; announcements tab. — *written (unverified until M8)*
+  thread view, mobile layout; announcements tab. — *verified locally in M8*
 - [x] **M5.3** Escalation from chat carries the question and a link, never
-  the private conversation. — *written (unverified until M8)*
+  the private conversation. — *verified locally in M8*
 - [x] **M5.4** Draft reply (board): retrieval as the board viewer, request text
-  wrapped as data, cited draft, edit-before-send, `ai_drafted` flag. — *written (unverified until M8)*
+  wrapped as data, cited draft, edit-before-send, `ai_drafted` flag. — *verified locally in M8*
 - [x] **M5.5** Canary T7 (injected request text cannot pull board-only
-  content into an owner-visible reply without a human). — *written (unverified until M8)*
+  content into an owner-visible reply without a human). — *verified locally in M8*
 - [x] **M5.6** Building home: due soon, latest decisions, unread requests,
-  ask box. — *written (unverified until M8)*
+  ask box. — *verified locally in M8*
 
 **Acceptance:** US-13, US-14, US-15; unread counts correct for author and
 board; owners never see other owners' requests.
@@ -419,7 +421,7 @@ drafts → edits → sends → owner sees reply, unread clears).
 **Performance checks:** `/inbox` LCP ≤ 2.5 s mobile; list p95 ≤ 300 ms at
 1,000 requests.
 
-**As built (M5, written 2026-12-14, unverified until M8).** Migration
+**As built (M5, written 2026-12-14, verified locally in M8 on 2026-12-17).** Migration
 `20261214200000_inbox` adds `request_reads` (one row per reader and
 request, `last_read_at` only moves forward) and `announcements`, both with
 `building_id` and forced RLS, extends `requests` (category, status,
@@ -506,7 +508,7 @@ test client: PKCE, `resource`, refresh rotation), security (T8, T10), contract
 **Performance checks:** MCP `search` p95 ≤ 500 ms on preview; tool results ≤
 20 K chars.
 
-**As built (M6, written 2026-12-15, unverified until M8).** Migration
+**As built (M6, written 2026-12-15, verified locally in M8 on 2026-12-17).** Migration
 `20261215100000_mcp_connections` adds `mcp_connections` (member, building,
 client, scopes, granted / last used / revoked, a per-day call counter;
 `building_id`, forced RLS, own rows only) and `announcements.status`
@@ -574,8 +576,9 @@ different evidence).
 **Closes threats:** AC13, AC14, TB2 E (job functions).
 **Performance checks:** clone p95 ≤ 3 s; landing LCP ≤ 2.0 s mobile.
 
-**As built (written 2026-12-15, build mode: unverified until M8).** Ticked
-as *written*; DB, integration and e2e suites run in M8.
+**As built (written 2026-12-15, verified locally in M8 on 2026-12-17).**
+Ticked as *written* in build mode; the DB, integration and e2e suites
+ran and pass in M8 step 1.
 - M7.1: `pnpm seed:demo` (`scripts/seed-demo.ts`) creates the template
   (`buildings.is_demo_template`, at most one), 48 units, three template
   members without credentials, an announcement, a request from Petr, files
@@ -643,3 +646,16 @@ live demo link works from a cold start.
 **Tests:** everything above, plus k6 and Lighthouse CI in the pipeline.
 **Closes threats:** re-verifies all; LLM03, LLM10 (load), TB7.
 **Performance checks:** all NFR targets in `02-architecture.md` § 12.
+
+**As built (M8 step 1, 2026-12-17): the suites, locally.** Typecheck,
+lint, unit, DB + integration + security canaries (Docker Postgres 17,
+policy matrix over every table), migration drift, the four evals in their
+free modes and Playwright (78 tests, desktop + phone, no retries) against the real
+Worker on :8792 run green; the fixes are separate commits that say
+whether the code or the test was wrong. The Worker budget is 7 MiB gzip
+(user decision, ADR 0001) and client JS per route is back inside the
+per-route budgets (`docs/perf.md` § M8), which `tests/e2e/budgets.spec.ts`
+now checks on every page type. "Verified locally" above means these
+suites; what only a deployed preview can show (presigned PUTs to the EU
+bucket, Workers AI embeddings, live Claude, Neon latency, MCP from
+claude.ai) is checked with the preview deploy and M8.2–M8.5.
