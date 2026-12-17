@@ -33,6 +33,7 @@ export type DraftErrorCode =
   | "over_budget"
   | "building_over_budget"
   | "rate_limited"
+  | "conflict"
   | "not_found"
   | "unavailable"
   | "internal";

@@ -122,6 +122,7 @@ enum BudgetScope {
   global_month
   building_month
   user_day
+  demo_month // M8 M1: every demo copy together (migration 20261217100000)
 
   @@map("budget_scope")
 }

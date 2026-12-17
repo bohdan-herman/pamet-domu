@@ -3,6 +3,14 @@ import { dbErrorInfo } from "@/server/db/errors";
 import { withUser, type Viewer } from "@/server/db/rls";
 import type { IngestPurpose, TokenUsage } from "@/server/ai/models";
 
+/**
+ * The ledger key of an interactive call: namespaced by user, so a client's
+ * key can never name someone else's reservation (security review H1). The
+ * database refuses any key it has seen before on this path.
+ */
+export const reservationKey = (purpose: "chat" | "draft", userId: string, key: string) =>
+  `${purpose}:${userId}:${key}`;
+
 export interface Reservation {
   buildingId: string;
   purpose: IngestPurpose;

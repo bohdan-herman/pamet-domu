@@ -166,6 +166,72 @@ describe("AI budget (ADR 0008)", () => {
     expect(call).toEqual({ status: "settled", cost_micro_usd: "1234" });
   });
 
+  it("refuses a key that was settled, released, or used by another user, building or purpose (C1)", async () => {
+    const settled = `test:${randomUUID()}`;
+    const id = await reserve("board", settled, 1_000);
+    await asUser(w.users.board, (c) =>
+      c.query(`select app.settle_ai_call($1, 10, 1, 1, 0, 0, 5, 'end_turn', null, false)`, [id]),
+    );
+    await expect(reserve("board", settled, 1_000)).rejects.toMatchObject({ hint: "conflict" });
+
+    const reserved = `test:${randomUUID()}`;
+    await reserve("board", reserved, 1_000);
+    // Same key, another member of the same building.
+    await expect(reserve("owner", reserved, 1_000)).rejects.toMatchObject({ hint: "conflict" });
+    // Same key and user, another purpose.
+    await expect(
+      asUser(w.users.board, (c) =>
+        c.query(
+          `select app.reserve_ai_budget($1, 'extract', 'm', 'extract.v1', 1000, $2,
+             null, 2000000, 10000000000)`,
+          [w.buildingA, reserved],
+        ),
+      ),
+    ).rejects.toMatchObject({ hint: "conflict" });
+  });
+
+  it("never reuses a reservation on the interactive path, not even the caller's own (C1)", async () => {
+    const key = `test:${randomUUID()}`;
+    const tryReserve = () =>
+      asUser(w.users.board, (c) =>
+        c.query<{ id: string | null }>(
+          `select app.try_reserve_ai_budget($1, 'draft_reply', 'm', 'draft.v1', 1000, $2,
+             100000000, 2000000, 10000000000)::text as id`,
+          [w.buildingA, key],
+        ),
+      );
+    expect((await tryReserve()).rows[0]?.id).toMatch(/^[0-9a-f-]{36}$/);
+    await expect(tryReserve()).rejects.toMatchObject({ code: "P0001", hint: "conflict" });
+  });
+
+  it("charges a demo copy to the demo pool and a tenth of a building's month (M1)", async () => {
+    // Building B is a demo copy (world); its month allows 2 USD / 10.
+    const demoReserve = (estimate: number) =>
+      asUser(w.users.otherBoard, (c) =>
+        c.query<{ id: string }>(
+          `select app.reserve_ai_budget($1, 'classify', 'm', 'classify.v1', $2, $3,
+             null, 2000000, 10000000000)::text as id`,
+          [w.buildingB, estimate, `test:${randomUUID()}`],
+        ),
+      );
+    await expect(demoReserve(300_000)).rejects.toMatchObject({ hint: "over_budget" });
+    await demoReserve(100_000);
+    const [month] = await ownerQuery<{ limit_micro_usd: string }>(
+      `select limit_micro_usd::text from budget_counters
+        where scope = 'building_month' and building_id = $1`,
+      [w.buildingB],
+    );
+    expect(month?.limit_micro_usd).toBe("200000");
+    // The shared demo pool carries this reservation too (its limit was fixed
+    // by the month's first demo reservation in this database).
+    const [pool] = await ownerQuery<{ reserved: string }>(
+      `select reserved_micro_usd::text as reserved from budget_counters
+        where scope = 'demo_month'
+          and period_start = date_trunc('month', now() at time zone 'Europe/Prague')::date`,
+    );
+    expect(Number(pool?.reserved)).toBeGreaterThanOrEqual(100_000);
+  });
+
   it("refuses a reservation over the building's month without reserving anything", async () => {
     const before = await ownerQuery<{ reserved: string }>(
       `select coalesce(sum(reserved_micro_usd), 0)::text as reserved from budget_counters

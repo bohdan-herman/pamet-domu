@@ -5,6 +5,7 @@ import type { BuildingMember } from "@/server/auth/guards";
 import type { Tx } from "@/server/db/context";
 import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
 import { withUser } from "@/server/db/rls";
+import { reservationKey } from "./ai-calls";
 import type { TokenUsage } from "@/server/ai/models";
 import {
   conversationTitle,
@@ -83,8 +84,11 @@ export async function startTurn(
     return await withUser(viewer, (tx) => startTurnInTx(tx, viewer, input));
   } catch (error) {
     if (error instanceof TurnRefused) return { ok: false, code: error.code };
-    // The same question key raced in from a second tab or a retry.
-    if (dbErrorInfo(error).sqlState === SQLSTATE.uniqueViolation) {
+    // The same question key raced in from a second tab or a retry, or the
+    // reservation key was used before (security review C1/H1): never a
+    // second model call on an existing reservation.
+    const info = dbErrorInfo(error);
+    if (info.sqlState === SQLSTATE.uniqueViolation || info.hint === "conflict") {
       return { ok: false, code: "conflict" };
     }
     throw error;
@@ -193,7 +197,8 @@ async function tryReserve(tx: Tx, viewer: BuildingMember, input: TurnInput) {
   const rows = await tx.$queryRaw<{ id: string | null }[]>`
     select app.try_reserve_ai_budget(${viewer.buildingId}::uuid, 'chat'::public.ai_purpose,
       ${input.model}, ${input.promptVersion}, ${input.estimateMicroUsd}::bigint,
-      ${`chat:${input.idempotencyKey}`}, ${input.limits.userDayMicroUsd}::bigint,
+      ${reservationKey("chat", viewer.userId, input.idempotencyKey)},
+      ${input.limits.userDayMicroUsd}::bigint,
       ${input.limits.buildingMonthMicroUsd}::bigint,
       ${input.limits.globalMonthMicroUsd}::bigint)::text as id`;
   return rows[0]?.id ?? null;

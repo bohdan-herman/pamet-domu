@@ -2,7 +2,9 @@ import "server-only";
 import type { BoardViewer } from "@/server/auth/guards";
 import type { Tx } from "@/server/db/context";
 import { withUser } from "@/server/db/rls";
+import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
 import type { ChatLimits } from "@/server/platform/env";
+import { reservationKey } from "./ai-calls";
 import { audienceSees, searchInTx, type Audience, type RetrievedPassage } from "./retrieval";
 
 /**
@@ -82,7 +84,7 @@ async function recipientAudience(board: BoardViewer, authorId: string | null): P
 export type DraftPassage = RetrievedPassage & { recipientVisible: boolean };
 
 export type StartDraftResult =
-  | { ok: false; code: "over_budget" | "building_over_budget" }
+  | { ok: false; code: "over_budget" | "building_over_budget" | "conflict" }
   | { ok: true; kind: "not_found" }
   | { ok: true; kind: "draft"; callId: string; passages: DraftPassage[] };
 
@@ -110,6 +112,23 @@ export async function startDraft(
     includeHidden: boolean;
   },
 ): Promise<StartDraftResult> {
+  try {
+    return await startDraftInTx(board, input);
+  } catch (error) {
+    // A reused key (security review C1): never a model call on an existing
+    // reservation, whoever made it and whatever its state.
+    const info = dbErrorInfo(error);
+    if (info.hint === "conflict" || info.sqlState === SQLSTATE.uniqueViolation) {
+      return { ok: false, code: "conflict" };
+    }
+    throw error;
+  }
+}
+
+function startDraftInTx(
+  board: BoardViewer,
+  input: Parameters<typeof startDraft>[1],
+): Promise<StartDraftResult> {
   return withUser(board, async (tx) => {
     const found = await searchInTx(tx, board, {
       question: input.query,
@@ -136,7 +155,7 @@ async function tryReserve(
   const rows = await tx.$queryRaw<{ id: string | null }[]>`
     select app.try_reserve_ai_budget(${board.buildingId}::uuid,
       'draft_reply'::public.ai_purpose, ${input.model}, ${input.promptVersion},
-      ${input.estimateMicroUsd}::bigint, ${`draft:${input.idempotencyKey}`},
+      ${input.estimateMicroUsd}::bigint, ${reservationKey("draft", board.userId, input.idempotencyKey)},
       ${input.limits.userDayMicroUsd}::bigint, ${input.limits.buildingMonthMicroUsd}::bigint,
       ${input.limits.globalMonthMicroUsd}::bigint)::text as id`;
   return rows[0]?.id ?? null;
