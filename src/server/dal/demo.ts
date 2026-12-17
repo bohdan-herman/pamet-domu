@@ -142,10 +142,12 @@ export async function purgeRetention(
  * The template's ingestion steps still waiting for a consumer (`pnpm
  * seed:demo` on preview/production files the corpus and then asks the
  * Worker to queue these). Steps of other buildings are never returned.
+ * app.stale_ingest_steps belongs to the reclaim job (security review L9),
+ * so this runs under that job's name (re-check N4).
  */
 export async function pendingTemplateSteps(templateId: string): Promise<StaleStep[]> {
   const rows = await withJob(
-    "demo.template",
+    "reclaim_ingest",
     (tx) =>
       tx.$queryRaw<unknown[]>`
         select s.document_id, s.building_id, s.content_version, s.step::text, s.actor_user_id

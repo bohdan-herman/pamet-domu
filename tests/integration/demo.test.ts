@@ -13,6 +13,7 @@ import {
   deleteDemoCopy,
   listExpiredDemoCopies,
   loadDemoTemplate,
+  pendingTemplateSteps,
   type DemoTemplate,
 } from "@/server/dal/demo";
 import { mapTemplateMembers } from "@/server/demo/personas";
@@ -388,6 +389,41 @@ describe("a private copy", () => {
     );
     expect(latest?.ago).toBeGreaterThanOrEqual(0);
     expect(latest?.ago).toBeLessThan(5);
+  });
+});
+
+describe("the template's ingestion", () => {
+  it("lists the template's pending steps under the reclaim job (security re-check N4)", async () => {
+    // One finished step of the template's current version, put back to pending.
+    const [step] = await ownerQuery<{
+      id: string;
+      document_id: string;
+      step: string;
+      status: string;
+    }>(
+      `select s.id::text, s.document_id::text, s.step::text, s.status::text
+         from ingest_steps s join documents d on d.id = s.document_id
+        where s.building_id = $1 and d.deleted_at is null and d.uploaded_by_id is not null
+          and s.content_version = d.content_version
+        order by s.created_at limit 1`,
+      [w.buildingA],
+    );
+    if (!step) throw new Error("building A has no ingestion step");
+    await ownerQuery("update ingest_steps set status = 'pending', attempts = 0 where id = $1", [
+      step.id,
+    ]);
+    try {
+      const steps = await pendingTemplateSteps(template.templateId);
+      expect(steps).toContainEqual(
+        expect.objectContaining({ documentId: step.document_id, step: step.step }),
+      );
+      expect(steps.every((s) => s.buildingId === template.templateId)).toBe(true);
+    } finally {
+      await ownerQuery("update ingest_steps set status = $2::step_status where id = $1", [
+        step.id,
+        step.status,
+      ]);
+    }
   });
 });
 
