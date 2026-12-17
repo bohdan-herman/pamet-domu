@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, X } from "lucide-react";
 import Link from "next/link";
 import { PdfViewer, type PdfViewerLabels } from "@/features/documents/components/pdf-viewer";
 import { VisibilityMark } from "@/features/documents/components/visibility-mark";
@@ -166,7 +166,7 @@ export function SourcePanel({
               className="btn btn-ghost btn-sm"
               href={`/${locale}/b/${buildingId}/documents/${citation.documentId}?page=${citation.page}&hl=${citation.charStart}-${citation.charEnd}`}
             >
-              <ExternalLink aria-hidden strokeWidth={1.75} />
+              <FileText aria-hidden strokeWidth={1.75} />
               {labels.panel.open}
             </Link>
           </div>

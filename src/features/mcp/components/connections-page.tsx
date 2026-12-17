@@ -43,7 +43,7 @@ export async function ConnectionsPage({
             <p className="text-sm">{typeset(locale, t("empty"))}</p>
             <a
               href="#how-to-connect"
-              className="self-start text-sm text-accent-ink underline underline-offset-2"
+              className="self-start text-sm text-accent-ink underline-offset-2 hover:underline"
             >
               {t("howTo")}
             </a>

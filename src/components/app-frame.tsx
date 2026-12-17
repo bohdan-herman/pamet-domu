@@ -30,6 +30,12 @@ export interface AppFrameLabels {
   ask: string;
   documents: string;
   review: string;
+  /** The rail's one-word label for review ("Kontrola"; m-16). */
+  reviewShort: string;
+  /** "{count} čeká" for screen readers next to the review count. */
+  reviewCount: string;
+  /** "po termínu" for screen readers next to the deadlines dot. */
+  overdue: string;
   inbox: string;
   /** "{count} nepřečtené" for screen readers next to the plain count. */
   unread: string;
@@ -68,6 +74,12 @@ interface Item {
   exact: boolean;
   board?: boolean;
   count?: number;
+  /** Screen-reader template for the count ("{count} nepřečtené"). */
+  countLabel?: string;
+  /** A danger dot (an overdue deadline). */
+  alert?: boolean;
+  /** A shorter label for the 72 px rail. */
+  short?: string;
 }
 
 export function AppFrame({
@@ -77,6 +89,7 @@ export function AppFrame({
   buildingCount,
   isBoard,
   unreadRequests,
+  marks = { toReview: 0, overdue: false },
   labels,
   demo,
   children,
@@ -85,6 +98,8 @@ export function AppFrame({
   building: { id: string; name: string };
   isBoard: boolean;
   unreadRequests: number;
+  /** The review count and the overdue-deadline dot (m-11). */
+  marks?: { toReview: number; overdue: boolean };
   user: { name: string; email: string };
   buildingCount: number;
   labels: AppFrameLabels;
@@ -103,6 +118,9 @@ export function AppFrame({
       icon: ClipboardCheck,
       exact: false,
       board: true,
+      count: marks.toReview,
+      countLabel: labels.reviewCount,
+      short: labels.reviewShort,
     },
     {
       href: `${base}/inbox`,
@@ -110,8 +128,15 @@ export function AppFrame({
       icon: Inbox,
       exact: false,
       count: unreadRequests,
+      countLabel: labels.unread,
     },
-    { href: `${base}/deadlines`, label: labels.deadlines, icon: CalendarClock, exact: false },
+    {
+      href: `${base}/deadlines`,
+      label: labels.deadlines,
+      icon: CalendarClock,
+      exact: false,
+      alert: marks.overdue,
+    },
   ]);
   const registers = visible([
     { href: `${base}/registers/resolutions`, label: labels.resolutions, icon: Gavel, exact: false },
@@ -141,11 +166,20 @@ export function AppFrame({
   );
   const moreHref = `${base}/more`;
   const moreAlso = [`${base}/review`, `${base}/deadlines`, `${base}/registers`, `${base}/settings`];
-  const unread = (count: number | undefined) =>
-    count ? (
-      <span className="sr-only">, {labels.unread.replace("{count}", String(count))}</span>
-    ) : null;
-  const sidebarItem = ({ href, label, icon: Icon, exact, board, count }: Item) => (
+  const unread = (count: number | undefined, template = labels.unread) =>
+    count ? <span className="sr-only">, {template.replace("{count}", String(count))}</span> : null;
+  const overdue = (alert: boolean | undefined) =>
+    alert ? <span className="sr-only">, {labels.overdue}</span> : null;
+  const sidebarItem = ({
+    href,
+    label,
+    icon: Icon,
+    exact,
+    board,
+    count,
+    countLabel,
+    alert,
+  }: Item) => (
     <NavLink key={href} href={href} exact={exact} className="navitem">
       <Icon aria-hidden strokeWidth={1.75} />
       {label}
@@ -154,7 +188,9 @@ export function AppFrame({
           {count}
         </span>
       ) : null}
-      {unread(count)}
+      {alert ? <span aria-hidden className="ml-auto size-2 rounded-full bg-danger" /> : null}
+      {unread(count, countLabel)}
+      {overdue(alert)}
       {board && href.includes("/registers/") ? (
         <Lock
           aria-label={labels.boardOnly}
@@ -223,17 +259,25 @@ export function AppFrame({
       {/* Rail (768–1279 px) */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-2 border-r border-line bg-surface px-1.5 py-3 md:flex xl:hidden">
         <nav aria-label={labels.main} className="flex flex-1 flex-col gap-1 overflow-y-auto">
-          {items.map(({ href, label, icon: Icon, exact, count }) => (
+          {items.map(({ href, label, short, icon: Icon, exact, count, countLabel, alert }) => (
             <NavLink key={href} href={href} exact={exact} className="railitem relative">
               <Icon aria-hidden strokeWidth={1.75} />
-              {label}
-              {count ? (
+              {short ? (
+                <>
+                  <span aria-hidden>{short}</span>
+                  <span className="sr-only">{label}</span>
+                </>
+              ) : (
+                label
+              )}
+              {count || alert ? (
                 <span
                   aria-hidden
-                  className="absolute top-2 right-3 size-2 rounded-full bg-accent"
+                  className={`absolute top-2 right-3 size-2 rounded-full ${alert ? "bg-danger" : "bg-accent"}`}
                 />
               ) : null}
-              {unread(count)}
+              {unread(count, countLabel)}
+              {overdue(alert)}
             </NavLink>
           ))}
         </nav>
@@ -268,7 +312,7 @@ export function AppFrame({
         aria-label={labels.main}
         className="fixed inset-x-0 bottom-0 z-(--z-nav) flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {tabs.map(({ href, label, icon: Icon, exact, count }) => (
+        {tabs.map(({ href, label, icon: Icon, exact, count, countLabel }) => (
           <NavLink key={href} href={href} exact={exact} className="tabitem relative">
             <Icon aria-hidden strokeWidth={1.75} />
             {label}
@@ -280,7 +324,7 @@ export function AppFrame({
                 {count > 99 ? "99+" : count}
               </span>
             ) : null}
-            {unread(count)}
+            {unread(count, countLabel)}
           </NavLink>
         ))}
         <NavLink href={moreHref} also={moreAlso} className="tabitem">

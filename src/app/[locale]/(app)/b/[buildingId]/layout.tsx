@@ -5,8 +5,10 @@ import { personaRows } from "@/features/demo/rows";
 import { pageLocale } from "@/i18n/locale";
 import { systemMessages } from "@/i18n/system-messages";
 import { demoHoursLeft } from "@/lib/demo";
+import { pragueToday } from "@/lib/format";
 import { typesetText } from "@/lib/typeset";
 import { memberOnPage } from "@/server/auth/pages";
+import { loadNavMarks } from "@/server/dal/registers";
 import { countUnreadRequests } from "@/server/dal/requests";
 
 export default async function BuildingLayout({
@@ -17,10 +19,11 @@ export default async function BuildingLayout({
   const { buildingId } = await params;
   const viewer = await memberOnPage(locale, buildingId, `/${locale}/b/${buildingId}`);
   const { building } = viewer;
-  const [t, td, unreadRequests, rows] = await Promise.all([
+  const [t, td, unreadRequests, marks, rows] = await Promise.all([
     getTranslations({ locale, namespace: "Nav" }),
     getTranslations({ locale, namespace: "Demo" }),
     countUnreadRequests(viewer),
+    loadNavMarks(viewer, pragueToday()),
     viewer.demo ? personaRows(locale, viewer.demo, viewer.userId) : null,
   ]);
   const role = viewer.role === "board" ? t("roleBoard") : t("roleOwner");
@@ -62,6 +65,7 @@ export default async function BuildingLayout({
       buildingCount={building.viewerBuildingCount}
       isBoard={viewer.role === "board"}
       unreadRequests={unreadRequests}
+      marks={marks}
       demo={demo}
       labels={{
         main: t("main"),
@@ -70,6 +74,9 @@ export default async function BuildingLayout({
         ask: t("ask"),
         documents: t("documents"),
         review: t("review"),
+        reviewShort: t("reviewShort"),
+        reviewCount: t.raw("reviewCount") as string, // a template: AppFrame fills {count}
+        overdue: t("overdue"),
         inbox: t("inbox"),
         unread: t.raw("unread") as string, // a template: AppFrame fills {count}
         deadlines: t("deadlines"),

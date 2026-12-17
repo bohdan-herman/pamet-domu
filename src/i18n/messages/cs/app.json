@@ -82,7 +82,10 @@
     "inspections": "Revize",
     "more": "Více",
     "boardOnly": "jen výbor",
-    "connections": "Asistenti"
+    "connections": "Asistenti",
+    "reviewShort": "Kontrola",
+    "reviewCount": "{count} čeká",
+    "overdue": "po termínu"
   },
   "Auth": {
     "signInTitle": "Přihlásit se",
@@ -447,7 +450,7 @@
     "viewerLabel": "Dokument {title}",
     "viewerFailed": "PDF se nepodařilo zobrazit.",
     "viewerProgress": "Načítáme {loaded} z {total} MB",
-    "pageOf": "s. {n} z {total}",
+    "pageOf": "s. {n} z {total}",
     "prevPage": "Předchozí strana",
     "nextPage": "Další strana",
     "goToPage": "Přejít na stranu",
@@ -626,9 +629,9 @@
         "counter": "Zdroj {n} z {count}"
       },
       "lens": {
-        "owner": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník – {documents}.",
-        "ownerUnits": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník jednotky {units} – {documents}.",
-        "board": "Jako člen výboru se ptáte i nad dokumenty jen pro výbor – {documents}.",
+        "owner": "Hledali jsme jen v dokumentech pro vlastníky: {documents}.",
+        "ownerUnits": "Hledali jsme jen v dokumentech pro vlastníky a pro jednotku {units}: {documents}.",
+        "board": "Výbor se ptá i nad dokumenty jen pro výbor: {documents}.",
         "given": "Model dostal {passages} a nic jiného.",
         "none": "Model nedostal žádnou pasáž, a proto neodpovídal.",
         "cited": "Citováno [{n}]",
@@ -724,7 +727,7 @@
     },
     "entity": {
       "meeting": "Shromáždění",
-      "resolution": "Usnesení č. {number}",
+      "resolution": "Usnesení č. {number}",
       "contract": "Smlouva",
       "inspection": "Revize",
       "defect": "Závada {n}"
@@ -830,7 +833,7 @@
     "confirmed": "Potvrzeno",
     "rejected": "Zamítnuto",
     "page": "s. {page}",
-    "openPage": "Otevřít s. {page}",
+    "openPage": "Otevřít s. {page}",
     "fullQuote": "Celý citát",
     "toastConfirmed": "Údaj potvrzen.",
     "toastRejected": "Údaj zamítnut.",
@@ -849,7 +852,7 @@
     "partialManual": "Údaje můžete doplnit ručně v termínech.",
     "retrying": "Vytěžení běží znovu.",
     "notRetryable": "Vytěžení teď nejde spustit znovu.",
-    "supersession": "Nahrazuje usnesení č. {number} ({date}) starší usnesení č. {old} ({oldDate})?",
+    "supersession": "Nahrazuje usnesení č. {number} ({date}) starší usnesení č. {old} ({oldDate})?",
     "supersedes": "Ano, nahrazuje",
     "keeps": "Ne",
     "superseded": "Starší usnesení je označené jako nahrazené.",
@@ -878,7 +881,7 @@
     "meeting": "Shromáždění {date}",
     "present": "přítomno {share}",
     "votesFor": "pro {share}",
-    "supersededBy": "Nahrazeno → usnesení č. {number}",
+    "supersededBy": "Nahrazeno → usnesení č. {number}",
     "superseded": "Nahrazeno",
     "pendingReview": "Čeká na kontrolu",
     "source": "Zdroj",
@@ -1142,7 +1145,7 @@
       "noSources": "bez zdrojů",
       "sourcesTitle": "Zdroje návrhu",
       "removeSource": "Odebrat zdroj {n}",
-      "page": "s. {page}",
+      "page": "s. {page}",
       "boardOnly": "jen výbor",
       "warning": "Návrh cituje dokument, který {name} nevidí. Zdroj {n} se zobrazí jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.",
       "removeSentence": "Odebrat zdroj {n} a větu",
@@ -1261,7 +1264,7 @@
     "switchHint": "Osobu můžete kdykoli přepnout v menu.",
     "phoneHint": "Doporučeno pro telefon",
     "current": "teď",
-    "switched": "Teď jste {name} ({role}).",
+    "switched": "Teď jste {name} – {title}.",
     "box": "Demo",
     "role": {
       "owner": "vlastník",

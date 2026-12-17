@@ -1,4 +1,3 @@
-import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -143,6 +142,12 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
             >
               <h2 className="border-b border-line pb-2 text-sm font-semibold">
                 {date ? t("meeting", { date: formatDay(locale, date) }) : "–"}
+                {items[0] ? (
+                  <span className="font-normal text-ink-muted">
+                    {" "}
+                    · {typeset(locale, items[0].documentTitle)}
+                  </span>
+                ) : null}
                 {present !== null ? (
                   <span className="font-normal text-ink-muted">
                     {" "}
@@ -156,14 +161,16 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
                     key={r.id}
                     className={`flex flex-col gap-1 border-b border-line py-3 ${r.supersededBy ? "text-ink-muted" : ""}`}
                   >
-                    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="text-sm tabular-nums text-ink-muted">
-                        {t("colNumber")} {r.number}
+                    <p className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline gap-x-2">
+                      <span className="text-sm whitespace-nowrap text-ink-muted tabular-nums">
+                        {t("colNumber")}&nbsp;{r.number}
                       </span>
                       <span className="font-medium text-balance">{typeset(locale, r.title)}</span>
                     </p>
-                    <blockquote className="quote line-clamp-2 text-sm">„{r.text}“</blockquote>
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-muted">
+                    <blockquote className="quote line-clamp-2 pl-[3.25rem] text-sm">
+                      „{r.text}“
+                    </blockquote>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-[3.25rem] text-caption text-ink-muted">
                       <span className={r.outcome === "rejected" ? "text-ink" : ""}>
                         {x(`outcome.${r.outcome}`)}
                       </span>
@@ -185,15 +192,14 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
                       ) : null}
                       {r.sourcePage ? (
                         <Link
-                          className="inline-flex items-center gap-1 text-accent-ink underline underline-offset-2"
+                          className="text-accent-ink underline-offset-2 hover:underline"
                           href={`${base}/documents/${r.documentId}?page=${r.sourcePage}${
                             r.charStart !== null && r.charEnd !== null
                               ? `&hl=${r.charStart}-${r.charEnd}`
                               : ""
                           }`}
                         >
-                          <ExternalLink aria-hidden className="size-3" strokeWidth={1.75} />
-                          {typeset(locale, r.documentTitle)}, {t("page", { page: r.sourcePage })}
+                          {t("page", { page: r.sourcePage })}
                         </Link>
                       ) : null}
                     </p>

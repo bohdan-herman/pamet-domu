@@ -82,7 +82,10 @@
     "inspections": "Inspections",
     "more": "More",
     "boardOnly": "board only",
-    "connections": "Assistants"
+    "connections": "Assistants",
+    "reviewShort": "Review",
+    "reviewCount": "{count} waiting",
+    "overdue": "overdue"
   },
   "Auth": {
     "signInTitle": "Sign in",
@@ -447,7 +450,7 @@
     "viewerLabel": "Document {title}",
     "viewerFailed": "The PDF could not be displayed.",
     "viewerProgress": "Loading {loaded} of {total} MB",
-    "pageOf": "p. {n} of {total}",
+    "pageOf": "p. {n} of {total}",
     "prevPage": "Previous page",
     "nextPage": "Next page",
     "goToPage": "Go to page",
@@ -830,7 +833,7 @@
     "confirmed": "Confirmed",
     "rejected": "Rejected",
     "page": "p. {page}",
-    "openPage": "Open p. {page}",
+    "openPage": "Open p. {page}",
     "fullQuote": "Full quote",
     "toastConfirmed": "Field confirmed.",
     "toastRejected": "Field rejected.",
@@ -1142,7 +1145,7 @@
       "noSources": "no sources",
       "sourcesTitle": "Draft sources",
       "removeSource": "Remove source {n}",
-      "page": "p. {page}",
+      "page": "p. {page}",
       "boardOnly": "board only",
       "warning": "The draft cites a document {name} can’t see. Source {n} will show as a “private source”. Check that the sentence reveals nothing private, or remove the source.",
       "removeSentence": "Remove source {n} and its sentence",
@@ -1261,7 +1264,7 @@
     "switchHint": "You can switch persona at any time from the menu.",
     "phoneHint": "Recommended on a phone",
     "current": "now",
-    "switched": "You are now {name} ({role}).",
+    "switched": "You are now {name}, {title}.",
     "box": "Demo",
     "role": {
       "owner": "owner",

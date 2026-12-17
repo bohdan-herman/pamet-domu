@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, Pencil, X } from "lucide-react";
+import { Check, FileText, Pencil, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { toast } from "@/components/ui/toaster";
@@ -352,7 +352,7 @@ export function ReviewFields({
                       className="btn btn-quiet btn-sm"
                       aria-label={fill(labels.openPage, { page: row.page })}
                     >
-                      <ExternalLink aria-hidden strokeWidth={1.75} />
+                      <FileText aria-hidden strokeWidth={1.75} />
                       {fill(labels.page, { page: row.page })}
                     </a>
                   ) : null}

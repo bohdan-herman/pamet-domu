@@ -46,13 +46,13 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   await expect(page).toHaveURL(/\/cs\/b\/[0-9a-f-]{36}$/);
   const buildingPath = new URL(page.url()).pathname;
   // The strip announces the persona for five seconds, then shows its text again.
-  await expect(page.getByText("Teď jste Jana Vlčková (vlastník).")).toBeVisible();
+  await expect(page.getByText("Teď jste Jana Vlčková – vlastnice jednotky 12.")).toBeVisible();
   await expect(page.getByText(/Demo · fiktivní dům/)).toBeVisible({ timeout: 10_000 });
 
   // Jana: the owners' passages, never the board's minutes.
   await ask(page, buildingPath);
   await page.getByRole("button", { name: "Z čeho odpověď vychází" }).click();
-  await expect(page.getByText(/jako vlastník jednotky 12/)).toBeVisible();
+  await expect(page.getByText(/pro vlastníky a pro jednotku 12/)).toBeVisible();
   await expect(page.getByText(BOARD_MINUTES)).toHaveCount(0);
   // On a phone the panel is a modal sheet over the strip: close it first.
   await page.getByRole("button", { name: "Zavřít panel" }).click();
@@ -61,7 +61,7 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   await page.getByRole("link", { name: "Přepnout osobu" }).click();
   await page.getByRole("button", { name: /^Marek Hájek/ }).click();
   await expect(page).toHaveURL(new RegExp(`${buildingPath}/ask$`));
-  await expect(page.getByText("Teď jste Marek Hájek (výbor).")).toBeVisible();
+  await expect(page.getByText("Teď jste Marek Hájek – předseda výboru.")).toBeVisible();
 
   // Marek: same question, the board's minutes among the passages too.
   await ask(page, buildingPath);

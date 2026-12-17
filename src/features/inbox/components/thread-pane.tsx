@@ -185,7 +185,7 @@ export async function ThreadPane({
             {thread.isOwn && thread.answerConversationId ? (
               <Link
                 href={`${base}/ask/${thread.answerConversationId}`}
-                className="mt-1 inline-block text-accent-ink underline underline-offset-2"
+                className="mt-1 inline-block text-accent-ink underline-offset-2 hover:underline"
               >
                 {labels.thread.answerLink}
               </Link>

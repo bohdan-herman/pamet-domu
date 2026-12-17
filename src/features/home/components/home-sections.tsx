@@ -96,7 +96,7 @@ export async function HomeRequests({ locale, viewer }: { locale: Locale; viewer:
           ))}
         </ul>
       )}
-      <Link href={base} className="text-sm text-accent-ink underline underline-offset-2">
+      <Link href={base} className="text-sm text-accent-ink underline-offset-2 hover:underline">
         {t("allRequests")}
       </Link>
     </section>
@@ -143,7 +143,7 @@ export async function HomeAnnouncements({
       )}
       <Link
         href={`/${locale}/b/${viewer.buildingId}/inbox/announcements`}
-        className="text-sm text-accent-ink underline underline-offset-2"
+        className="text-sm text-accent-ink underline-offset-2 hover:underline"
       >
         {t("allAnnouncements")}
       </Link>
@@ -172,7 +172,7 @@ export async function HomeSpend({ locale, viewer }: { locale: Locale; viewer: Me
       <p className="text-lead tabular-nums">{usd.format(spent / 1_000_000)}</p>
       <Link
         href={`/${locale}/b/${viewer.buildingId}/settings/usage`}
-        className="text-sm text-accent-ink underline underline-offset-2"
+        className="text-sm text-accent-ink underline-offset-2 hover:underline"
       >
         {t("aiSpendLink")}
       </Link>

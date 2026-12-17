@@ -51,13 +51,27 @@ export default async function BuildingHome({ params, searchParams }: Props) {
   const joined = (await searchParams).joined === "1";
   const today = pragueToday();
   const summary = await loadHomeSummary(viewer, today);
+  // The board's home is two columns from 1280 px (04-screens § 3; m-11).
+  const wide = summary.hasDocuments && isBoard(viewer);
+  const dateLine = new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${today}T12:00:00Z`));
 
   return (
-    <div className="flex max-w-reading flex-col gap-8">
+    <div
+      {...(wide ? { "data-wide": true } : {})}
+      className={`flex max-w-reading flex-col gap-8 ${wide ? "xl:max-w-none" : ""}`}
+    >
       <div className="flex flex-col gap-3">
-        <h1 className="text-heading font-semibold text-balance md:text-page">
-          {typeset(locale, building.name)}
-        </h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-heading font-semibold text-balance md:text-page">
+            {typeset(locale, building.name)}
+          </h1>
+          <p className="text-sm text-ink-muted first-letter:uppercase">{dateLine}</p>
+        </div>
         {joined ? <Welcome locale={locale} viewer={viewer} /> : null}
       </div>
       {summary.hasDocuments ? (
@@ -249,7 +263,7 @@ async function HomeSections({
       )}
       <Link
         href={`${base}/deadlines`}
-        className="text-sm text-accent-ink underline underline-offset-2"
+        className="self-start text-sm text-accent-ink underline-offset-2 hover:underline"
       >
         {summary.moreDeadlines > 0
           ? typeset(locale, d("more", { count: summary.moreDeadlines }))
@@ -258,75 +272,99 @@ async function HomeSections({
     </section>
   );
 
+  const review = board ? (
+    <section aria-labelledby="home-review" className="flex flex-col items-start gap-2">
+      <h2 id="home-review" className="text-title font-semibold">
+        {t("toReviewTitle")}
+      </h2>
+      <p className="text-ink-muted">{t("toReview", { count: summary.toReview })}</p>
+      {summary.toReview > 0 ? (
+        <Link href={`${base}/review`} className="btn btn-secondary btn-sm">
+          {t("openReview")}
+        </Link>
+      ) : null}
+    </section>
+  ) : null;
+  const decisions = (
+    <section aria-labelledby="home-decisions" className="flex flex-col gap-2">
+      <h2 id="home-decisions" className="text-title font-semibold">
+        {t("latestTitle")}
+      </h2>
+      {summary.latestResolutions.length === 0 ? (
+        <p className="text-ink-muted">{t("noDecisions")}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {summary.latestResolutions.map((res) => (
+            <li key={res.id} className="flex flex-col gap-0.5">
+              <p className="text-sm font-medium">
+                {r("colNumber")} {res.number} · {typeset(locale, res.title)}
+              </p>
+              <blockquote className="quote line-clamp-2 text-sm">„{res.text}“</blockquote>
+              {res.meetingDate || res.sourcePage ? (
+                <p className="text-caption text-ink-muted">
+                  {res.meetingDate
+                    ? r("meeting", { date: formatDay(locale, res.meetingDate) })
+                    : null}
+                  {res.meetingDate && res.sourcePage ? " · " : null}
+                  {res.sourcePage ? (
+                    <Link
+                      className="text-accent-ink underline-offset-2 hover:underline"
+                      href={`${base}/documents/${res.documentId}?page=${res.sourcePage}${
+                        res.charStart !== null && res.charEnd !== null
+                          ? `&hl=${res.charStart}-${res.charEnd}`
+                          : ""
+                      }`}
+                    >
+                      {r("page", { page: res.sourcePage })}
+                    </Link>
+                  ) : null}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        href={`${base}/registers/resolutions`}
+        className="self-start text-sm text-accent-ink underline-offset-2 hover:underline"
+      >
+        {t("allResolutions")}
+      </Link>
+    </section>
+  );
+
+  if (isBoard(viewer)) {
+    // ≥ 1280: what to act on (ask, deadlines, decisions) | what waits
+    // (review, requests, announcements, spend). Below: one column.
+    return (
+      <>
+        <Toaster />
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:items-start xl:gap-12">
+          <div className="flex min-w-0 flex-col gap-8">
+            {askBox}
+            {deadlines}
+            {decisions}
+          </div>
+          <div className="flex min-w-0 flex-col gap-8">
+            {review}
+            <HomeRequests locale={locale} viewer={viewer} />
+            <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
+            <HomeSpend locale={locale} viewer={viewer} />
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <Toaster />
-      {board ? (
-        <>
-          {askBox}
-          {deadlines}
-        </>
-      ) : (
-        <>
-          {rows[0] ? <NextDeadline row={rows[0]} /> : null}
-          {askBox}
-          {deadlines}
-          <HomeRequests locale={locale} viewer={viewer} />
-          <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
-        </>
-      )}
-
-      {board ? (
-        <section aria-labelledby="home-review" className="flex flex-col items-start gap-2">
-          <h2 id="home-review" className="text-title font-semibold">
-            {t("toReviewTitle")}
-          </h2>
-          <p className="text-ink-muted">{t("toReview", { count: summary.toReview })}</p>
-          {summary.toReview > 0 ? (
-            <Link href={`${base}/review`} className="btn btn-secondary btn-sm">
-              {t("openReview")}
-            </Link>
-          ) : null}
-        </section>
-      ) : null}
-      {board ? <HomeRequests locale={locale} viewer={viewer} /> : null}
-
-      <section aria-labelledby="home-decisions" className="flex flex-col gap-2">
-        <h2 id="home-decisions" className="text-title font-semibold">
-          {t("latestTitle")}
-        </h2>
-        {summary.latestResolutions.length === 0 ? (
-          <p className="text-ink-muted">{t("noDecisions")}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {summary.latestResolutions.map((res) => (
-              <li key={res.id} className="flex flex-col gap-0.5">
-                <p className="text-sm font-medium">
-                  {r("colNumber")} {res.number} · {typeset(locale, res.title)}
-                </p>
-                <blockquote className="quote line-clamp-2 text-sm">„{res.text}“</blockquote>
-                {res.meetingDate ? (
-                  <p className="text-caption text-ink-muted">
-                    {r("meeting", { date: formatDay(locale, res.meetingDate) })}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link
-          href={`${base}/registers/resolutions`}
-          className="text-sm text-accent-ink underline underline-offset-2"
-        >
-          {t("allResolutions")}
-        </Link>
-      </section>
-      {isBoard(viewer) ? (
-        <>
-          <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
-          <HomeSpend locale={locale} viewer={viewer} />
-        </>
-      ) : null}
+      {rows[0] ? <NextDeadline row={rows[0]} /> : null}
+      {askBox}
+      {deadlines}
+      <HomeRequests locale={locale} viewer={viewer} />
+      <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
+      {decisions}
     </>
   );
 }
