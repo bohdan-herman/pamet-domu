@@ -12,7 +12,7 @@ browser context loads, plus late chunks within 1.5 s).
 
 ### Worker upload: budget 7 MiB gzip (user decision 2026-12-15)
 
-- **6,050 KiB gzip** (25,086 KiB raw) after the M8 fixes; 6,032 KiB after
+- **6,051 KiB gzip** (25,089 KiB raw) after the M8 fixes; 6,032 KiB after
   M7. The 5 MiB cap was our own startup-time guard, not a platform limit:
   Workers Paid (ADR 0002) allows 10 MiB gzip. What weighs is listed under
   M6 below: server-side pdf.js through `unpdf` (≈ 0.7 MiB gzip), the
@@ -34,17 +34,17 @@ Budget = framework floor (140 KB) + feature JS; enforced per route by
 | `/cs` landing | 146.6 | 147.0 | floor + **8** (was 5) | see below |
 | `/cs/sign-in`, `/cs/sign-up` | 148.2 | 148.2 | floor + 20 | — |
 | `/cs/invite` | 147.2 | 147.3 | floor + 15 | — |
-| `/b/:id` home | 205.2 | 148.8 | floor + 10 | deadline row menu on demand |
-| `…/ask` | 188.0 | 159.7 | floor + 25 (was 40) | escalation sheet on demand |
+| `/b/:id` home | 205.2 | 148.9 | floor + 10 | deadline row menu on demand |
+| `…/ask` | 188.0 | 159.9 | floor + 25 (was 40) | escalation sheet on demand |
 | `…/documents` (empty drive) | 178.1 | 149.2 | floor + 12 (was 30) | upload sheet on demand |
 | `…/inbox` | 216.4 | 155.2 | floor + 18 (new) | pickers, filter, sheets, send confirmation on demand |
-| `…/inbox/announcements` | 178.1 | 148.3 | floor + 10 (new) | announcement sheet, discard confirmation on demand |
+| `…/inbox/announcements` | 178.1 | 148.4 | floor + 10 (new) | announcement sheet, discard confirmation on demand |
 | `…/deadlines` | 205.2 | 149.6 | floor + 12 (new) | row menu on demand |
 | `…/review`, `…/registers/*` | 146.7 | 144.5 | floor + 8 (new) | demo chrome out of the layout |
 | `…/settings/units` | 147.9 | 147.1 | floor + 15 | — |
 | `…/settings/members` | 202.5 | 146.2 | floor + 10 (was 60) | member menu on demand |
-| `…/settings/invites` | 205.8 | 146.3 | floor + 10 (was 65) | invite sheet, revoke menu on demand |
-| `…/settings/connections` | 172.7 | 147.6 | floor + 10 (new) | disconnect confirmation on demand |
+| `…/settings/invites` | 205.8 | 146.4 | floor + 10 (was 65) | invite sheet, revoke menu on demand |
+| `…/settings/connections` | 172.7 | 147.7 | floor + 10 (new) | disconnect confirmation on demand |
 
 What did it:
 
@@ -86,7 +86,7 @@ The guards now are:
 | Guard | Measured | Limit |
 |---|---|---|
 | Framework floor: `rootMainFiles` (size-limit's gzip) | 134.2 kB | 137 kB |
-| All client chunks except the `nomodule` polyfills (regression guard against a heavy dependency) | 414.2 kB | 430 kB |
+| All client chunks except the `nomodule` polyfills (regression guard against a heavy dependency) | 414.3 kB | 430 kB |
 
 What one route downloads is the per-route budget above, which is the
 number the architecture's NFRs are about.
