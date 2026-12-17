@@ -237,6 +237,9 @@ describe("app.batch_items_due (M4.8)", () => {
     await expect(
       asUser(w.users.board, (c) => c.query("select * from app.batch_items_due(10)")),
     ).rejects.toMatchObject({ code: "42501" });
+    await expect(
+      asActor({ k: "job", job: "retention" }, (c) => c.query("select * from app.batch_items_due(10)")),
+    ).rejects.toMatchObject({ code: "42501" });
     const rows = await asActor({ k: "job", job: "poll_batches" }, (c) =>
       c.query<{ id: string; actor_user_id: string }>("select * from app.batch_items_due(1000)"),
     );

@@ -260,7 +260,13 @@ describe("AI budget (ADR 0008)", () => {
       asUser(w.users.board, (c) => c.query("select app.release_stale_ai_reservations('0 seconds')")),
     ).rejects.toMatchObject({ code: "42501" });
     const id = await reserve("board", `test:${randomUUID()}`, 2_000);
-    const released = await asActor({ k: "job", job: "test" }, (c) =>
+    // Only its own job may run it (security review L9).
+    await expect(
+      asActor({ k: "job", job: "reclaim_ingest" }, (c) =>
+        c.query("select app.release_stale_ai_reservations('0 seconds')"),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+    const released = await asActor({ k: "job", job: "release_reservations" }, (c) =>
       c.query<{ n: number }>("select app.release_stale_ai_reservations('0 seconds') as n"),
     );
     expect(released.rows[0]?.n).toBeGreaterThanOrEqual(1);
@@ -282,7 +288,12 @@ describe("stuck ingestion steps (M2.3)", () => {
        values ($1, $2, 1, 'classify', 'pending', gen_random_uuid(), now() - interval '1 hour')`,
       [w.documents.board, w.buildingA],
     );
-    const stale = await asActor({ k: "job", job: "test" }, (c) =>
+    await expect(
+      asActor({ k: "job", job: "poll_batches" }, (c) =>
+        c.query("select * from app.stale_ingest_steps('0 seconds', '0 seconds', 5, 10)"),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+    const stale = await asActor({ k: "job", job: "reclaim_ingest" }, (c) =>
       c.query<{ document_id: string; step: string; actor_user_id: string }>(
         "select document_id, step::text, actor_user_id from app.stale_ingest_steps('10 minutes', '15 minutes', 5, 100)",
       ),
