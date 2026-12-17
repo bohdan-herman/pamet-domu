@@ -692,6 +692,15 @@ citations and re-verifies each against chunks the board can see. Requests
 from Ask carry `{subject, body, answerLink}` and the server reads the
 question itself (`fromQuestion`), not a client-supplied message id.
 
+*As built (M8 fix pass, product default):* a draft searches as the board
+but only among documents its recipient may open — published, and visible
+to all owners or to one of the recipient's units (a board member as
+recipient sees everything). The board can opt in to sources the recipient
+cannot see (`{includeHidden: true}`); each such source is marked
+"{name} neuvidí" in the composer and the send step warns before it goes
+out. A replayed `idempotencyKey` answers `conflict` and never buys a
+second model call (reservation keys are `draft:<user>:<key>`).
+
 ### 9.3 Internal contracts (queue, cron)
 
 ```ts
@@ -766,6 +775,7 @@ the DCR cap and revocation are in [ADR 0010](adr/0010-mcp-server-and-oauth.md)
 | Prompt caching | system prompt + tool-free prefix cached; conversation history cached turn to turn; extraction re-check reuses a cached document prefix; measured via `cache_read_input_tokens` |
 | Background work | Queue `ingest` with DLQ; Message Batches for bulk import (polled by cron); one production Cron Trigger (account-wide Free cap is 5) |
 | Realtime | none in the MVP: ingestion progress and inbox unread counts are polled (2 s while processing; on focus otherwise). Durable Objects fan-out is a later option (ADR 0011) |
+| Demo copies (M8 fix pass) | a copy is cloned from the template's story date (`DEMO_STORY_DATE`, 2026-11-15): deadlines, next inspections and notice dates move by the days to the clone date, activity timestamps (requests, messages, announcements) by the time since the template's latest activity, so every copy tells the same calm story "today"; the template keeps the November 2026 gas report in review for the demo script; copies spend from their own `demo_month` AI pool (¼ of the global month, a copy at most 1/10 of a building's month); a start never recycles a copy younger than 30 minutes and answers `demo_full` instead; a user creates at most five buildings a day |
 | Idempotency | chat `(conversation_id, idempotency_key)` unique; uploads `(building_id, file_sha256)` unique; queue steps `(document_id, content_version, step)` unique; `ai_calls.idempotency_key` unique and used as the batch `custom_id`; `create_request` keyed by `idempotencyKey`; budget settle is a single state transition `reserved → settled` |
 
 ## 12. Non-functional requirements

@@ -5,8 +5,9 @@ Maps each requirement area to the code or test that satisfies it. Status:
 engineer; the threat model ([`threat-model.md`](threat-model.md)) says *why*,
 this file says *where*. Updated at the end of every milestone.
 
-Last update: M6 (2026-12-15, build mode). Status **written** = code and
-tests exist but the tests run only in M8 (verification).
+Last update: M8 fix pass (2026-12-17). Status **written** = code and
+tests exist and run green locally (M8 verification); what only a deployed
+preview can show is re-checked with the preview deploy.
 
 ## V1 Encoding and sanitisation / V2 Validation
 
@@ -93,6 +94,25 @@ tests exist but the tests run only in M8 (verification).
 | Structured JSON logs with `requestId` per request; support code shown on the error page | done | `edge.ts` (request id overwritten, never trusted from the client), `src/app/[locale]/error.tsx` (digest) |
 | Audit log for security events | done | append-only `audit_log` (no update/delete grant): building creation, units added, invite create/revoke/redeem, role change, removal; ids and enums only (`src/server/dal/audit.ts`, `app.audit`) |
 
+## M8 — fixes from the security review ([`review-m8.md`](review-m8.md))
+
+| Requirement | Status | Where |
+|---|---|---|
+| An idempotency key never buys a second model call: a reservation is reused only by the same user, building and purpose while still `reserved`; interactive calls never reuse one; keys are namespaced per purpose and user (C1, H1, LLM10) | done | `app_private.reserve_ai_budget` (migration `20261217100100_ai_reservation_ownership`), `reservationKey` (`src/server/dal/ai-calls.ts`); `tests/security/budget-replay.test.ts`, `tests/db/documents.test.ts` |
+| Demo copies spend from their own pool (`demo_month`, ¼ of the global month; a copy month 1/10 of a building's) and process uploads offline; building creation is rate-limited and capped at five a day (M1) | done | migrations `20261217100000`, `20261217100100`, `20261217100300`; `src/server/ingest/pipeline.ts` (`offlineDeps`), `src/features/buildings/actions.ts`; `tests/db/documents.test.ts`, `tests/integration/{documents,members}.test.ts` |
+| A demo start never destroys a copy younger than 30 minutes; at the cap it answers `demo_full` (M2, AC14) | done | `app.clone_demo_building` (migration `20261217100200`), `src/server/demo/start.ts`; `tests/integration/demo.test.ts`, `tests/unit/demo/start.test.ts` |
+| Columns the database owns (timestamps, counters, revocation and suspicion flags) get the database's values whatever the runtime role sends; the MCP call counter is a definer function (M3) | done | trigger `server_owned_defaults`, `app.count_mcp_call` (migration `20261217100400_db_owned_columns`); `tests/db/server-owned.test.ts` |
+| Every job function answers only its own named job (L9) | done | `app_private.require_job(name)` (migrations `20261217100200`, `20261217100500`); `tests/db/documents.test.ts`, `tests/db/registers.test.ts`, `tests/integration/demo.test.ts` |
+| A batch item's actor is the member who queued it (L8) | done | `batch_items_board` policy (migration `20261217100400`); `tests/db/server-owned.test.ts` |
+| A rejected upload's object is deleted at once (L1); the presigned PUT bound to the declared SHA-256 | partial | `confirmUploadAction` (`src/features/documents/actions.ts`); the checksum binding needs real R2 and a CORS change — deferred to the preview step (`review-m8.md` § Fix pass) |
+| Reply citations only from the request's own building (L2) | done | `verifiedSources` (`src/server/dal/requests.ts`); `tests/integration/inbox.test.ts` |
+| MCP list results delimit document text as `<document>` like fetch (L3, LLM01) | done | `quoteSnippet` (`src/server/mcp/results.ts`); `tests/security/canary-mcp.test.ts` |
+| Answer links only to pages of the current building — never auth or OAuth routes (L4, LLM05) | done | `isBuildingPath` (`src/lib/markdown.ts`); `tests/unit/lib/markdown.test.ts`, `tests/security/injection.test.ts` |
+| Nobody signs up under the demo's reserved domain; the remote seed refuses template users with credentials (L5) | done | `SignUpInput` (`src/features/auth/schemas.ts`), `scripts/seed-demo.ts`; `tests/unit/auth/schemas.test.ts` |
+| Turnstile tokens carry our action and hostname on deployed origins (L6) | done | `src/server/platform/turnstile.ts`; `tests/unit/platform/turnstile.test.ts` |
+| Every account capped at three sign-in attempts a minute whatever the Turnstile mode (L7); lockout after N failures | partial | `signIn` (`src/features/auth/actions.ts`); `tests/unit/auth/sign-in.test.ts`; lockout deferred (`review-m8.md`) |
+| A draft searches only what its recipient may open unless the board opts in; a hidden source is marked and warned about before sending (design review B-2) | done | `recipientAudience`, `Audience` (`src/server/dal/{drafts,retrieval}.ts`); `tests/security/{canary-draft,unit-letters}.test.ts` |
+
 ## M7 — demo copies and scheduled jobs (written, unverified until M8)
 
 | Requirement | Status | Where |
@@ -160,7 +180,7 @@ tests exist but the tests run only in M8 (verification).
 | Unit letters stay with their unit through retrieval, chat, the drive, page excerpts and stored conversations (T9) | written | `tests/security/unit-letters.test.ts` |
 | Conversations, messages and requests: owner-only rows under forced RLS; another member's conversation is `not_found` | written | migration `20261209200000_ask_and_requests`; `tests/db/conversations.test.ts`, policy matrix (four tables), `tests/integration/chat.test.ts` |
 | Citations verified server-side: only markers that point into the retrieved set become citations; forged markers, sources and offsets are dropped; a source the reader loses is flagged `citations_revoked` and its quote and title hidden (LLM05, AC7) | written | `src/server/chat/citations.ts`, visibility trigger in `20261209200000_ask_and_requests`, `getConversation`; `tests/unit/chat/citations.test.ts`, `tests/security/injection.test.ts`, `tests/integration/chat.test.ts` |
-| Model output rendered without HTML, images or foreign links (LLM05, AC6) | written | `src/lib/markdown.ts`, `src/features/ask/components/markdown-view.tsx`; `tests/unit/lib/markdown.test.ts` (exfiltration payloads), `tests/security/injection.test.ts` |
+| Model output rendered without HTML, images or foreign links; links only to the current building's pages (LLM05, AC6, M8 L4) | written | `src/lib/markdown.ts`, `src/features/ask/components/markdown-view.tsx`; `tests/unit/lib/markdown.test.ts` (exfiltration payloads), `tests/security/injection.test.ts` |
 | LLM01 in chat: passages only as `search_result` blocks, versioned system prompt treats them as data, no tools, no side effects from an answer; "Ask the board" sends the user's question, never the conversation or model text | written | `src/server/ai/prompts/chat.v1.ts`, `src/server/chat/assemble.ts`, `src/features/ask/actions.ts`; `tests/unit/chat/assemble.test.ts`, `tests/integration/requests.test.ts`; injection eval v1 (`tests/evals/injection.eval.ts`, live run pending) |
 | Refusal and failure: server-side fallback beta, a final refusal drops the partial answer, a failed call releases its reservation | written | `src/server/ai/chat-model.ts`, `src/server/chat/stream.ts`; `tests/integration/chat.test.ts` |
 | LLM10: `RL_CHAT` 10 per minute per user; budget reserved before the call (user day, building month, global month) and settled after; no passages ⇒ no model call, no charge | written | `src/app/api/chat/route.ts`, `app.try_reserve_ai_budget`; `tests/integration/chat.test.ts` |
@@ -182,7 +202,7 @@ tests exist but the tests run only in M8 (verification).
 | Resource exhaustion (TB5 D): `RL_MCP` per member and building, 2,000 calls a day per connection, 64 KiB request bodies, results ≤ 20,000 characters; writes also share the app's per-user request limit | written | `handler.ts`, `src/server/mcp/results.ts`; `tests/unit/mcp/{handler,results}.test.ts` |
 | LLM01 indirect: document text handed to the assistant inside delimited `<document>` blocks with an "untrusted data" notice, closing tags defused; no tool calls a model | written | `quoteDocument()` in `results.ts`; `tests/unit/mcp/results.test.ts` |
 | Writes through an assistant are the member's own, audited with actor kind `mcp`; board announcements from an assistant are drafts that only a board member can publish | written | `createRequest` (`src/server/dal/requests.ts`), `app.audit` in the M6 migration, `src/server/dal/announcements.ts`; `tests/security/canary-mcp.test.ts`, `tests/db/mcp.test.ts` |
-| Column-level INSERT grants include the columns Prisma fills from client-side defaults (timestamps, counters, trigger-overwritten snapshots) — nothing else | written | migration `20261215100100_insert_client_defaults`; `tests/db/inbox.test.ts` (snapshot overwrite) |
+| Column-level INSERT grants include the columns Prisma fills from client-side defaults (timestamps, counters, trigger-overwritten snapshots) — nothing else; their values are the database's (M8, M3) | written | migrations `20261215100100_insert_client_defaults`, `20261217100400_db_owned_columns`; `tests/db/inbox.test.ts` (snapshot overwrite), `tests/db/server-owned.test.ts` |
 | Errors: unexpected tool errors are generic; forbidden and missing look the same; Better Auth errors logged through the redacting logger | written | `guard()` in `tools.ts`; `better-auth.ts` (`logger`) |
 | Revocation from the app: Settings → Connected assistants revokes the connection, the client's refresh tokens and the consent at once | written | `disconnectAction` (`src/features/mcp/actions.ts`), `revokeOAuthGrant` (`src/server/auth/oauth-grants.ts`); `tests/integration/mcp-oauth.test.ts` |
 | Contract against the deployed preview (MCP Inspector, both protocol eras) | planned | `mcp-contract` job in `.github/workflows/ci.yml`, gated until MCP is on in preview ([`docs/mcp-connectors.md`](../mcp-connectors.md)) |

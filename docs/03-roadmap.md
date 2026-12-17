@@ -623,7 +623,12 @@ performance, accessibility and cost.
 
 - [ ] **M8.1** Security pass: walk the threat model line by line; headers,
   rate limits, generic errors, log PII audit, dependency audit, gitleaks,
-  `/security-review` (the user runs it), fix findings.
+  `/security-review` (the user runs it), fix findings. — *in progress: the review
+  ([`docs/security/review-m8.md`](security/review-m8.md)) is done and its
+  fix pass landed locally (C1, H1, M1–M3, L2–L6, L8, L9 fixed; L1 and L7
+  partly, with reasons in the review's "Fix pass" table); open: the
+  preview-only checks (R2 checksum-bound PUTs, Turnstile on preview) and
+  the user's `/security-review`.*
 - [ ] **M8.2** Load test with k6 on preview: 50 RPS mixed reads for 5 min with
   200 VUs (p95 < 400 ms, errors < 0.5 %); 10 RPS chat with a stubbed model
   (first byte p95 < 800 ms); rate limits and budgets return 429 /
@@ -659,3 +664,23 @@ now checks on every page type. "Verified locally" above means these
 suites; what only a deployed preview can show (presigned PUTs to the EU
 bucket, Workers AI embeddings, live Claude, Neon latency, MCP from
 claude.ai) is checked with the preview deploy and M8.2–M8.5.
+
+**As built (M8 fix pass, 2026-12-17).** One pass over the three M8 reviews
+on `feat/build`: the security review (C1/H1 budget replay, the demo AI
+pool, building cap, offline demo ingestion, demo recycling only after
+30 minutes, database-owned columns, named job functions and the lows —
+[`review-m8.md`](security/review-m8.md) § Fix pass), the design review
+(all blockers and majors, verdicts (a) and (b), most minors and polish —
+[`design/reviews/M8.md`](design/reviews/M8.md) § Fix pass) and the QA
+review (QA-01…09 and GAP-1…3 — [`qa/crud-and-filters.md`](qa/crud-and-filters.md)).
+Product defaults chosen in the pass: a demo copy's dates are rebased from
+the story date (2026-11-15) to the clone day and the template keeps one
+report in review; a drafted reply searches only what its recipient may
+open unless the board opts in, and a hidden source is flagged before
+sending. Six migrations (`20261217100000` … `20261217100500`) and the QA
+fork's two (`20261217200000`, `20261217200100`), applied to local Docker
+only. Suites green locally:
+typecheck, lint, format, unit, DB + integration + canaries, QA, drift,
+the four free evals, Playwright desktop + phone, size-limit and the
+Worker budget (numbers in `docs/perf.md` § M8 fix pass).
+

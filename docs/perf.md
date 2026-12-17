@@ -3,6 +3,24 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M8 fix pass — 2026-12-17 (local Worker, Docker Postgres 17)
+
+After the fixes for the M8 security, design and QA reviews:
+
+- **Worker upload: 6,066 KiB gzip** (25,166 KiB raw), budget 7,168 KiB
+  (`pnpm check:worker-size`); +15 KiB since step 1.
+- **size-limit:** framework floor 134.18 kB (limit 137 kB); all client
+  chunks without polyfills 422.78 kB (limit 430 kB).
+- **Client JS per route:** every route inside its budget in
+  `tests/e2e/budgets.spec.ts`. The building home had reached 150.1 KB
+  against floor + 10 = 150 KB once the design pass added visibility marks
+  to the deadline rows (three lucide icons in the list's client bundle);
+  the marks are now rendered on the server and passed in as nodes
+  (`src/features/deadlines/labels.ts`), which brought it back under.
+- **Ingestion:** running headers, footers and page numbers are dropped
+  from page text (`stripPageFurniture`), one regex pass per page; on the
+  free retrieval eval recall@8 stays 0.928 and MRR moves 0.689 → 0.698.
+
 ## M8 — 2026-12-16, verification (local Worker, Docker Postgres 17)
 
 Measured on `feat/build` with `pnpm build:worker`, served by `wrangler dev`
