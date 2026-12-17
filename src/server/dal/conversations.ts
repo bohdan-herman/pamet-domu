@@ -474,6 +474,8 @@ export async function listConversationsPage(
   limit = 30,
 ): Promise<{ items: ConversationSummary[]; nextCursor: string | null }> {
   const cursor = cursorRaw ? decodeCursor(cursorRaw) : null;
+  // A cursor that does not decode is no page at all, never page 1 again (cf. QA-04).
+  if (cursorRaw && !cursor) return { items: [], nextCursor: null };
   const rows = await withUser(viewer, (tx) =>
     tx.conversation.findMany({
       where: {

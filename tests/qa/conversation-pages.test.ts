@@ -55,8 +55,8 @@ describe("conversation history pages (GAP-3)", () => {
     expect(theirs.items).toEqual([]);
   });
 
-  it("ignores a forged cursor and starts from the top", async () => {
+  it("a forged cursor yields no rows, never page 1 again (cf. QA-04)", async () => {
     const page = await listConversationsPage(viewerOf(b, "owner"), "not-a-cursor", 30);
-    expect(page.items).toHaveLength(7);
+    expect(page).toEqual({ items: [], nextCursor: null });
   });
 });
