@@ -45,7 +45,8 @@ export async function setObligationStatusAction(
     if (!result.ok) return typedFailure(locale, "not_found");
     revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
     const t = await getTranslations({ locale, namespace: "Deadlines" });
-    const count = input.data.obligationIds.length;
+    // The rows that changed, not the ids asked for (QA-06).
+    const count = Math.max(1, result.changed);
     const message =
       input.data.status === "done"
         ? count === 1

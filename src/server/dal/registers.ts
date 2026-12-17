@@ -363,26 +363,35 @@ export interface ObligationDto {
  * confirmed, marked for owners, from documents they may see. The board
  * sees pending ones too (they show as "Ke kontrole").
  */
+interface ObligationFilter {
+  openOnly?: boolean;
+  dueBefore?: string;
+  withDismissed?: boolean;
+}
+
+function obligationWhere(viewer: BuildingMember, options: ObligationFilter) {
+  const board = viewer.role === "board";
+  return {
+    buildingId: viewer.buildingId,
+    status: options.openOnly
+      ? ("open" as const)
+      : options.withDismissed && board
+        ? undefined
+        : { not: "dismissed" as const },
+    reviewStatus: { not: "rejected" as const },
+    ...(options.dueBefore ? { dueOn: { lte: new Date(`${options.dueBefore}T00:00:00Z`) } } : {}),
+    OR: [{ documentId: null }, { document: { deletedAt: null } }],
+  };
+}
+
 export async function listObligations(
   viewer: BuildingMember,
-  options: { limit?: number; openOnly?: boolean; dueBefore?: string; withDismissed?: boolean } = {},
+  options: ObligationFilter & { limit?: number } = {},
 ): Promise<ObligationDto[]> {
   const board = viewer.role === "board";
   const { rows, names } = await withUser(viewer, async (tx) => {
     const rows = await tx.obligation.findMany({
-      where: {
-        buildingId: viewer.buildingId,
-        status: options.openOnly
-          ? "open"
-          : options.withDismissed && board
-            ? undefined
-            : { not: "dismissed" },
-        reviewStatus: { not: "rejected" },
-        ...(options.dueBefore
-          ? { dueOn: { lte: new Date(`${options.dueBefore}T00:00:00Z`) } }
-          : {}),
-        OR: [{ documentId: null }, { document: { deletedAt: null } }],
-      },
+      where: obligationWhere(viewer, options),
       orderBy: [{ dueOn: "asc" }, { id: "asc" }],
       take: options.limit ?? 500,
       select: {
@@ -430,17 +439,29 @@ export async function listObligations(
 
 export type ObligationChange = { ok: true } | { ok: false; code: "not_found" };
 
+/**
+ * [Hotovo], [Vrátit], [Skrýt] for one or many deadlines. RLS decides which
+ * rows the update reaches (the board's, of its building); only those whose
+ * status actually changed are audited and counted (QA-06): an id of another
+ * building, or one already in that status, leaves no audit entry. Nothing
+ * updated ⇒ not_found.
+ */
 export async function setObligationStatus(
   board: BoardViewer,
   input: { obligationIds: string[]; status: "open" | "done" | "dismissed" },
-): Promise<ObligationChange> {
+): Promise<{ ok: true; changed: number } | { ok: false; code: "not_found" }> {
   return withUser(board, async (tx) => {
-    const updated = await tx.obligation.updateMany({
-      where: { id: { in: input.obligationIds }, buildingId: board.buildingId },
+    const where = { id: { in: input.obligationIds }, buildingId: board.buildingId };
+    const before = await tx.obligation.findMany({ where, select: { id: true, status: true } });
+    const updated = await tx.obligation.updateManyAndReturn({
+      where,
       data: { status: input.status, completedAt: input.status === "done" ? new Date() : null },
+      select: { id: true },
     });
-    if (updated.count === 0) return { ok: false, code: "not_found" };
-    for (const id of input.obligationIds) {
+    if (updated.length === 0) return { ok: false, code: "not_found" };
+    const previous = new Map(before.map((o) => [o.id, o.status]));
+    const changed = updated.filter(({ id }) => previous.get(id) !== input.status);
+    for (const { id } of changed) {
       await audit(tx, {
         buildingId: board.buildingId,
         action: "obligation.status",
@@ -448,7 +469,7 @@ export async function setObligationStatus(
         metadata: { status: input.status },
       });
     }
-    return { ok: true };
+    return { ok: true, changed: changed.length };
   });
 }
 
@@ -483,7 +504,7 @@ export async function assignObligation(
   }
 }
 
-/** "Odložit…" (C§25): a new due date; the deadline stays open. */
+/** "Odložit…" (C§25): a new due date, kept from now on; the deadline stays open. */
 export async function postponeObligation(
   board: BoardViewer,
   input: { obligationId: string; dueOn: string },
@@ -491,7 +512,13 @@ export async function postponeObligation(
   return withUser(board, async (tx) => {
     const updated = await tx.obligation.updateMany({
       where: { id: input.obligationId, buildingId: board.buildingId },
-      data: { dueOn: new Date(`${input.dueOn}T00:00:00Z`), status: "open", completedAt: null },
+      data: {
+        dueOn: new Date(`${input.dueOn}T00:00:00Z`),
+        // Re-deriving the document's registers keeps this date (QA-07).
+        dueOnSetByBoard: true,
+        status: "open",
+        completedAt: null,
+      },
     });
     if (updated.count === 0) return { ok: false, code: "not_found" };
     await audit(tx, {
@@ -541,16 +568,22 @@ export interface HomeSummary {
   latestResolutions: ResolutionDto[];
 }
 
+/** Deadlines the home lists before "a dalších N". */
+const HOME_DEADLINES = 8;
+
 /** The building home's sections (04-screens § 3), each one query, run in parallel. */
 export async function loadHomeSummary(viewer: BuildingMember, today: string): Promise<HomeSummary> {
   const in30 = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const [hasDocuments, deadlines, toReview, latest] = await Promise.all([
+  const due = { openOnly: true, dueBefore: in30 };
+  const [hasDocuments, deadlines, dueCount, toReview, latest] = await Promise.all([
     withUser(viewer, (tx) =>
       tx.document.count({ where: { buildingId: viewer.buildingId, deletedAt: null }, take: 1 }),
     ),
-    listObligations(viewer, { openOnly: true, dueBefore: in30, limit: 15 }),
+    listObligations(viewer, { ...due, limit: HOME_DEADLINES }),
+    // The real count behind "a dalších N" (04-screens § 3: 200 → "a dalších 186").
+    withUser(viewer, (tx) => tx.obligation.count({ where: obligationWhere(viewer, due) })),
     viewer.role === "board"
       ? withUser(viewer, (tx) =>
           tx.document.count({
@@ -562,8 +595,8 @@ export async function loadHomeSummary(viewer: BuildingMember, today: string): Pr
   ]);
   return {
     hasDocuments: hasDocuments > 0,
-    deadlines: deadlines.slice(0, 8),
-    moreDeadlines: Math.max(0, deadlines.length - 8),
+    deadlines,
+    moreDeadlines: Math.max(0, dueCount - deadlines.length),
     toReview,
     latestResolutions: latest.filter((r) => r.reviewStatus === "confirmed").slice(0, 3),
   };

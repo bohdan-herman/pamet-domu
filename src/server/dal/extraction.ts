@@ -313,11 +313,16 @@ export async function syncDocumentRegisters(
     };
     const existing = await tx.obligation.findFirst({
       where: { documentId, entityKey: o.entityKey },
-      select: { id: true },
+      select: { id: true, dueOnSetByBoard: true },
     });
     if (existing) {
-      // status / completedAt are the board's decision and stay.
-      await tx.obligation.update({ where: { id: existing.id }, data });
+      // status / completedAt are the board's decision and stay; so does a
+      // date the board postponed to (QA-07).
+      const { dueOn, ...rest } = data;
+      await tx.obligation.update({
+        where: { id: existing.id },
+        data: existing.dueOnSetByBoard ? rest : { ...rest, dueOn },
+      });
     } else {
       await tx.obligation.create({
         data: { ...data, buildingId, documentId, entityKey: o.entityKey },

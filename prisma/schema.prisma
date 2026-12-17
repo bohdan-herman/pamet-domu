@@ -1241,24 +1241,26 @@ model Inspection {
 
 /// Deadlines (US-09): derived from documents (document_id + entity_key) or added by the board.
 model Obligation {
-  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  buildingId   String           @map("building_id") @db.Uuid
-  documentId   String?          @map("document_id") @db.Uuid
-  entityKey    String?          @map("entity_key") @db.VarChar(80) // e.g. inspection:due, defect:1, contract:notice
-  source       ObligationSource
-  title        String           @db.VarChar(200)
-  detail       String?          @db.VarChar(600)
-  dueOn        DateTime         @map("due_on") @db.Date
-  status       ObligationStatus @default(open)
-  visibility   Visibility       @default(board) // board | owners (SQL CHECK: not 'unit')
-  reviewStatus ReviewStatus     @default(pending) @map("review_status")
-  pageNo       Int?             @map("page_no")
-  completedAt  DateTime?        @map("completed_at") @db.Timestamptz(6)
-  createdById  String?          @map("created_by_id") @db.Uuid // manual items; no FK, as above
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buildingId      String           @map("building_id") @db.Uuid
+  documentId      String?          @map("document_id") @db.Uuid
+  entityKey       String?          @map("entity_key") @db.VarChar(80) // e.g. inspection:due, defect:1, contract:notice
+  source          ObligationSource
+  title           String           @db.VarChar(200)
+  detail          String?          @db.VarChar(600)
+  dueOn           DateTime         @map("due_on") @db.Date
+  status          ObligationStatus @default(open)
+  visibility      Visibility       @default(board) // board | owners (SQL CHECK: not 'unit')
+  reviewStatus    ReviewStatus     @default(pending) @map("review_status")
+  pageNo          Int?             @map("page_no")
+  completedAt     DateTime?        @map("completed_at") @db.Timestamptz(6)
+  /// The board moved the date ("Odložit…"): re-deriving the document keeps it (QA-07).
+  dueOnSetByBoard Boolean          @default(false) @map("due_on_set_by_board")
+  createdById     String?          @map("created_by_id") @db.Uuid // manual items; no FK, as above
   /// The board member who takes care of it (M5; an active board member, checked by RLS).
-  assigneeId   String?          @map("assignee_id") @db.Uuid
-  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  assigneeId      String?          @map("assignee_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   document Document? @relation(fields: [buildingId, documentId], references: [buildingId, id], onDelete: Cascade)
   building Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)

@@ -81,7 +81,7 @@ describe("deadlines: CRUD by actor", () => {
     ).toEqual({ ok: false, code: "not_found" });
     expect(
       await setObligationStatus(boardOf(b), { obligationIds: [forOwners], status: "done" }),
-    ).toEqual({ ok: true });
+    ).toEqual({ ok: true, changed: 1 });
     const [done] = await listObligations(viewerOf(b, "owner"));
     expect(done?.status).toBe("done");
     expect(done?.completedAt).not.toBeNull();
@@ -216,6 +216,15 @@ describe("QA-06 the audit trail records status changes that did not happen", () 
       [b.id],
     );
     expect(rows.map((r) => r.target_id)).toEqual([mine]);
+  });
+
+  it("counts only the rows that changed (the toast's number)", async () => {
+    expect(
+      await setObligationStatus(boardOf(b), { obligationIds: [mine, theirs], status: "done" }),
+    ).toEqual({ ok: true, changed: 0 });
+    expect(
+      await setObligationStatus(boardOf(b), { obligationIds: [mine, theirs], status: "open" }),
+    ).toEqual({ ok: true, changed: 1 });
   });
 });
 
