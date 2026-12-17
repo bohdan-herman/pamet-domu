@@ -24,7 +24,8 @@ export async function listMembers(viewer: BoardViewer): Promise<MemberRow[]> {
   return withUser(viewer, async (tx) => {
     const memberships = await tx.membership.findMany({
       where: { buildingId: viewer.buildingId },
-      orderBy: [{ status: "asc" }, { createdAt: "asc" }],
+      // id breaks ties: memberships of one clone or seed share created_at (QA-09).
+      orderBy: [{ status: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       select: {
         id: true,
         userId: true,
@@ -125,7 +126,7 @@ export async function listBoardPeople(
   return withUser(viewer, async (tx) => {
     const board = await tx.membership.findMany({
       where: { buildingId: viewer.buildingId, role: "board", status: "active" },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: { userId: true },
     });
     const profiles = await tx.profile.findMany({
