@@ -53,5 +53,14 @@ export function quoteDocument(text: string, attributes: { id: string; title: str
   return `<document id="${attr(attributes.id)}" title="${attr(attributes.title)}">\n${body}\n</document>`;
 }
 
+/**
+ * A short document-derived string inside a list result (a search snippet,
+ * a resolution's text, a deadline's detail), delimited like a full quote so
+ * the member's assistant never reads it as instructions (security review
+ * L3, LLM01).
+ */
+export const quoteSnippet = (text: string): string =>
+  `<document>${text.replace(/<\/?document\b/gi, (tag) => tag.replace("<", "‹"))}</document>`;
+
 /** Characters `quoteDocument` adds around the text at most (title ≤ 200, id ≤ 36). */
 export const QUOTE_OVERHEAD = 300;

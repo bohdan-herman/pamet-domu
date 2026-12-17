@@ -21,6 +21,7 @@ import {
   MAX_RESULT_CHARS,
   QUOTE_OVERHEAD,
   quoteDocument,
+  quoteSnippet,
   UNTRUSTED_NOTICE,
 } from "./results";
 
@@ -303,7 +304,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           id: p.chunkId,
           title: p.title,
           url: link.document(p.documentId, p.pageFrom),
-          snippet: oneLine(p.text, SNIPPET_CHARS),
+          snippet: quoteSnippet(oneLine(p.text, SNIPPET_CHARS)),
           page: p.pageFrom,
           visibility: p.visibility,
           superseded: p.superseded,
@@ -426,7 +427,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
               id: r.id,
               number: r.number,
               title: r.title,
-              text: r.text,
+              text: r.text === null ? null : quoteSnippet(r.text),
               meetingDate: r.meetingDate,
               outcome: r.outcome,
               topic: r.topic,
@@ -469,7 +470,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             id: r.id,
             number: r.number,
             title: r.title,
-            text: r.text,
+            text: r.text === null ? null : quoteSnippet(r.text),
             meetingDate: r.meetingDate,
             outcome: r.outcome,
             topic: r.topic,
@@ -522,7 +523,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           rows.map((o) => ({
             id: o.id,
             title: o.title,
-            detail: o.detail,
+            detail: o.detail === null ? null : quoteSnippet(o.detail),
             dueOn: o.dueOn,
             overdue: o.dueOn < today,
             kind: o.source,

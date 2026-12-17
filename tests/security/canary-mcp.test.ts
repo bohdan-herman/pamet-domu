@@ -210,6 +210,18 @@ describe("T8: an owner's assistant never sees board-only text", () => {
   });
 });
 
+describe("L3: document text in list results is delimited as a document", () => {
+  it("every search snippet arrives inside <document> tags", async () => {
+    const owner = await grant("owner");
+    const search = await call(owner, "search", { query: "Příspěvky do fondu oprav" });
+    const content = search.body.result?.structuredContent as
+      { results?: { snippet: string }[] } | undefined;
+    const snippets = content?.results?.map((r) => r.snippet) ?? [];
+    expect(snippets.length).toBeGreaterThan(0);
+    for (const snippet of snippets) expect(snippet).toMatch(/^<document>[\s\S]*<\/document>$/);
+  });
+});
+
 describe("T10: the grant is checked live on every call", () => {
   it("refuses a member who left the building", async () => {
     await ownerQuery(
