@@ -639,7 +639,9 @@ export function ReplyComposer({
           type="button"
           className="btn btn-primary max-lg:flex-1"
           aria-busy={sending || undefined}
-          aria-disabled={!online || generating || undefined}
+          // Orphan markers block sending (verdict (b)); say so, not just refocus (N-10).
+          aria-disabled={!online || generating || orphans.length > 0 || undefined}
+          aria-describedby={orphans.length > 0 ? "reply-orphans" : undefined}
           onClick={() => send(false)}
         >
           {spinner ? <LoaderCircle aria-hidden className="spinner" strokeWidth={1.75} /> : null}

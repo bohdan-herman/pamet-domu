@@ -33,8 +33,8 @@ function Sources({
     <ol aria-label={label} className="flex flex-col gap-1.5 text-sm">
       {sources.map((source, index) => (
         <li key={source.label} className="flex items-baseline gap-2">
+          {/* One lock per row: the "Jen výbor" mark carries it (design re-check N-11). */}
           <span className="cite ml-0" {...(source.board ? { "data-vis": "board" } : {})}>
-            {source.board ? <LockKeyhole aria-hidden strokeWidth={2} /> : null}
             {index + 1}
           </span>
           <span>

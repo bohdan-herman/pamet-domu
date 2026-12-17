@@ -62,13 +62,16 @@ async function loadPdfjs(): Promise<typeof Pdfjs> {
 /**
  * Scrolls only the nearest scrolling ancestor (or the window) so the box
  * sits in its upper third, and the zoomed frame sideways so the box is
- * centred: never the sheet or the page around the viewer (C§22.6).
+ * centred, or, when it is wider than the frame, so its lines start 16 px
+ * from the left edge (design re-check N-12): never the sheet or the page
+ * around the viewer (C§22.6).
  */
 function bringIntoView(box: HTMLElement, frame: HTMLElement | null) {
   const rect = box.getBoundingClientRect();
   if (frame && frame.scrollWidth > frame.clientWidth) {
     const frameRect = frame.getBoundingClientRect();
-    frame.scrollLeft += rect.left - frameRect.left - (frame.clientWidth - rect.width) / 2;
+    const offset = rect.width > frame.clientWidth - 32 ? 16 : (frame.clientWidth - rect.width) / 2;
+    frame.scrollLeft += rect.left - frameRect.left - offset;
   }
   for (let node = box.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
