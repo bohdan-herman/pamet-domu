@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { Locale } from "@/i18n/routing";
 import { requireBoard, requireMember, type BuildingMember } from "@/server/auth/guards";
 import { discardAnnouncementDraft, publishAnnouncement } from "@/server/dal/announcements";
+import { decodeCursor } from "@/server/dal/documents";
 import {
   createRequest,
   listRequests,
@@ -178,7 +179,8 @@ export async function loadMoreRequestsAction(
 ): Promise<{ ok: true; items: ClientRequestRow[]; nextCursor: string | null } | ActionFailure> {
   const locale = asLocale(rawLocale);
   const input = LoadMoreRequestsInput.safeParse(raw);
-  if (!input.success) return typedFailure(locale, "invalid");
+  // A tampered cursor is refused like the drive's (QA-04), not read as page 1.
+  if (!input.success || !decodeCursor(input.data.cursor)) return typedFailure(locale, "invalid");
   return typedGuarded(locale, async () => {
     const member = await requireMember(input.data.buildingId);
     const page = await listRequests(

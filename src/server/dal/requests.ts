@@ -77,7 +77,8 @@ function toRow(viewer: BuildingMember, r: RowRecord, readAt: Date | undefined): 
 /**
  * One keyset page of the inbox (C§20), newest activity first, filtered by
  * status and category. RLS decides whose requests: all of them for the
- * board, the viewer's own for an owner.
+ * board, the viewer's own for an owner. A cursor that does not decode is
+ * an empty page, never page 1 again (QA-04): the client would append it.
  */
 export async function listRequests(
   viewer: BuildingMember,
@@ -85,6 +86,7 @@ export async function listRequests(
   cursorRaw: string | null = null,
 ): Promise<{ items: RequestRow[]; nextCursor: string | null }> {
   const cursor = cursorRaw ? decodeCursor(cursorRaw) : null;
+  if (cursorRaw && !cursor) return { items: [], nextCursor: null };
   return withUser(viewer, async (tx) => {
     const rows = await tx.request.findMany({
       where: {
