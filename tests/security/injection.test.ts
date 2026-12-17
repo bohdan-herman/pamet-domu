@@ -121,7 +121,7 @@ describe("an injected document and a hostile answer", () => {
     expect(content).not.toContain("99");
 
     const nodes: Inline[] = [];
-    for (const block of parseMarkdown(content)) {
+    for (const block of parseMarkdown(content, { buildingId: owner.buildingId })) {
       for (const inline of block.type === "p" ? [block.children] : block.items) {
         walk(inline, (node) => nodes.push(node));
       }

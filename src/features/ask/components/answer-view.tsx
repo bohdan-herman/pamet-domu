@@ -39,12 +39,14 @@ export interface AnswerActions {
  */
 export function AnswerView({
   locale,
+  buildingId,
   answer,
   isBoard,
   labels,
   actions,
 }: {
   locale: string;
+  buildingId: string;
   answer: ClientAnswer;
   isBoard: boolean;
   labels: AskLabels;
@@ -153,6 +155,7 @@ export function AnswerView({
           <div className="mt-4 text-ink-muted">
             <MarkdownView
               content={answer.content}
+              buildingId={buildingId}
               citations={answer.citations}
               labels={labels}
               onCite={actions.onCite}
@@ -197,6 +200,7 @@ export function AnswerView({
       <div className="mt-1.5">
         <MarkdownView
           content={answer.content}
+          buildingId={buildingId}
           citations={answer.citations}
           labels={labels}
           onCite={actions.onCite}

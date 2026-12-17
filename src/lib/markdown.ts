@@ -6,7 +6,8 @@ import { MARKER_PATTERN } from "./ask";
  * HTML. Paragraphs, lists, bold, italic and citation markers survive;
  * headings become bold paragraphs; tables become plain lines; images keep
  * only their alt text (nothing is ever fetched); a link is kept only to a
- * same-origin path, any other link shows its text alone. Pure.
+ * page of the current building (`/cs/b/<building>/…`), any other link
+ * shows its text alone. Pure.
  */
 export type Inline =
   | { type: "text"; text: string }
@@ -25,7 +26,12 @@ const NUMBERED = /^\s*\d{1,3}[.)]\s+(.*)$/;
 const HEADING = /^\s{0,3}#{1,6}\s+(.*)$/;
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 
-export function parseMarkdown(source: string): Block[] {
+/** Where links may point: the building whose pages an answer may link to. */
+export interface LinkScope {
+  buildingId: string;
+}
+
+export function parseMarkdown(source: string, scope: LinkScope | null = null): Block[] {
   const blocks: Block[] = [];
   let paragraph: string[] = [];
   // A holder, not a `let`: TypeScript does not follow assignments made
@@ -34,11 +40,15 @@ export function parseMarkdown(source: string): Block[] {
 
   const flushParagraph = () => {
     if (paragraph.length > 0)
-      blocks.push({ type: "p", children: parseInline(paragraph.join(" ")) });
+      blocks.push({ type: "p", children: parseInline(paragraph.join(" "), scope) });
     paragraph = [];
   };
   const flushList = () => {
-    if (open.list) blocks.push({ type: open.list.type, items: open.list.items.map(parseInline) });
+    if (open.list)
+      blocks.push({
+        type: open.list.type,
+        items: open.list.items.map((item) => parseInline(item, scope)),
+      });
     open.list = null;
   };
 
@@ -55,7 +65,7 @@ export function parseMarkdown(source: string): Block[] {
       flushList();
       blocks.push({
         type: "p",
-        children: [{ type: "strong", children: parseInline(heading[1] ?? "") }],
+        children: [{ type: "strong", children: parseInline(heading[1] ?? "", scope) }],
       });
       continue;
     }
@@ -100,10 +110,21 @@ const INLINE = new RegExp(
   "gu",
 );
 
-/** Only a path on this site: `/cs/b/…`, never `//host`, a scheme or a backslash trick. */
-export const isSameOriginPath = (href: string): boolean => /^\/(?![/\\])[^\s\\]*$/.test(href);
+/**
+ * Only a page of the given building: `/{cs|en}/b/<building>[/path][?query][#hash]`.
+ * Never `//host`, a scheme, a backslash, a dot segment or an escaped
+ * character in the path, so a link cannot reach the OAuth or auth routes
+ * (security review L4).
+ */
+export function isBuildingPath(href: string, buildingId: string): boolean {
+  const match =
+    /^\/(?:cs|en)\/b\/(?<building>[0-9a-f-]{36})(?:\/[\w-]+)*\/?(?:\?[^\s\\#]*)?(?:#[^\s\\]*)?$/.exec(
+      href,
+    );
+  return match?.groups?.building === buildingId;
+}
 
-export function parseInline(text: string): Inline[] {
+export function parseInline(text: string, scope: LinkScope | null = null): Inline[] {
   const out: Inline[] = [];
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
@@ -116,13 +137,14 @@ export function parseInline(text: string): Inline[] {
     } else if (g.alt !== undefined) {
       if (g.alt) out.push({ type: "text", text: g.alt });
     } else if (g.label !== undefined) {
-      const children = parseInline(g.label);
-      if (g.href && isSameOriginPath(g.href)) out.push({ type: "link", href: g.href, children });
+      const children = parseInline(g.label, scope);
+      if (g.href && scope && isBuildingPath(g.href, scope.buildingId))
+        out.push({ type: "link", href: g.href, children });
       else out.push(...children);
     } else if (g.strong !== undefined || g.strong2 !== undefined) {
-      out.push({ type: "strong", children: parseInline(g.strong ?? g.strong2 ?? "") });
+      out.push({ type: "strong", children: parseInline(g.strong ?? g.strong2 ?? "", scope) });
     } else if (g.em !== undefined || g.em2 !== undefined) {
-      out.push({ type: "em", children: parseInline(g.em ?? g.em2 ?? "") });
+      out.push({ type: "em", children: parseInline(g.em ?? g.em2 ?? "", scope) });
     } else if (g.code !== undefined) {
       out.push({ type: "text", text: g.code });
     }

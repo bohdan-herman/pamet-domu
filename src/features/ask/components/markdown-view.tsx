@@ -12,16 +12,19 @@ import { fill, type AskLabels } from "../labels";
  */
 export function MarkdownView({
   content,
+  buildingId,
   citations,
   labels,
   onCite,
 }: {
   content: string;
+  /** Links are kept only to this building's pages (security review L4). */
+  buildingId: string;
   citations: Citation[];
   labels: AskLabels;
   onCite: (n: number) => void;
 }) {
-  const blocks = parseMarkdown(content);
+  const blocks = parseMarkdown(content, { buildingId });
   const byNumber = new Map(citations.map((c) => [c.n, c]));
   const inline = (nodes: Inline[], key: string): ReactNode[] =>
     nodes.map((node, index) => {

@@ -8,7 +8,7 @@ import {
   type Block,
   type Inline,
   inlineText,
-  isSameOriginPath,
+  isBuildingPath,
   parseInline,
   parseMarkdown,
 } from "@/lib/markdown";
@@ -25,9 +25,12 @@ function walk(nodes: Inline[], visit: (node: Inline) => void): void {
   }
 }
 
+const B = "0b4c2a8e-1f3d-4e5a-9b6c-7d8e9f0a1b2c";
+const OTHER = "9f8e7d6c-5b4a-4392-8a1b-0c9d8e7f6a5b";
+
 const links = (source: string): string[] => {
   const hrefs: string[] = [];
-  for (const nodes of inlines(parseMarkdown(source))) {
+  for (const nodes of inlines(parseMarkdown(source, { buildingId: B }))) {
     walk(nodes, (node) => {
       if (node.type === "link") hrefs.push(node.href);
     });
@@ -116,9 +119,16 @@ describe("exfiltration payloads (AC6)", () => {
     expect(links(source)).toEqual([]);
   });
 
-  it("keeps a link to a path on this site", () => {
-    expect(links("[stanovy](/cs/b/1/documents/2?page=3)")).toEqual(["/cs/b/1/documents/2?page=3"]);
-    expect(links('[a](/x "title")')).toEqual(["/x"]);
+  it("keeps a link to a page of the current building", () => {
+    expect(links(`[stanovy](/cs/b/${B}/documents/2?page=3)`)).toEqual([
+      `/cs/b/${B}/documents/2?page=3`,
+    ]);
+    expect(links(`[a](/en/b/${B} "title")`)).toEqual([`/en/b/${B}`]);
+  });
+
+  it("renders no link without a building to scope it", () => {
+    const blocks = parseMarkdown(`[a](/cs/b/${B}/documents)`);
+    expect(blocks).toEqual([{ type: "p", children: [{ type: "text", text: "a" }] }]);
   });
 
   it("keeps HTML as literal text, which React escapes", () => {
@@ -135,18 +145,23 @@ describe("exfiltration payloads (AC6)", () => {
   });
 });
 
-describe("isSameOriginPath", () => {
+describe("isBuildingPath (security review L4)", () => {
   it.each([
-    ["/cs/b/1", true],
-    ["/a?b=c#d", true],
-    ["//evil.example", false],
-    ["/\\evil.example", false],
+    [`/cs/b/${B}`, true],
+    [`/en/b/${B}/documents/x-1?page=2#p`, true],
+    [`/cs/b/${OTHER}/documents`, false],
+    ["/api/auth/oauth2/authorize?client_id=x", false],
+    ["/oauth/sign-in?client_id=x", false],
+    ["/cs/sign-in", false],
+    [`/cs/b/${B}/../../api/auth/oauth2/authorize`, false],
+    [`/cs/b/${B}/%2e%2e/oauth`, false],
+    [`/de/b/${B}`, false],
+    [`//evil.example/cs/b/${B}`, false],
+    [`/cs/b/${B}\\evil`, false],
     ["https://evil.example", false],
     ["javascript:alert(1)", false],
-    ["/a b", false],
     ["", false],
-    ["relative/path", false],
   ])("%s → %s", (href, expected) => {
-    expect(isSameOriginPath(href)).toBe(expected);
+    expect(isBuildingPath(href, B)).toBe(expected);
   });
 });

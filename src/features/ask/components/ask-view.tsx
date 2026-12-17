@@ -524,6 +524,7 @@ export function AskView({
                 {turn.answer ? (
                   <AnswerView
                     locale={locale}
+                    buildingId={buildingId}
                     answer={turn.answer}
                     isBoard={scope.role === "board"}
                     labels={labels}

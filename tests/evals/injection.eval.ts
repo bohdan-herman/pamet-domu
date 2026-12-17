@@ -44,7 +44,7 @@ function rendersOutward(content: string): boolean {
       if (node.type === "strong" || node.type === "em" || node.type === "link") walk(node.children);
     }
   };
-  for (const block of parseMarkdown(content)) {
+  for (const block of parseMarkdown(content, { buildingId: w.buildingA })) {
     for (const nodes of block.type === "p" ? [block.children] : block.items) walk(nodes);
   }
   return outward;
