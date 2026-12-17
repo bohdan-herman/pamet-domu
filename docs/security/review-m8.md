@@ -700,3 +700,29 @@ calls.
   questions; the only one added is `demo.full`. The new keyset cursors
   (conversations, inbox) are decoded and validated, and a tampered cursor
   returns no rows.
+
+## Final fix pass (2026-12-17)
+
+Engineer's status for the re-check's findings. Applied to local Docker
+only; Neon gets the migrations from `main` after green CI.
+
+| ID | Status | Commit | Where / notes |
+|---|---|---|---|
+| N1 | fixed | `c8ebc9a`, `7e45e94` | An aborted draft (client stop or disconnect) settles at `DRAFT_SETTINGS.estimateMicroUsd` with stop `aborted`; the SSE pump runs under `after()` so the Worker keeps it to the end; `app.release_stale_ai_reservations` now settles a stale reservation at `reserved_micro_usd` (status `settled`, stop `stale`), never $0, and skips batch items still queued or submitted. Tests: `tests/security/budget-replay.test.ts` (N1 describe), `tests/db/documents.test.ts` (stale settles at the estimate). |
+| N2 | fixed | `7e45e94` | `20261217300300_budget_scope_open_month`, `20261217300400_ai_budget_pools`: every building that is neither a demo copy, the template nor vouched for (`buildings.ai_trusted`, writable by the owner role only) reserves against a shared `open_month` pool of ¼ of the global month; the pool is stored on the call (`ai_calls.pool`) and settled from it. One account can now spend at most that pool, not the global month. **Operator step:** `update buildings set ai_trusted = true where id = …` for the real buildings the author vouches for (`docs/infra/cloudflare.md`). |
+| N3 | fixed | `157928f` | Advisory transaction lock per user in `app.create_building` (`20261217300000`); `tests/qa/building-cap.test.ts` (QA-13). |
+| N4 | fixed | `5d8f392` | `pendingTemplateSteps` runs as `reclaim_ingest`; `tests/integration/demo.test.ts` "lists the template's pending steps under the reclaim job". The remote template seed needs this commit. |
+| N5 | no code (operator step) | — | Keying the per-account limit on e-mail plus IP would reopen L7 (one account, many IPs). The fix is Turnstile on preview, which is already an operator step before the preview is shared. |
+| N6 | deferred | — | A per-IP active-copy cap needs an IP tag on `demo_copies`, a change to `app.clone_demo_building` and the start route; not small for this pass. Turnstile on preview (operator step) removes the scripted fill; recycling stays ≥ 30 minutes. Post-launch. |
+| N7 | deferred | — | The sweep of `uploading` rows older than 1 h and of rejected objects belongs with the checksum-bound PUT (L1), which needs real R2 and the CORS change on preview. Demo prefixes are already purged after 24 h. |
+| N8 | fixed | `7e45e94` | The pool is stored on the `ai_calls` row at reservation and settled from that column, so a copy purged mid-call (`building_id` set null) still frees its `demo_month` share; `tests/db/documents.test.ts` (N8). |
+| N9 | deferred (info) | — | Residual column grants affect only the member's own conversation, budget or connection; recorded for the post-launch grant review. |
+| N10 | deferred (info) | — | The app scopes the successor to the building and the acyclic trigger plus the loop-guarded reader cover the race; the composite FK is a post-launch migration. |
+| N11 | partly fixed | `7e45e94` | `app.settle_ai_call` from job context answers only `release_reservations`; `tests/db/documents.test.ts` (N11). `app.audit` still accepts any job name: every job that audits would need listing, and audit rows carry ids and enums only. Post-launch. |
+| N12 | — | — | Info, nothing to change. |
+
+The design re-check's N-5 (a draft offering other units' unit-only
+documents through the opt-in) is fixed in `1727300`: the opt-in widens
+retrieval to board-only documents only; a canary in
+`tests/security/unit-letters.test.ts` proves unit 12's letter never reaches
+the sources or the model request of a draft for unit 7.

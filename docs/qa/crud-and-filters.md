@@ -365,3 +365,24 @@ database.
   contracts and the persona switch to the board writes to the reviewer's
   database; the views are pure functions with unit tests.
 - **Load-scale lists** and **MCP over HTTP**: as in the first pass.
+
+## Final fix pass (2026-12-17)
+
+Engineer's status for the rerun's defects. `pnpm test:qa`: **170 tests,
+170 pass**. One QA test was changed because the product decision behind
+it changed (noted in the table); no other QA test was touched.
+
+| ID | Status | Commit | Migration / notes |
+|---|---|---|---|
+| QA-10 | fixed | `a03a64e` | The resolutions search folds case and diacritics like the drive: `lower(unaccent(concat_ws(' ', number, title, text)))` must contain every folded word (`resolutionMatches`, `src/server/dal/registers.ts`). |
+| QA-11 | fixed | `a03a64e` | `%`, `_` and `\` are escaped in both searches (`likeWords`, `src/server/dal/search.ts`, shared by drive and resolutions; at most 8 words). |
+| QA-12 | fixed | `a03a64e` | The drive's title side requires every word in any order (`bool_and(… like …)` over the words); the text side is unchanged. |
+| QA-13 | fixed | `157928f` | `20261217300000_create_building_lock`: `app.create_building` takes a per-user transaction advisory lock before it counts, so concurrent creations serialise and the sixth answers the cap. |
+| QA-14 | fixed (cause removed) | `3583be6` | `20261217300200_demo_dates_as_cited`: a copy no longer shifts any document-derived date, so re-derivation has nothing to undo. Confirmed deadlines already past on the clone day are copied as done on their due day, except an `inspection_due` that a newer report in review settles (the gas revision of 18. 11. 2026, which the demo's "Ke kontrole" step closes). **Test changed:** `demo-rederive.test.ts` asserted the shifted dates survive a review action; it now asserts the cited dates (2026-11-18) before and after it, since there is no shift any more. The clone also copies `due_on_set_by_board` now. |
+| QA-15 | fixed | `a03a64e` | The keyset cursor's instant must be in or after the year 2000 (`CursorSchema`, `src/server/dal/documents.ts`, shared by drive, inbox, Ask history and MCP `list_documents`); an earlier one is undecodable, so `invalid` / an empty page. |
+| QA-16 | fixed | `4347555` | `20261217300100_resolution_back_in_force`: an `AFTER UPDATE OF superseded_by_id` trigger clears the chunks' `superseded` flag when the link goes null, unless another superseded resolution of the same document still covers those chunks. |
+
+Also from the rerun's observation on QA-07 (a later edit of "next
+inspection" not reaching a postponed deadline): unchanged by design — the
+board's postponed date wins until the board changes it again. Recorded,
+not a defect.

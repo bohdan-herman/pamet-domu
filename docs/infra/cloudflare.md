@@ -161,6 +161,23 @@ CI deploys preview on every push to `main` once the repository has the
 secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until then the job
 skips with a notice. It does not migrate Neon (ADR 0005).
 
+## 13. As built — M8 final fix pass (2026-12-17, nothing created)
+
+- **AI pools (security re-check N2):** every building that is not a demo
+  copy, the template or vouched for spends from a shared `open_month` pool
+  (¼ of `AI_GLOBAL_MONTHLY_USD`). After the migrations are on a Neon
+  branch, the operator vouches for each real building as the owner with
+  one statement, `update buildings set ai_trusted = true where id =
+  '<uuid>';` (Neon SQL editor or `psql "$DATABASE_URL_OWNER"`). `app_user`
+  cannot change the column.
+- **Demo template:** a copy no longer shifts its dates (design re-check
+  N-1), so the template's story ages. Rebuild it from a re-dated corpus
+  before its next cited deadline is under 14 days away (the defect
+  deadlines of 31. 1. 2027 are the next). The remote seed needs commit
+  `5d8f392` (N4) on the deployed Worker.
+- **Turnstile on preview** closes re-check N5 (sign-in lockout without a
+  challenge) and the scripted part of N6 (demo held full).
+
 ## 12. As built — M7 (written 2026-12-15, nothing created)
 
 - New rate-limit binding `RL_ADMIN` (namespaces 2007 / 2107 / 2207,

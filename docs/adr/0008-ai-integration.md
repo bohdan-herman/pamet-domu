@@ -199,6 +199,24 @@ in one request), with these differences.
   serve answers through the chunker, and the review screen shows them with
   no fields.
 
+## As built (M8, 2026-12-17)
+
+- **Budget pools.** Besides the global, building, user and demo counters,
+  every building nobody vouched for (`buildings.ai_trusted = false`, set
+  only by the owner role) reserves against a shared `open_month` pool of ¼
+  of the global month, so one sign-up cannot exhaust the month (security
+  re-check N2). Demo copies keep `demo_month`. The pool is stored on the
+  `ai_calls` row and settled from it, even after the building is deleted.
+- **Settling what never finishes.** A drafted reply the user stops or
+  disconnects from is charged its estimate; the SSE pump runs under
+  `after()`; `release_stale_ai_reservations` settles a reservation the
+  runtime killed at its reserved amount (stop `stale`), never $0 (N1).
+  Migrations `20261217300300_budget_scope_open_month`,
+  `20261217300400_ai_budget_pools`.
+- **Draft retrieval.** A draft searches what its recipient may open; the
+  board's opt-in adds board-only documents only, never another unit's
+  unit-only documents (design re-check N-5).
+
 ## Links
 
 - https://platform.claude.com/docs/en/build-with-claude/citations
