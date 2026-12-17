@@ -16,6 +16,15 @@ const COPY = {
 } as const;
 
 /**
+ * The model-facing title ("… · p. 2 (superseded)") in the reader's
+ * language: Czech says "s. 2" (design review M8, p-5).
+ */
+export function stubTitle(locale: ChatRequest["locale"], title: string): string {
+  if (locale !== "cs") return title;
+  return title.replace(/ · p\. (\d+)/, " · s.\u00a0$1").replace(/ \(superseded\)$/, " (nahrazeno)");
+}
+
+/**
  * The model while CLAUDE_MODE is off (local, CI, e2e, load tests): it
  * costs nothing, says plainly that it is not an answer, and cites the top
  * three retrieved passages, so the whole Ask flow (stream, markers,
@@ -28,7 +37,7 @@ export const stubChatModel: ChatModel = {
     const top = request.passages.slice(0, 3);
     for (const [index, prepared] of top.entries()) {
       if (signal.aborted) return;
-      yield { type: "text", text: `- ${prepared.title}` };
+      yield { type: "text", text: `- ${stubTitle(request.locale, prepared.title)}` };
       yield {
         type: "citation",
         citation: {

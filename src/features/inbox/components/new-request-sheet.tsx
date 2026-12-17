@@ -179,7 +179,10 @@ function RequestForm({
             aria-describedby={describedBy("body", "request-body-count")}
           />
           <p id="request-body-count" className="field-hint text-right tabular-nums">
-            {fill(labels.new.counter, { count: values.body.length, max: BODY_MAX })}
+            {/* Only near the limit (design review M8, p-2). */}
+            {values.body.length >= BODY_MAX * 0.9
+              ? fill(labels.new.counter, { count: values.body.length, max: BODY_MAX })
+              : null}
           </p>
           {fields.body ? <FieldError id="request-body-error">{fields.body}</FieldError> : null}
         </div>

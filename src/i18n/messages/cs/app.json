@@ -901,7 +901,7 @@
     "colStart": "Začátek",
     "colEnd": "Konec",
     "colNotice": "Výpovědní lhůta",
-    "colNextNotice": "Nejbližší termín výpovědi",
+    "colNextNotice": "Výpověď nejpozději",
     "colRenewal": "Auto-obnova",
     "contractsEmpty": "Smlouvy se objeví, když nahrajete smlouvu a potvrdíte její údaje.",
     "noticeBy": "výpověď do {date}",

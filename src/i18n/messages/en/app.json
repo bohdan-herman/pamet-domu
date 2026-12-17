@@ -901,7 +901,7 @@
     "colStart": "Start",
     "colEnd": "End",
     "colNotice": "Notice period",
-    "colNextNotice": "Next notice date",
+    "colNextNotice": "Give notice by",
     "colRenewal": "Auto-renewal",
     "contractsEmpty": "Contracts appear once you upload a contract and confirm its fields.",
     "noticeBy": "notice by {date}",

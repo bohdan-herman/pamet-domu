@@ -127,8 +127,10 @@ export default async function ContractsPage({ params, searchParams }: Props) {
                         <span className="badge badge-neutral ml-2">{t("pendingReview")}</span>
                       ) : null}
                     </td>
-                    <td className="max-w-64 truncate">
-                      {c.subject ? typeset(locale, c.subject) : "–"}
+                    <td className="max-w-64">
+                      <span className="line-clamp-2">
+                        {c.subject ? typeset(locale, c.subject) : "–"}
+                      </span>
                     </td>
                     <td className="num tabular-nums">{price(c)}</td>
                     <td className="tabular-nums">{day(c.startDate)}</td>
