@@ -160,12 +160,16 @@ export async function confirmUploadAction(
       await rejectUpload(board, documentId, "file_missing");
       return { ok: false as const, code: "invalid" as const, message: t("interrupted") };
     }
+    // A rejected object is deleted at once: a presigned PUT carries no
+    // length limit, so it must not stay in the bucket (security review L1).
     if (object.size !== pending.sizeBytes || object.size > PDF_MAX_BYTES) {
       await rejectUpload(board, documentId, "size_mismatch");
+      await env.DOCS_BUCKET.delete(pending.fileKey);
       return { ok: false as const, code: "invalid" as const, message: t("interrupted") };
     }
     if (!isPdfHeader(object.head)) {
       await rejectUpload(board, documentId, "not_pdf");
+      await env.DOCS_BUCKET.delete(pending.fileKey);
       return { ok: false as const, code: "invalid" as const, message: t("notPdf") };
     }
 
