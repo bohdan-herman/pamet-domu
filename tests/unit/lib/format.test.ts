@@ -4,6 +4,7 @@ import {
   formatDate,
   formatDateTime,
   formatDay,
+  formatDuration,
   formatMoney,
   formatPercent,
   formatShare,
@@ -68,5 +69,14 @@ describe("formatAgo", () => {
     expect(formatAgo("cs", new Date("2026-12-01T10:00:00Z"), now)).toBe(
       formatDate("cs", new Date("2026-12-01T10:00:00Z")),
     );
+  });
+});
+
+describe("formatDuration", () => {
+  it("reads seconds, then minutes, then hours", () => {
+    expect(formatDuration("cs", 48_200)).toBe("48\u00a0s");
+    expect(formatDuration("cs", 0)).toBe("1\u00a0s");
+    expect(formatDuration("en", 5 * 60_000)).toBe("5\u00a0min");
+    expect(formatDuration("cs", 3 * 3_600_000)).toBe("3\u00a0h");
   });
 });

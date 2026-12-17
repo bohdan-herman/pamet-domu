@@ -453,7 +453,9 @@
     "goToPage": "Go to page",
     "pageAlt": "Page {n}",
     "transcribedBanner": "The text of this page was transcribed by AI – it may contain errors.",
-    "reviewFields": "Review the extracted fields"
+    "reviewFields": "Review the extracted fields",
+    "processedIn": "Processed in {duration}",
+    "processedOn": "Processed on {date}"
   },
   "Upload": {
     "title": "Upload a document",

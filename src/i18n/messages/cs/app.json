@@ -453,7 +453,9 @@
     "goToPage": "Přejít na stranu",
     "pageAlt": "Strana {n}",
     "transcribedBanner": "Text této stránky přepsala AI – může obsahovat chyby.",
-    "reviewFields": "Zkontrolovat vytěžené údaje"
+    "reviewFields": "Zkontrolovat vytěžené údaje",
+    "processedIn": "Zpracováno za {duration}",
+    "processedOn": "Zpracováno {date}"
   },
   "Upload": {
     "title": "Nahrát dokument",

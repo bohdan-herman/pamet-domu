@@ -246,6 +246,8 @@ export interface DocumentDetail extends DocumentSummary {
   transcribedPages: number[];
   /** Board only: ingestion steps of the current version, and the units. */
   steps: { step: string; status: string; error: string | null }[];
+  /** Board only: when the current version's steps began and last finished. */
+  processing: { startedAt: Date; finishedAt: Date } | null;
   units: { id: string; label: string }[];
 }
 
@@ -270,10 +272,12 @@ export async function getDocumentDetail(
     const steps = board
       ? await tx.ingestStep.findMany({
           where: { documentId, contentVersion: row.contentVersion },
-          select: { step: true, status: true, lastError: true },
+          select: { step: true, status: true, lastError: true, createdAt: true, finishedAt: true },
           orderBy: { createdAt: "asc" },
         })
       : [];
+    const finished = steps.flatMap((s) => (s.finishedAt ? [s.finishedAt.getTime()] : []));
+    const first = steps[0];
     const units = board
       ? await tx.unit.findMany({
           where: { buildingId: viewer.buildingId },
@@ -286,6 +290,10 @@ export async function getDocumentDetail(
       unitId: row.unitId,
       transcribedPages: transcribed.map((page) => page.pageNo),
       steps: steps.map((s) => ({ step: s.step, status: s.status, error: s.lastError })),
+      processing:
+        first && finished.length > 0
+          ? { startedAt: first.createdAt, finishedAt: new Date(Math.max(...finished)) }
+          : null,
       units,
     };
   });
