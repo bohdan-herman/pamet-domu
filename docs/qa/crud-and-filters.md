@@ -232,3 +232,26 @@ Drive search answered through the running Worker: `výtah` 1, `VÝTAH` 1,
   proven with ties at the page boundary; volume belongs to `tests/load` (k6),
   which needs the user's OK.
 - **Chat and drafted-reply retrieval filters**: canary suites in `tests/security`.
+
+## Fix pass (2026-12-17)
+
+Every defect above is fixed in the product; the failing tests now pass
+unchanged except one assertion noted below. `pnpm test:qa`: **125 tests,
+125 pass** (123 original + 2 added: an owner's text search never matches
+what RLS hides from her; the status toast counts changed rows only).
+
+| ID | Status | Commit | Migration / notes |
+|---|---|---|---|
+| QA-01 | fixed | `67e96e4` | Title compared as `lower(unaccent(title)) like` the folded input (no migration). |
+| QA-02 | fixed | `67e96e4` | Text matched through `chunks.tsv` (`cs_simple`, every word as a prefix) under RLS; placeholder "Hledat podle názvu nebo textu…" restored. |
+| QA-03 | fixed | `67e96e4` | `%`, `_` and `\` escaped before `like`; unit test `tests/unit/documents/drive-search.test.ts`. |
+| QA-04 | fixed | `c9ece34` | Action answers `invalid`; `listRequests` returns an empty page for an undecodable cursor. |
+| QA-05 | fixed | `bc717dd` | Home counts the "next 30 days" filter in SQL beside the first 8 rows. |
+| QA-06 | fixed | `bc717dd` | Only rows whose status changed are audited and counted (toast). The test "status: only the board…" now expects `{ ok: true, changed: 1 }` instead of `{ ok: true }`: the result carries the count. |
+| QA-07 | fixed | `bc717dd` | `20261217200000_obligation_due_set_by_board`: `obligations.due_on_set_by_board`, set by "Odložit…", kept by re-derivation. |
+| QA-08 | fixed | `ab25dcd` | Only a resolution in force may replace another, never itself (typed `not_found`); `20261217200100_resolution_supersession_acyclic`: trigger refuses any cycle (`tests/db/registers.test.ts`). |
+| QA-09 | fixed | `57768f9` | Member list and the board picker break ties on `id`. |
+| m-21 (design) | fixed | `525d2d8` | A confirmed inspection closes older open `inspection_due` deadlines of the same equipment (`tests/integration/extraction.test.ts`). |
+| GAP-1 | design fork | — | Resolution search: handled with the register UI in the design fix pass. |
+| GAP-2 | design fork | — | Contract / inspection sort and filter: design fix pass. |
+| GAP-3 | design fork | — | Conversation list pagination and tie-break: design fix pass. |
