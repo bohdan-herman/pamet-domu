@@ -485,7 +485,7 @@ export async function replyToRequest(
     });
     if (!request) return { ok: false, code: "not_found" };
 
-    const sources = board ? await verifiedSources(tx, input.citations) : [];
+    const sources = board ? await verifiedSources(tx, viewer.buildingId, input.citations) : [];
     const { body, citations } = storedReply(input.text, sources);
     if (body === "") return { ok: false, code: "invalid" };
     await tx.requestMessage.create({
@@ -517,10 +517,20 @@ export async function replyToRequest(
   });
 }
 
-async function verifiedSources(tx: Tx, claimed: ClaimedCitation[]): Promise<Citation[]> {
+async function verifiedSources(
+  tx: Tx,
+  buildingId: string,
+  claimed: ClaimedCitation[],
+): Promise<Citation[]> {
   if (claimed.length === 0) return [];
   const chunks = await tx.chunk.findMany({
-    where: { id: { in: claimed.map((c) => c.chunkId) }, document: { deletedAt: null } },
+    // Only the request's building (security review L2): a board member of
+    // two buildings cannot store one building's text in the other's thread.
+    where: {
+      id: { in: claimed.map((c) => c.chunkId) },
+      buildingId,
+      document: { deletedAt: null },
+    },
     select: {
       id: true,
       documentId: true,

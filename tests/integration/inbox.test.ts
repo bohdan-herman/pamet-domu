@@ -247,3 +247,57 @@ describe("deadline row menu", () => {
     expect(row?.dueOn).toBe("2027-02-01");
   });
 });
+
+describe("a reply's sources (security review L2)", () => {
+  it("keeps only chunks of the request's own building, even for a member of both", async () => {
+    // otherBoard runs building B; make them a board member of A as well.
+    await ownerQuery(
+      `insert into memberships (building_id, user_id, role, status) values ($1, $2, 'board', 'active')`,
+      [w.buildingA, w.users.otherBoard],
+    );
+    const documentId = randomUUID();
+    const chunkId = randomUUID();
+    const text = "Kola se v domě B ukládají v kolárně u vchodu.";
+    await ownerQuery(
+      `insert into documents (id, building_id, title, visibility, published, status, file_key,
+         file_sha256, mime_type, size_bytes, page_count, uploaded_by_id)
+       values ($1, $2, 'Domovní řád B', 'owners', true, 'ready', $3, $4, 'application/pdf', 10, 1, $5)`,
+      [
+        documentId,
+        w.buildingB,
+        `b/${w.buildingB}/d/${documentId}/v1.pdf`,
+        "b".repeat(64),
+        w.users.otherBoard,
+      ],
+    );
+    await ownerQuery(
+      `insert into chunks (id, document_id, building_id, visibility, published, ordinal, page_from,
+         page_to, char_start, char_end, heading, text, token_count, content_hash)
+       values ($1, $2, $3, 'owners', true, 0, 1, 1, 0, $4, null, $5, 10, $6)`,
+      [chunkId, documentId, w.buildingB, text.length, text, "a".repeat(64)],
+    );
+    const requestId = await newRequest("owner");
+    const both: BuildingMember = {
+      userId: w.users.otherBoard,
+      buildingId: w.buildingA,
+      membershipId: randomUUID(),
+      role: "board",
+      unitIds: [],
+    };
+    const result = await replyToRequest(both, {
+      requestId,
+      text: `Kola patří do kolárny.${marker(1)}`,
+      citations: [{ n: 1, chunkId, page: 1, charStart: 0, charEnd: text.length, quote: text }],
+      aiDrafted: true,
+      aiEdited: false,
+      statusAfter: "answered",
+    });
+    expect(result.ok).toBe(true);
+    const [stored] = await ownerQuery<{ citations: unknown[] }>(
+      `select citations from request_messages where request_id = $1 and is_board_reply`,
+      [requestId],
+    );
+    expect(stored?.citations).toEqual([]);
+    expect(JSON.stringify(stored)).not.toContain("domě B");
+  });
+});
