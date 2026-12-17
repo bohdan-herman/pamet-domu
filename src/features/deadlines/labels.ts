@@ -1,5 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
+import { createElement } from "react";
+import { VisibilityMark } from "@/features/documents/components/visibility-mark";
 import type { Locale } from "@/i18n/routing";
 import type { DeadlineListLabels } from "./components/deadline-list";
 
@@ -17,8 +19,10 @@ export async function deadlineListLabels(locale: Locale): Promise<DeadlineListLa
     undo: r("undo"),
     pendingReview: t("pendingReview"),
     markDoneFor: t.raw("markDoneFor") as string,
-    visOwners: t("visOwners"),
-    visBoard: t("visBoard"),
+    marks: {
+      owners: createElement(VisibilityMark, { visibility: "owners", label: t("visOwners") }),
+      board: createElement(VisibilityMark, { visibility: "board", label: t("visBoard") }),
+    },
     menu: t.raw("menu") as string,
     postpone: t("postpone"),
     postponeTitle: t("postponeTitle"),

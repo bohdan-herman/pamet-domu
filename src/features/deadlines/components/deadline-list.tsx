@@ -1,13 +1,12 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { toast } from "@/components/ui/toaster";
 import type { Locale } from "@/i18n/routing";
 import { setObligationStatusAction } from "../actions";
 import { initials } from "@/lib/initials";
 import { DeadlineMenu, type BoardPerson } from "./deadline-menu";
-import { rowEdgeClass, VisibilityMark } from "@/features/documents/components/visibility-mark";
 
 export type DeadlineTone = "overdue" | "week" | "month" | "later" | "done";
 
@@ -44,8 +43,11 @@ export interface DeadlineListLabels {
   pendingReview: string;
   /** "Hotovo: {title}" (the button's accessible name, m-18) */
   markDoneFor: string;
-  visOwners: string;
-  visBoard: string;
+  /**
+   * The rows' visibility marks, rendered on the server (`deadlineListLabels`)
+   * so their icons never ship in this component's JS (home budget, M8).
+   */
+  marks: { owners: ReactNode; board: ReactNode };
   /** "Další akce: {title}" */
   menu: string;
   postpone: string;
@@ -145,9 +147,11 @@ export function DeadlineList({
     const hidden = r.status === "dismissed";
     const isDone = r.status === "done" || hidden || done.has(r.id);
     return (
+      // The board edge is rowEdgeClass("board"), written out so the
+      // visibility-mark module (and its icons) stays out of this bundle.
       <li
         key={r.id}
-        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2.5 sm:flex ${canEdit && !r.forOwners ? rowEdgeClass("board") : ""}`}
+        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2.5 sm:flex ${canEdit && !r.forOwners ? "row-edge-board" : ""}`}
       >
         {canEdit && bulk && !isDone ? (
           <input
@@ -181,12 +185,7 @@ export function DeadlineList({
               {r.pendingReview ? (
                 <span className="badge badge-neutral">{labels.pendingReview}</span>
               ) : null}
-              {canEdit ? (
-                <VisibilityMark
-                  visibility={r.forOwners ? "owners" : "board"}
-                  label={r.forOwners ? labels.visOwners : labels.visBoard}
-                />
-              ) : null}
+              {canEdit ? (r.forOwners ? labels.marks.owners : labels.marks.board) : null}
             </span>
           ) : null}
         </span>
