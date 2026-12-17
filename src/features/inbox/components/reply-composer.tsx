@@ -1,15 +1,30 @@
 "use client";
 
-import { LoaderCircle, Lock, RefreshCw, Sparkles, Square, TriangleAlert, X } from "lucide-react";
+import {
+  DoorClosed,
+  Eye,
+  LoaderCircle,
+  PenLine,
+  RefreshCw,
+  Square,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+} from "react";
 import { Alert } from "@/components/ui/form-alert";
 import { useDelayedSpinner } from "@/components/ui/submit-button";
 import { toast } from "@/components/ui/toaster";
 import { useOnline } from "@/components/ui/use-online";
 import { usePageshowReset } from "@/components/ui/use-pageshow-reset";
 import type { Locale } from "@/i18n/routing";
-import type { Citation } from "@/lib/ask";
 import {
   BODY_MAX,
   citedNumbers,
@@ -19,9 +34,12 @@ import {
   type DraftEvent,
   type RequestStatus,
 } from "@/lib/inbox";
+import { droppedSources, markerEdit, orphanMarkers, restoreMarkers } from "@/lib/reply-markers";
 import { readSseEvents } from "@/lib/sse";
+import { typesetText } from "@/lib/typeset";
+import { VisibilityMark } from "@/features/documents/components/visibility-mark";
 import { replyAction } from "../actions";
-import { EMPTY_REPLY, useKeptReply, useOpenNext } from "../reply-store";
+import { EMPTY_REPLY, useKeptReply, useOpenNext, type DraftSourceRef } from "../reply-store";
 import { fill, plural, type InboxLabels } from "../labels";
 import { SendConfirm } from "./send-confirm";
 
@@ -35,15 +53,28 @@ type DraftState =
   | "not_found"
   | "refused";
 
+/** A source whose last marker an edit removed, with what "Vrátit" needs. */
+interface Removed {
+  ns: number[];
+  before: string;
+  after: string;
+}
+
+const REMOVED_MS = 10_000;
+
 /**
  * The reply composer of a thread (04-screens §§ 11–12, C§24). Owners write
  * plain follow-ups. The board can stream a draft from the documents the
- * board sees: the text arrives with `[n]` source tokens, "Zdroje návrhu"
- * lists them with remove buttons, a board-only source raises the warning
- * with "Odebrat zdroj n a větu", and an unedited draft asks "Odeslat návrh
- * beze změn?" before it is sent. Nothing is ever sent without a press of
- * [Odeslat]. Offline, the text stays in this tab (sessionStorage) and the
- * button says why it is disabled.
+ * request's author may open (or, when the board asks, from everything the
+ * board sees): the text arrives with `[n]` source tokens, which the
+ * textarea keeps atomic (design review M8, verdict (b)): Backspace next to
+ * one selects it, a second press deletes it, typing inside one is refused.
+ * "Zdroje návrhu" is reconciled with the text both ways and shows each
+ * source's audience; a source the author cannot open raises the warning
+ * with "Odebrat zdroj n a větu"; a marker without a source blocks sending;
+ * an unedited draft asks "Odeslat návrh beze změn?". Nothing is ever sent
+ * without a press of [Odeslat]. Offline, the text stays in this tab
+ * (sessionStorage) and the button says why it is disabled.
  */
 export function ReplyComposer({
   locale,
@@ -66,6 +97,8 @@ export function ReplyComposer({
   const online = useOnline();
   const [kept, setKept] = useKeptReply(requestId);
   const [draft, setDraft] = useState<DraftState>("idle");
+  const [hiddenIncluded, setHiddenIncluded] = useState(false);
+  const [removed, setRemoved] = useState<Removed | null>(null);
   const [injection, setInjection] = useState(false);
   const [statusAfter, setStatusAfter] = useState<RequestStatus>(
     status === "closed" ? "closed" : "answered",
@@ -79,8 +112,16 @@ export function ReplyComposer({
   const abort = useRef<AbortController | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
+  const caret = useRef<number | null>(null);
+  const removedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(
+    () => () => {
+      abort.current?.abort();
+      if (removedTimer.current) clearTimeout(removedTimer.current);
+    },
+    [],
+  );
   usePageshowReset(() => {
     setConfirming(false);
     if (draft === "generating") setDraft("ready");
@@ -93,28 +134,93 @@ export function ReplyComposer({
     const source = bySource.get(n);
     return source ? [source] : [];
   });
-  const boardOnly = citedSources.find((s) => s.visibility === "board");
+  const hiddenSources = citedSources.filter((s) => !s.recipientVisible);
+  const orphans = board
+    ? orphanMarkers(
+        kept.text,
+        kept.sources.map((s) => s.n),
+      )
+    : [];
   const generating = draft === "generating";
 
-  const setText = (text: string) => setKept((k) => ({ ...k, text }));
+  /**
+   * Every edit of the text goes through here: a source that loses its last
+   * marker leaves "Zdroje návrhu" with a 10 s "Zdroj n odebrán. [Vrátit]".
+   */
+  const applyText = (text: string) => {
+    const known = new Set(kept.sources.map((s) => s.n));
+    const ns = droppedSources(kept.text, text).filter((n) => known.has(n));
+    if (ns.length > 0) {
+      if (removedTimer.current) clearTimeout(removedTimer.current);
+      setRemoved({ ns, before: kept.text, after: text });
+      removedTimer.current = setTimeout(() => setRemoved(null), REMOVED_MS);
+    }
+    setKept((k) => ({ ...k, text }));
+  };
+  const applyTextRef = useRef(applyText);
+  useLayoutEffect(() => {
+    applyTextRef.current = applyText;
+  });
 
-  async function startDraft() {
+  const undoRemoved = () => {
+    if (!removed) return;
+    let text = kept.text;
+    for (const n of removed.ns) text = restoreMarkers(removed.before, removed.after, text, n);
+    setKept((k) => ({ ...k, text }));
+    setRemoved(null);
+    textarea.current?.focus();
+  };
+
+  // Markers are atomic (verdict (b), condition 1): the native beforeinput
+  // carries the input type React's synthetic event lacks.
+  useEffect(() => {
+    const el = textarea.current;
+    if (!el || !board) return;
+    const onBeforeInput = (event: InputEvent) => {
+      const edit = markerEdit(
+        el.value,
+        { start: el.selectionStart, end: el.selectionEnd },
+        event.inputType,
+        event.data ?? event.dataTransfer?.getData("text/plain") ?? null,
+      );
+      if (edit.kind === "allow") return;
+      event.preventDefault();
+      if (edit.kind === "select") el.setSelectionRange(edit.start, edit.end);
+      else if (edit.kind === "replace") {
+        caret.current = edit.caret;
+        applyTextRef.current(edit.text);
+      }
+    };
+    el.addEventListener("beforeinput", onBeforeInput);
+    return () => el.removeEventListener("beforeinput", onBeforeInput);
+  }, [board]);
+
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    textarea.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [kept.text]);
+
+  async function startDraft(includeHidden = false) {
     if (generating || !online) return;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
     setDraft("generating");
+    setHiddenIncluded(includeHidden);
+    setRemoved(null);
     setInjection(false);
     setSendError(null);
     let text = "";
-    const sources: Citation[] = [];
+    const sources: DraftSourceRef[] = [];
+    const visibleTo = new Map<string, boolean>();
     setKept({ text: "", sources: [], aiDrafted: true, draftBase: "" });
     let finished: DraftState = "ready";
     try {
       const response = await fetch(`/api/b/${buildingId}/requests/${requestId}/draft`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: crypto.randomUUID(), locale }),
+        body: JSON.stringify({ idempotencyKey: crypto.randomUUID(), locale, includeHidden }),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
@@ -123,9 +229,17 @@ export function ReplyComposer({
       } else {
         for await (const event of readSseEvents<DraftEvent>(response.body)) {
           if (event.type === "meta") setInjection(event.injectionSuspected);
-          else if (event.type === "delta") text += event.text;
+          else if (event.type === "sources") {
+            for (const p of event.passages) visibleTo.set(p.chunkId, p.recipientVisible);
+          } else if (event.type === "delta") text += event.text;
           else if (event.type === "citation") {
-            if (!sources.some((s) => s.n === event.citation.n)) sources.push(event.citation);
+            if (!sources.some((s) => s.n === event.citation.n)) {
+              sources.push({
+                ...event.citation,
+                // Unknown ⇒ hidden: the warning errs on the safe side.
+                recipientVisible: visibleTo.get(event.citation.chunkId) ?? false,
+              });
+            }
             text += `[${event.citation.n}]`;
           } else if (event.type === "not_found") finished = "not_found";
           else if (event.type === "refused") {
@@ -166,6 +280,11 @@ export function ReplyComposer({
     if (sending || !online) return;
     if (kept.text.trim() === "") {
       setFieldError(labels.reply.textError);
+      textarea.current?.focus();
+      return;
+    }
+    // Verdict (b), condition 3: a marker that leads nowhere blocks sending.
+    if (orphans.length > 0) {
       textarea.current?.focus();
       return;
     }
@@ -226,7 +345,9 @@ export function ReplyComposer({
         : draft === "rate_limited"
           ? labels.draft.rateLimited
           : draft === "not_found"
-            ? labels.draft.notFound
+            ? fill(hiddenIncluded ? labels.draft.notFoundHidden : labels.draft.notFound, {
+                name: ownerName,
+              })
             : draft === "refused"
               ? labels.draft.refused
               : null;
@@ -258,7 +379,7 @@ export function ReplyComposer({
             onClick={() => void startDraft()}
             disabled={!online}
           >
-            <Sparkles aria-hidden strokeWidth={1.75} />
+            <PenLine aria-hidden className="size-4" strokeWidth={1.75} />
             {labels.draft.start}
           </button>
           {kept.text.trim() !== "" ? (
@@ -274,10 +395,20 @@ export function ReplyComposer({
             <button
               type="button"
               className="btn btn-quiet btn-sm"
-              onClick={() => void startDraft()}
+              onClick={() => void startDraft(hiddenIncluded)}
             >
               <RefreshCw aria-hidden strokeWidth={1.75} />
               {labels.reply.retry}
+            </button>
+          ) : null}
+          {draft === "not_found" && !hiddenIncluded ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => void startDraft(true)}
+            >
+              <Eye aria-hidden strokeWidth={1.75} />
+              {fill(labels.draft.includeHidden, { name: ownerName })}
             </button>
           ) : null}
         </div>
@@ -294,7 +425,9 @@ export function ReplyComposer({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-caption font-medium text-ink-muted" aria-live="polite">
               {generating
-                ? labels.draft.generating
+                ? hiddenIncluded
+                  ? labels.draft.generatingHidden
+                  : fill(labels.draft.generating, { name: ownerName })
                 : edited
                   ? fill(labels.draft.edited, { sources: sourcesText })
                   : fill(labels.draft.header, { sources: sourcesText })}
@@ -305,16 +438,29 @@ export function ReplyComposer({
                 {labels.draft.stop}
               </button>
             ) : (
-              <button
-                type="button"
-                data-inbox-draft
-                className="btn btn-quiet btn-sm"
-                onClick={() => void startDraft()}
-                disabled={!online}
-              >
-                <RefreshCw aria-hidden strokeWidth={1.75} />
-                {labels.draft.again}
-              </button>
+              <span className="flex flex-wrap items-center gap-1">
+                {hiddenIncluded ? null : (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void startDraft(true)}
+                    disabled={!online}
+                  >
+                    <Eye aria-hidden strokeWidth={1.75} />
+                    {fill(labels.draft.includeHidden, { name: ownerName })}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-inbox-draft
+                  className="btn btn-quiet btn-sm"
+                  onClick={() => void startDraft()}
+                  disabled={!online}
+                >
+                  <RefreshCw aria-hidden strokeWidth={1.75} />
+                  {labels.draft.again}
+                </button>
+              </span>
             )}
           </div>
         ) : null}
@@ -333,10 +479,14 @@ export function ReplyComposer({
           value={kept.text}
           readOnly={generating}
           aria-busy={generating || undefined}
-          aria-invalid={fieldError ? true : undefined}
-          aria-describedby={fieldError ? "reply-text-error" : undefined}
+          aria-invalid={fieldError || orphans.length > 0 ? true : undefined}
+          aria-describedby={
+            [fieldError ? "reply-text-error" : null, orphans.length > 0 ? "reply-orphans" : null]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           onChange={(e) => {
-            setText(e.target.value);
+            applyText(e.target.value);
             setFieldError(null);
           }}
           onKeyDown={onKeyDown}
@@ -346,32 +496,64 @@ export function ReplyComposer({
             {fieldError}
           </p>
         ) : null}
+        {orphans.length > 0 ? (
+          <div id="reply-orphans" className="flex flex-col gap-0.5" aria-live="polite">
+            {orphans.map((marker) => (
+              <p key={marker} className="field-error">
+                {fill(labels.draft.orphan, { marker })}
+              </p>
+            ))}
+          </div>
+        ) : null}
+        {removed ? (
+          <p
+            className="flex flex-wrap items-center gap-2 text-caption text-ink-muted"
+            role="status"
+          >
+            {removed.ns.map((n) => fill(labels.draft.removed, { n })).join(" ")}
+            <button type="button" className="btn btn-quiet btn-sm" onClick={undoRemoved}>
+              {labels.draft.undo}
+            </button>
+          </p>
+        ) : null}
 
         {board && citedSources.length > 0 ? (
           <div className="flex flex-col gap-1.5">
             <h3 className="text-caption font-medium text-ink-muted">{labels.draft.sourcesTitle}</h3>
             <ol className="flex flex-col gap-1">
               {citedSources.map((s) => (
-                <li key={s.n} className="flex items-center gap-2 text-sm">
-                  <span className="cite ml-0">
-                    {s.visibility === "board" ? (
-                      <Lock aria-hidden className="size-3" strokeWidth={1.75} />
-                    ) : null}
-                    {s.n}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {s.title}
-                    {s.heading ? `, ${s.heading}` : ""} ·{" "}
-                    {fill(labels.draft.page, { page: s.page })}
-                    {s.visibility === "board" ? (
-                      <span className="text-ink-muted"> · {labels.draft.boardOnly}</span>
-                    ) : null}
+                <li key={s.n} className="flex items-start gap-2 text-sm">
+                  <span className="cite mt-0.5 ml-0">{s.n}</span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="line-clamp-2">
+                      {typesetText(locale, s.title)}
+                      {s.heading ? `, ${s.heading}` : ""} ·{" "}
+                      <span className="whitespace-nowrap">
+                        {fill(labels.draft.page, { page: s.page })}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-2">
+                      <VisibilityMark
+                        visibility={s.visibility}
+                        label={
+                          s.visibility === "unit"
+                            ? fill(labels.draft.vis.unit, { unit: s.unitLabel ?? "" })
+                            : labels.draft.vis[s.visibility]
+                        }
+                      />
+                      {s.recipientVisible ? null : (
+                        <span className="inline-flex items-center gap-1 text-caption text-warning-ink">
+                          <DoorClosed aria-hidden className="size-3.5" strokeWidth={1.75} />
+                          {fill(labels.draft.hiddenMark, { name: ownerName })}
+                        </span>
+                      )}
+                    </span>
                   </span>
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon btn-sm"
                     aria-label={fill(labels.draft.removeSource, { n: s.n })}
-                    onClick={() => setText(removeSource(kept.text, s.n))}
+                    onClick={() => applyText(removeSource(kept.text, s.n))}
                   >
                     <X aria-hidden strokeWidth={1.75} />
                   </button>
@@ -381,21 +563,34 @@ export function ReplyComposer({
           </div>
         ) : null}
 
-        {board && boardOnly ? (
-          <div className="flex flex-col gap-2 rounded-control border border-warning-line bg-warning-subtle p-3 text-sm text-warning-ink fade-in">
-            <p className="flex items-start gap-2">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-              {fill(labels.draft.warning, { name: ownerName, n: boardOnly.n })}
-            </p>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm self-start"
-              onClick={() => setText(removeSourceAndSentences(kept.text, boardOnly.n))}
-            >
-              {fill(labels.draft.removeSentence, { n: boardOnly.n })}
-            </button>
-          </div>
-        ) : null}
+        {board
+          ? hiddenSources.map((hidden) => (
+              <div
+                key={hidden.n}
+                role="alert"
+                className="flex flex-col gap-2 rounded-control border border-warning-line bg-warning-subtle p-3 text-sm text-warning-ink fade-in"
+              >
+                <p className="flex items-start gap-2">
+                  <TriangleAlert
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  {typesetText(
+                    locale,
+                    fill(labels.draft.warning, { name: ownerName, n: hidden.n }),
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm self-start"
+                  onClick={() => applyText(removeSourceAndSentences(kept.text, hidden.n))}
+                >
+                  {fill(labels.draft.removeSentence, { n: hidden.n })}
+                </button>
+              </div>
+            ))
+          : null}
 
         {showDraftFrame ? (
           <p className="text-caption text-ink-muted">{labels.draft.legal}</p>
@@ -412,12 +607,12 @@ export function ReplyComposer({
       ) : null}
       {!online ? <Alert tone="info">{labels.reply.offline}</Alert> : null}
 
-      <div className="z-(--z-nav) flex flex-wrap items-center justify-end gap-3 max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-line max-lg:bg-canvas max-lg:px-4 max-lg:py-3 max-md:bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))]">
+      <div className="z-(--z-nav) flex items-center justify-end gap-3 md:flex-wrap max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-line max-lg:bg-canvas max-lg:px-4 max-lg:py-3 max-md:bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))]">
         {board ? (
-          <label className="mr-auto flex items-center gap-2 text-sm">
-            {labels.reply.statusAfter}
+          <label className="flex items-center gap-2 text-sm md:mr-auto">
+            <span className="max-md:sr-only">{labels.reply.statusAfter}</span>
             <select
-              className="input h-8 w-auto"
+              className="input h-11 w-auto md:h-8"
               value={statusAfter}
               onChange={(e) => setStatusAfter(e.target.value as RequestStatus)}
             >

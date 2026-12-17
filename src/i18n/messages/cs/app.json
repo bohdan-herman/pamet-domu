@@ -1097,7 +1097,7 @@
     "draft": {
       "start": "Navrhnout odpověď s AI",
       "again": "Nový návrh",
-      "generating": "Píšu návrh z dokumentů, které vidí výbor…",
+      "generating": "Píšu návrh z dokumentů, které vidí {name}…",
       "stop": "Zastavit",
       "header": "Návrh AI · {sources} · upravte a odešlete",
       "edited": "Upraveno vámi · {sources}",
@@ -1112,11 +1112,11 @@
       "removeSource": "Odebrat zdroj {n}",
       "page": "s. {page}",
       "boardOnly": "jen výbor",
-      "warning": "Návrh cituje dokument jen pro výbor. {name} zdroj {n} neuvidí – zobrazí se jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.",
+      "warning": "Návrh cituje dokument, který {name} nevidí. Zdroj {n} se zobrazí jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.",
       "removeSentence": "Odebrat zdroj {n} a větu",
       "injection": "Zpráva obsahuje text, který vypadá jako pokyn pro AI. Návrh ho ignoroval.",
       "legal": "Cituje dokumenty vašeho domu. Nejde o právní radu.",
-      "notFound": "Dokumenty, které vidí výbor, se k požadavku nevyjadřují. Odpovězte sami.",
+      "notFound": "Dokumenty, které vidí {name}, se k požadavku nevyjadřují. Odpovězte sami.",
       "refused": "Na tento požadavek AI návrh nenapíše. Odpovězte sami.",
       "failed": "Návrh se nepodařilo vytvořit. Můžete odpovědět sami.",
       "overBudget": "Na návrh odpovědi teď nezbývá rozpočet AI. Odpovězte ručně, nebo zkuste zítra.",
@@ -1125,7 +1125,19 @@
       "confirmBody": "Text napsala AI a {name} ho uvidí jako odpověď výboru.",
       "confirmSend": "Odeslat",
       "confirmEdit": "Upravit",
-      "replace": "Nový návrh nahradí text v odpovědi."
+      "replace": "Nový návrh nahradí text v odpovědi.",
+      "generatingHidden": "Píšu návrh ze všech dokumentů, které vidí výbor…",
+      "notFoundHidden": "Dokumenty, které vidí výbor, se k požadavku nevyjadřují. Odpovězte sami.",
+      "includeHidden": "Navrhnout i z dokumentů, které {name} nevidí",
+      "removed": "Zdroj {n} odebrán.",
+      "undo": "Vrátit",
+      "orphan": "Odkaz {marker} nevede na žádný zdroj. Opravte ho nebo ho smažte.",
+      "vis": {
+        "owners": "Všichni vlastníci",
+        "board": "Jen výbor",
+        "unit": "Jen jednotka {unit}"
+      },
+      "hiddenMark": "{name} neuvidí"
     },
     "keys": {
       "label": "Klávesové zkratky",

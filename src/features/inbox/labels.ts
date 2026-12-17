@@ -135,6 +135,14 @@ export interface InboxLabels {
     removeSource: string;
     page: string;
     boardOnly: string;
+    vis: { owners: string; board: string; unit: string };
+    hiddenMark: string;
+    includeHidden: string;
+    generatingHidden: string;
+    notFoundHidden: string;
+    removed: string;
+    undo: string;
+    orphan: string;
     warning: string;
     removeSentence: string;
     injection: string;

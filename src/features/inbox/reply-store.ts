@@ -10,9 +10,12 @@ import type { Citation } from "@/lib/ask";
  * it across a reload when the browser allows. Read through
  * useSyncExternalStore, so the server render and hydration see nothing.
  */
+/** A source of the draft and whether the request's author may open it (B-2). */
+export type DraftSourceRef = Citation & { recipientVisible: boolean };
+
 export interface Kept {
   text: string;
-  sources: Citation[];
+  sources: DraftSourceRef[];
   aiDrafted: boolean;
   /** The draft as the model wrote it: any difference means a human edited it. */
   draftBase: string;
@@ -58,7 +61,17 @@ const local = () => window.localStorage;
 function parse(raw: string): Kept {
   if (raw === "") return EMPTY_REPLY;
   try {
-    return { ...EMPTY_REPLY, ...(JSON.parse(raw) as Partial<Kept>) };
+    const kept = { ...EMPTY_REPLY, ...(JSON.parse(raw) as Partial<Kept>) };
+    // A reply kept by an older build has no flag: assume only owners'
+    // documents are visible to the author, so the warning errs on the safe side.
+    return {
+      ...kept,
+      sources: kept.sources.map((s) => ({
+        ...s,
+        recipientVisible:
+          typeof s.recipientVisible === "boolean" ? s.recipientVisible : s.visibility === "owners",
+      })),
+    };
   } catch {
     return EMPTY_REPLY;
   }

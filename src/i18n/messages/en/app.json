@@ -1097,7 +1097,7 @@
     "draft": {
       "start": "Draft a reply with AI",
       "again": "New draft",
-      "generating": "Drafting from the documents the board can see…",
+      "generating": "Drafting from the documents {name} can see…",
       "stop": "Stop",
       "header": "AI draft · {sources} · edit and send",
       "edited": "Edited by you · {sources}",
@@ -1112,11 +1112,11 @@
       "removeSource": "Remove source {n}",
       "page": "p. {page}",
       "boardOnly": "board only",
-      "warning": "The draft cites a board-only document. {name} won’t see source {n} – it will show as a “private source”. Check that the sentence reveals nothing private, or remove the source.",
+      "warning": "The draft cites a document {name} can’t see. Source {n} will show as a “private source”. Check that the sentence reveals nothing private, or remove the source.",
       "removeSentence": "Remove source {n} and its sentence",
       "injection": "The message contains text that looks like an instruction to the AI. The draft ignored it.",
       "legal": "Cites your building’s documents. Not legal advice.",
-      "notFound": "The documents the board can see don’t cover this request. Reply yourself.",
+      "notFound": "The documents {name} can see don’t cover this request. Reply yourself.",
       "refused": "The AI won’t draft a reply to this request. Reply yourself.",
       "failed": "Couldn’t create a draft. You can reply yourself.",
       "overBudget": "No AI budget is left for a draft right now. Reply by hand, or try tomorrow.",
@@ -1125,7 +1125,19 @@
       "confirmBody": "The AI wrote this text and {name} will see it as the board’s reply.",
       "confirmSend": "Send",
       "confirmEdit": "Edit",
-      "replace": "A new draft replaces the text of the reply."
+      "replace": "A new draft replaces the text of the reply.",
+      "generatingHidden": "Drafting from all the documents the board can see…",
+      "notFoundHidden": "The documents the board can see don’t cover this request. Reply yourself.",
+      "includeHidden": "Draft from documents {name} can’t see too",
+      "removed": "Source {n} removed.",
+      "undo": "Undo",
+      "orphan": "The reference {marker} leads to no source. Fix or delete it.",
+      "vis": {
+        "owners": "All owners",
+        "board": "Board only",
+        "unit": "Unit {unit} only"
+      },
+      "hiddenMark": "{name} won’t see it"
     },
     "keys": {
       "label": "Keyboard shortcuts",
