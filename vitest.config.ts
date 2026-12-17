@@ -63,6 +63,20 @@ export default defineConfig({
         },
       },
       {
+        // The QA matrix (docs/qa/crud-and-filters.md) on its own database
+        // (pamet_domu_qa): failing tests there pin open defects.
+        extends: true,
+        test: {
+          name: "qa",
+          include: ["tests/qa/**/*.test.ts"],
+          environment: "node",
+          globalSetup: ["tests/qa/support/qa-global-setup.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
         // M3.9 evals: run by hand (pnpm eval:*), never in CI; the live mode
         // calls paid APIs and needs the user's approval (docs/evals.md).
         extends: true,

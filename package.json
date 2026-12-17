@@ -21,6 +21,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
+    "test:qa": "vitest run --project qa",
     "test:coverage": "vitest run --project unit --project db --coverage",
     "test:e2e": "pnpm build:worker && playwright test",
     "eval:retrieval": "vitest run --project evals retrieval",
