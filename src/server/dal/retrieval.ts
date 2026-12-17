@@ -26,7 +26,9 @@ export interface RetrievedPassage {
   docType: DocType;
   documentDate: string | null; // ISO date
   visibility: Visibility;
+  unitId: string | null;
   unitLabel: string | null;
+  published: boolean;
   superseded: boolean;
   pageFrom: number;
   pageTo: number;
@@ -78,13 +80,38 @@ export function ftsQuery(question: string): string {
   return [...terms].join(" | ");
 }
 
+/**
+ * Whose eyes the passages are for, when that is not the viewer: a drafted
+ * reply searches as the board but only among what the request's author may
+ * open (B-2). `all` = the author is on the board; otherwise published
+ * owners' documents and the author's own units' letters.
+ */
+export type Audience = { all: true } | { all: false; unitIds: string[] };
+
+const audienceFilter = (audience: Audience | undefined): Prisma.Sql =>
+  !audience || audience.all
+    ? Prisma.empty
+    : Prisma.sql` and c.published and (c.visibility = 'owners'
+        or (c.visibility = 'unit' and c.unit_id = any(${audience.unitIds}::uuid[])))`;
+
+/** Whether a passage is one the audience may open (the same rule as the filter). */
+export const audienceSees = (audience: Audience, passage: RetrievedPassage): boolean =>
+  audience.all ||
+  (passage.published &&
+    (passage.visibility === "owners" ||
+      (passage.visibility === "unit" &&
+        passage.unitId !== null &&
+        audience.unitIds.includes(passage.unitId))));
+
 /** The retrieval statement; exported for the EXPLAIN ANALYZE snapshot test. */
 export function hybridSearchSql(args: {
   buildingId: string;
   vector: number[];
   tsquery: string;
   limit: number;
+  audience?: Audience;
 }): Prisma.Sql {
+  const only = audienceFilter(args.audience);
   return Prisma.sql`
     with q as (
       select ${toVectorLiteral(args.vector)}::halfvec(1024) as v,
@@ -94,7 +121,7 @@ export function hybridSearchSql(args: {
       select c.id, 1 - (c.embedding <=> q.v) as sim,
              row_number() over (order by c.embedding <=> q.v) as r
         from public.chunks c, q
-       where c.building_id = ${args.buildingId}::uuid and c.embedding is not null
+       where c.building_id = ${args.buildingId}::uuid and c.embedding is not null${only}
        order by c.embedding <=> q.v
        limit ${BRANCH_LIMIT}::int
     ),
@@ -102,7 +129,7 @@ export function hybridSearchSql(args: {
       select c.id, ts_rank_cd(c.tsv, q.tq) as rank,
              row_number() over (order by ts_rank_cd(c.tsv, q.tq) desc) as r
         from public.chunks c, q
-       where c.building_id = ${args.buildingId}::uuid and c.tsv @@ q.tq
+       where c.building_id = ${args.buildingId}::uuid and c.tsv @@ q.tq${only}
        order by ts_rank_cd(c.tsv, q.tq) desc
        limit ${BRANCH_LIMIT}::int
     ),
@@ -115,7 +142,8 @@ export function hybridSearchSql(args: {
     )
     select c.id as "chunkId", c.document_id as "documentId", d.title, d.doc_type as "docType",
            to_char(d.document_date, 'YYYY-MM-DD') as "documentDate",
-           c.visibility::text as visibility, un.label as "unitLabel", c.superseded,
+           c.visibility::text as visibility, c.unit_id as "unitId", un.label as "unitLabel",
+           c.published, c.superseded,
            c.page_from as "pageFrom", c.page_to as "pageTo", c.char_start as "charStart",
            c.char_end as "charEnd", c.heading, c.text,
            (select array_agg(p.text order by p.page_no) from public.document_pages p
@@ -141,7 +169,13 @@ export function hybridSearchSql(args: {
 export async function searchInTx(
   tx: Tx,
   viewer: BuildingMember,
-  query: { question: string; vector: number[]; minSimilarity: number; limit?: number },
+  query: {
+    question: string;
+    vector: number[];
+    minSimilarity: number;
+    limit?: number;
+    audience?: Audience;
+  },
 ): Promise<RetrievedPassage[]> {
   const rows = await tx.$queryRaw<RetrievedPassage[]>(
     hybridSearchSql({
@@ -149,6 +183,7 @@ export async function searchInTx(
       vector: query.vector,
       tsquery: ftsQuery(query.question),
       limit: query.limit ?? RETRIEVAL_LIMIT,
+      audience: query.audience,
     }),
   );
   return rows.filter(

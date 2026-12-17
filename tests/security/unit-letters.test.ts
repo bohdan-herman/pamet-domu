@@ -4,9 +4,14 @@
 // request, answer, stored history), the drive, the detail page, the file,
 // the highlighted excerpt behind a citation link, and the owner's
 // conversation that cites it. MCP paths join in M6.
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDocumentDetail, getDocumentFile, listDocuments } from "@/server/dal/documents";
 import { getConversation } from "@/server/dal/conversations";
+import { createRequest } from "@/server/dal/requests";
+import type { BoardViewer } from "@/server/auth/guards";
+import { runDraft } from "@/server/inbox/draft-reply";
+import type { DraftEvent } from "@/lib/inbox";
 import { getPageExcerpt, searchPassages } from "@/server/dal/retrieval";
 import { fakeEmbed } from "@/server/retrieval/embed";
 import { disconnect } from "../support/rls-module";
@@ -99,5 +104,47 @@ describe("the conversation that cites the letter", () => {
     ).toBe(true);
     expect(await getConversation(memberOf(w, "otherOwner"), meta.conversationId)).toBeNull();
     expect(await getConversation(memberOf(w, "board"), meta.conversationId)).toBeNull();
+  });
+});
+
+describe("the board's drafted reply to another unit's owner (B-2)", () => {
+  async function draftFor(author: "owner" | "otherOwner", includeHidden: boolean) {
+    const created = await createRequest(memberOf(w, author), {
+      subject: "Oprava po havárii vody",
+      category: "question",
+      body: QUESTION,
+      idempotencyKey: randomUUID(),
+    });
+    if (!created.ok) throw new Error(created.code);
+    const { model, requests } = obedientModel();
+    const events: DraftEvent[] = [];
+    for await (const event of runDraft(
+      chatDepsFor(model),
+      memberOf(w, "board") as BoardViewer,
+      { requestId: created.requestId, idempotencyKey: randomUUID(), locale: "cs", includeHidden },
+      new AbortController().signal,
+    )) {
+      events.push(event);
+    }
+    const sources = events.flatMap((e) => (e.type === "sources" ? e.passages : []));
+    return { sources, requests };
+  }
+
+  it("never offers the unit-12 letter in a reply to unit 7 by default", async () => {
+    const { sources, requests } = await draftFor("otherOwner", false);
+    expect(sources.some((p) => p.documentId === letter.documentId)).toBe(false);
+    expect(JSON.stringify(requests).includes(SECRET)).toBe(false);
+  });
+
+  it("offers it to unit 12's own owner", async () => {
+    const { sources } = await draftFor("owner", false);
+    const row = sources.find((p) => p.documentId === letter.documentId);
+    expect(row?.recipientVisible).toBe(true);
+  });
+
+  it("flags it as hidden from the recipient when the board asks for everything", async () => {
+    const { sources } = await draftFor("otherOwner", true);
+    const row = sources.find((p) => p.documentId === letter.documentId);
+    expect(row?.recipientVisible).toBe(false);
   });
 });

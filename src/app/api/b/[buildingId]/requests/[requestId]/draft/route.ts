@@ -51,7 +51,12 @@ export async function POST(
   const events = runDraft(
     draftDeps(env, requestId, log),
     board,
-    { requestId: input.requestId, idempotencyKey: input.idempotencyKey, locale: input.locale },
+    {
+      requestId: input.requestId,
+      idempotencyKey: input.idempotencyKey,
+      locale: input.locale,
+      includeHidden: input.includeHidden,
+    },
     request.signal,
   );
   return sseResponse<DraftEvent>(events, { type: "error", code: "internal" }, log, "draft");

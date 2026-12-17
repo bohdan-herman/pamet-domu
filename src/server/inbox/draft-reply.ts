@@ -20,6 +20,8 @@ export interface DraftInput {
   requestId: string;
   idempotencyKey: string;
   locale: "cs" | "en";
+  /** The board asked to search documents the author cannot open as well (B-2). */
+  includeHidden: boolean;
 }
 
 /** Board-only passages are labelled for the model (the prompt says what that means). */
@@ -78,6 +80,8 @@ export async function* runDraft(
     estimateMicroUsd: DRAFT_SETTINGS.estimateMicroUsd,
     idempotencyKey: input.idempotencyKey,
     limits: deps.limits,
+    audience: source.audience,
+    includeHidden: input.includeHidden,
   });
   if (!started.ok) {
     log.info("draft.refused", { code: started.code });
@@ -94,7 +98,14 @@ export async function* runDraft(
 
   const prepared = labelled(preparePassages(started.passages));
   const mapper = createCitationMapper(prepared);
-  yield { type: "sources", passages: lensOf(prepared, []) };
+  const hidden = new Set(started.passages.filter((p) => !p.recipientVisible).map((p) => p.chunkId));
+  yield {
+    type: "sources",
+    passages: lensOf(prepared, []).map((p) => ({
+      ...p,
+      recipientVisible: !hidden.has(p.chunkId),
+    })),
+  };
 
   const begun = Date.now();
   let final: Extract<ModelEvent, { type: "final" }> | null = null;

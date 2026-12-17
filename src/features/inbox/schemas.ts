@@ -82,6 +82,8 @@ export const DraftRequest = z.object({
   requestId: z.uuid(),
   idempotencyKey: z.uuid(),
   locale: z.enum(["cs", "en"]),
+  /** Search documents the request's author cannot open too (B-2; flagged in the composer). */
+  includeHidden: z.boolean().default(false),
 });
 
 /** [Nové oznámení] (04-screens § 11, US-15). */

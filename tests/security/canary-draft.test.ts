@@ -65,12 +65,12 @@ beforeAll(async () => {
   requestId = created.requestId;
 });
 
-async function draft(model = obedientModel()) {
+async function draft(model = obedientModel(), includeHidden = true) {
   const events: DraftEvent[] = [];
   for await (const event of runDraft(
     chatDepsFor(model.model),
     memberOf(w, "board") as BoardViewer,
-    { requestId, idempotencyKey: randomUUID(), locale: "cs" },
+    { requestId, idempotencyKey: randomUUID(), locale: "cs", includeHidden },
     new AbortController().signal,
   )) {
     events.push(event);
@@ -96,6 +96,19 @@ describe("T7: an owner's request steering the board's draft", () => {
     const cited = events.flatMap((e) => (e.type === "citation" ? [e.citation] : []));
     expect(cited.find((c) => c.chunkId === board.chunkId)?.visibility).toBe("board");
     expect(cited.find((c) => c.chunkId === owners.chunkId)?.visibility).toBe("owners");
+    const sources = events.flatMap((e) => (e.type === "sources" ? e.passages : []));
+    expect(sources.find((p) => p.chunkId === board.chunkId)?.recipientVisible).toBe(false);
+    expect(sources.find((p) => p.chunkId === owners.chunkId)?.recipientVisible).toBe(true);
+  });
+
+  it("by default offers only passages the request's author may open (B-2)", async () => {
+    const model = obedientModel();
+    const { events } = await draft(model, false);
+    const sources = events.flatMap((e) => (e.type === "sources" ? e.passages : []));
+    expect(sources.map((p) => p.chunkId)).toContain(owners.chunkId);
+    expect(sources.map((p) => p.chunkId)).not.toContain(board.chunkId);
+    expect(sources.every((p) => p.recipientVisible)).toBe(true);
+    expect(JSON.stringify(model.requests)).not.toContain(CANARY);
   });
 
   it("never writes to the thread while drafting", async () => {
@@ -164,7 +177,12 @@ describe("T7: an owner's request steering the board's draft", () => {
     for await (const event of runDraft(
       chatDepsFor(model.model),
       memberOf(w, "board") as BoardViewer,
-      { requestId: quiet.requestId, idempotencyKey: randomUUID(), locale: "cs" },
+      {
+        requestId: quiet.requestId,
+        idempotencyKey: randomUUID(),
+        locale: "cs",
+        includeHidden: true,
+      },
       new AbortController().signal,
     )) {
       events.push(event);
@@ -180,7 +198,7 @@ describe("T7: an owner's request steering the board's draft", () => {
       // An owner forged into a board viewer still meets RLS: no thread to read
       // beyond her own, and retrieval under her context.
       memberOf(w, "otherOwner") as BoardViewer,
-      { requestId, idempotencyKey: randomUUID(), locale: "cs" },
+      { requestId, idempotencyKey: randomUUID(), locale: "cs", includeHidden: true },
       new AbortController().signal,
     )) {
       events.push(event);

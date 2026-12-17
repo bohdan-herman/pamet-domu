@@ -23,6 +23,7 @@ const source = {
     },
   ],
   query: "",
+  audience: { all: false, unitIds: [] },
 };
 
 describe("draftUserTurn", () => {

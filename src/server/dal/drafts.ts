@@ -3,7 +3,7 @@ import type { BoardViewer } from "@/server/auth/guards";
 import type { Tx } from "@/server/db/context";
 import { withUser } from "@/server/db/rls";
 import type { ChatLimits } from "@/server/platform/env";
-import { searchInTx, type RetrievedPassage } from "./retrieval";
+import { audienceSees, searchInTx, type Audience, type RetrievedPassage } from "./retrieval";
 
 /**
  * The data side of a drafted reply (US-14, M5.4). Two short transactions
@@ -22,6 +22,8 @@ export interface DraftSource {
   messages: { fromBoard: boolean; authorName: string; body: string }[];
   /** What retrieval searches for: the subject and the owner's own words. */
   query: string;
+  /** What the request's author may open now (live membership and units). */
+  audience: Audience;
 }
 
 export async function loadDraftSource(
@@ -33,6 +35,7 @@ export async function loadDraftSource(
       where: { id: requestId, buildingId: board.buildingId },
       select: {
         subject: true,
+        authorId: true,
         messages: {
           orderBy: { createdAt: "desc" },
           take: DRAFT_MESSAGES,
@@ -42,6 +45,7 @@ export async function loadDraftSource(
     }),
   );
   if (!request) return null;
+  const audience = await recipientAudience(board, request.authorId);
   const messages = request.messages.reverse().map((m) => ({
     fromBoard: m.isBoardReply,
     authorName: m.authorName,
@@ -52,18 +56,44 @@ export async function loadDraftSource(
     subject: request.subject,
     messages,
     query: [request.subject, ...ownerWords].join("\n").slice(0, 2_000),
+    audience,
   };
 }
+
+/**
+ * The author's live view of the building's documents: everything when on
+ * the board; else published owners' documents and their own units'
+ * letters. A former member (or a deleted account) sees owners' documents
+ * only, which is what the reply's chips would still open for nobody else.
+ */
+async function recipientAudience(board: BoardViewer, authorId: string | null): Promise<Audience> {
+  if (!authorId) return { all: false, unitIds: [] };
+  const membership = await withUser(board, (tx) =>
+    tx.membership.findFirst({
+      where: { buildingId: board.buildingId, userId: authorId, status: "active" },
+      select: { role: true, units: { select: { unitId: true } } },
+    }),
+  );
+  if (membership?.role === "board") return { all: true };
+  return { all: false, unitIds: membership?.units.map((u) => u.unitId) ?? [] };
+}
+
+/** A retrieved passage with whether the reply's recipient may open it. */
+export type DraftPassage = RetrievedPassage & { recipientVisible: boolean };
 
 export type StartDraftResult =
   | { ok: false; code: "over_budget" | "building_over_budget" }
   | { ok: true; kind: "not_found" }
-  | { ok: true; kind: "draft"; callId: string; passages: RetrievedPassage[] };
+  | { ok: true; kind: "draft"; callId: string; passages: DraftPassage[] };
 
 /**
- * Retrieval as the board (it may cite board-only passages; the composer
- * warns before such a reply is sent) and the budget reservation, in one
- * transaction. Nothing above the relevance floor ⇒ no model call, no charge.
+ * Retrieval as the board and the budget reservation, in one transaction.
+ * By default only passages the request's author may open are candidates
+ * (B-2): a reply never quotes a neighbour's letter or a board-only minute
+ * by accident. With `includeHidden` the board asked explicitly to search
+ * everything it sees; each passage then says whether the author can open
+ * it and the composer warns before such a reply is sent. Nothing above the
+ * relevance floor ⇒ no model call, no charge.
  */
 export async function startDraft(
   board: BoardViewer,
@@ -76,15 +106,22 @@ export async function startDraft(
     estimateMicroUsd: number;
     idempotencyKey: string;
     limits: ChatLimits;
+    audience: Audience;
+    includeHidden: boolean;
   },
 ): Promise<StartDraftResult> {
   return withUser(board, async (tx) => {
-    const passages = await searchInTx(tx, board, {
+    const found = await searchInTx(tx, board, {
       question: input.query,
       vector: input.vector,
       minSimilarity: input.minSimilarity,
+      audience: input.includeHidden ? undefined : input.audience,
     });
-    if (passages.length === 0) return { ok: true, kind: "not_found" };
+    if (found.length === 0) return { ok: true, kind: "not_found" };
+    const passages = found.map((p) => ({
+      ...p,
+      recipientVisible: audienceSees(input.audience, p),
+    }));
     const callId = await tryReserve(tx, board, input);
     if (!callId) return { ok: false, code: await overBudgetScope(tx, board, input) };
     return { ok: true, kind: "draft", callId, passages };

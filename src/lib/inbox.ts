@@ -38,10 +38,17 @@ export type DraftErrorCode =
   | "internal";
 
 /** Server-sent events of POST /api/b/:building/requests/:id/draft. */
+/**
+ * A source of a drafted reply: the lens row plus whether the request's
+ * author may open it (B-2). Retrieval offers only such passages unless the
+ * board asked to include hidden ones; the composer warns for any `false`.
+ */
+export type DraftPassage = LensPassage & { recipientVisible: boolean };
+
 export type DraftEvent =
   /** The owner's text looked like instructions for an AI (it was treated as data). */
   | { type: "meta"; injectionSuspected: boolean }
-  | { type: "sources"; passages: LensPassage[] }
+  | { type: "sources"; passages: DraftPassage[] }
   | { type: "delta"; text: string }
   /** The marker goes at the end of the text received so far. */
   | { type: "citation"; citation: Citation }
