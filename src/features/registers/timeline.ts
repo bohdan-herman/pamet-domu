@@ -1,7 +1,12 @@
 import type { Equipment } from "@/lib/extraction";
+import { daysUntil } from "@/lib/format";
 import type { InspectionDto } from "@/server/dal/registers";
 
-export type Mark = "done" | "due" | "overdue";
+/** done, due later, due within 7 days (C§25 warning), overdue. */
+export type Mark = "done" | "due" | "soon" | "overdue";
+
+/** A due date this close is a warning (C§25). */
+const SOON_DAYS = 7;
 
 export interface TimelineRow {
   equipment: Equipment;
@@ -53,7 +58,11 @@ export function inspectionTimeline(rows: InspectionDto[], today: string): Timeli
     const overdue = latest.nextDueOn !== null && latest.nextDueOn < today;
     if (latest.nextDueOn) {
       const month = latest.nextDueOn.slice(0, 7);
-      const kind: Mark = overdue ? "overdue" : "due";
+      const kind: Mark = overdue
+        ? "overdue"
+        : daysUntil(today, latest.nextDueOn) <= SOON_DAYS
+          ? "soon"
+          : "due";
       // An overdue date before the window still shows, in this month.
       const shown = inWindow.has(month) ? month : overdue ? now : null;
       if (shown) {

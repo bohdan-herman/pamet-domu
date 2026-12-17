@@ -2,7 +2,9 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { SubmitOnChange } from "@/components/ui/submit-on-change";
 import { buildingPageTitle } from "@/features/buildings/page-title";
+import { SlashFocus } from "@/features/registers/components/slash-focus";
 import { ResolutionSearch } from "@/features/registers/schemas";
 import { pageLocale } from "@/i18n/locale";
 import { RULE_TOPICS } from "@/lib/extraction";
@@ -32,11 +34,12 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
   const base = `/${locale}/b/${buildingId}`;
   const viewer = await memberOnPage(locale, buildingId, `${base}/registers/resolutions`);
   const search = ResolutionSearch.parse(await searchParams);
-  const filtered = Boolean(search.topic ?? search.year);
+  const filtered = Boolean(search.topic ?? search.year ?? search.q);
   const [rows, t, x] = await Promise.all([
     listResolutions(viewer, {
       ...(search.topic ? { topic: search.topic } : {}),
       ...(search.year ? { year: search.year } : {}),
+      ...(search.q ? { q: search.q } : {}),
       showSuperseded: search.superseded === "1",
     }),
     getTranslations({ locale, namespace: "Registers" }),
@@ -50,7 +53,26 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
   return (
     <div className="flex max-w-wide flex-col gap-6">
       <h1 className="text-heading font-semibold md:text-page">{t("resolutionsTitle")}</h1>
-      <form className="flex flex-wrap items-end gap-3" role="search">
+      <form method="get" className="flex flex-wrap items-end gap-3" role="search">
+        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+          <span className="field-label">{t("search")}</span>
+          <span className="flex gap-2">
+            <input
+              id="resolutions-q"
+              name="q"
+              type="search"
+              defaultValue={search.q ?? ""}
+              maxLength={100}
+              aria-keyshortcuts="/"
+              placeholder={t("searchPlaceholder")}
+              className="input"
+            />
+            <button type="submit" className="btn btn-secondary">
+              {t("searchButton")}
+            </button>
+          </span>
+        </label>
+        <SlashFocus target="resolutions-q" />
         <label className="flex flex-col gap-1">
           <span className="field-label">{t("topic")}</span>
           <select name="topic" defaultValue={search.topic ?? ""} className="input">
@@ -73,7 +95,7 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
             ))}
           </select>
         </label>
-        <label className="flex h-10 items-center gap-2 text-sm">
+        <label className="flex h-10 items-center gap-2 text-sm pointer-coarse:h-11">
           <input
             type="checkbox"
             name="superseded"
@@ -82,14 +104,24 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
           />
           {t("showSuperseded")}
         </label>
-        <button type="submit" className="btn btn-secondary">
-          {t("apply")}
-        </button>
+        <noscript>
+          <button type="submit" className="btn btn-ghost">
+            {t("apply")}
+          </button>
+        </noscript>
+        <SubmitOnChange />
+        {filtered ? (
+          <Link href={`${base}/registers/resolutions`} className="btn btn-quiet">
+            {t("clearFilters")}
+          </Link>
+        ) : null}
       </form>
 
       {rows.length === 0 ? (
         filtered ? (
-          <p className="text-ink-muted">{t("noResults")}</p>
+          <p className="text-ink-muted">
+            {typeset(locale, search.q ? t("noResultsQuery", { q: search.q }) : t("noResults"))}
+          </p>
         ) : (
           <div className="flex flex-col items-start gap-3">
             <p className="text-ink-muted">

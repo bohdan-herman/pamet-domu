@@ -43,7 +43,15 @@ export interface ResolutionFilters {
   /** Meetings on or after this ISO date (MCP list_resolutions). */
   since?: string;
   showSuperseded?: boolean;
+  /**
+   * Words that must all appear in the number, title or text (QA GAP-1),
+   * case-insensitive; at most eight words are used.
+   */
+  q?: string;
 }
+
+const searchWords = (q: string | undefined) =>
+  (q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
 
 /** Newest meeting first; the page groups them by meeting. At most 500 (C§5). */
 export async function listResolutions(
@@ -67,6 +75,13 @@ export async function listResolutions(
             ? { meetingDate: { gte: new Date(`${filters.since}T00:00:00Z`) } }
             : {}),
         ...(filters.showSuperseded ? {} : { supersededById: null }),
+        AND: searchWords(filters.q).map((word) => ({
+          OR: [
+            { number: { contains: word, mode: "insensitive" as const } },
+            { title: { contains: word, mode: "insensitive" as const } },
+            { text: { contains: word, mode: "insensitive" as const } },
+          ],
+        })),
       },
       orderBy: [{ meetingDate: "desc" }, { entityKey: "asc" }],
       take: 500,

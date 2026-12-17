@@ -61,7 +61,10 @@ test("the board reviews an inspection report; owners see the next inspection", a
   // the inspections register
   await page.goto(`${buildingPath}/registers/inspections`);
   // the timeline from 1024 px, the list grouped by month below (04-screens § 9)
-  await expect(page.getByText("Plyn").filter({ visible: true }).first()).toBeVisible();
+  // (scoped to the calendar: the equipment filter lists "Plyn" as an option too)
+  await expect(
+    page.locator("section").getByText("Plyn").filter({ visible: true }).first(),
+  ).toBeVisible();
   await expectAccessible(page);
 
   // owners: the next inspection only, and no review or contracts
