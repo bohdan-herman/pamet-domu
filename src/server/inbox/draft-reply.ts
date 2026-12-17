@@ -148,16 +148,32 @@ export async function* runDraft(
   const latencyMs = Date.now() - begun;
 
   if (!final) {
-    // Failed, or the board member pressed [Zastavit]: nothing is known about
-    // usage, so the reservation is released (C§24: "Můžete odpovědět sami").
-    if (!signal.aborted) {
-      log.warn("draft.model.error", {
-        errorName: failure instanceof Error ? failure.name : "unknown",
+    if (signal.aborted) {
+      // [Zastavit] or a closed connection: the model was called and its
+      // tokens are billed, so the estimate is charged, as in the chat
+      // (security re-check N1). A stop is never free.
+      await settleAiCall(board, started.callId, {
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        costMicroUsd: DRAFT_SETTINGS.estimateMicroUsd,
         latencyMs,
+        stopReason: "aborted",
+        refusalCategory: null,
       });
+      log.info("draft.stopped", { latencyMs });
+      yield { type: "done" };
+      return;
     }
+    // The call failed: nothing is known about usage, so the reservation is
+    // released (C§24: "Můžete odpovědět sami").
+    log.warn("draft.model.error", {
+      errorName: failure instanceof Error ? failure.name : "unknown",
+      latencyMs,
+    });
     await releaseAiCall(board, started.callId);
-    if (!signal.aborted) yield { type: "error", code: "unavailable", requestId: deps.requestId };
+    yield { type: "error", code: "unavailable", requestId: deps.requestId };
     yield { type: "done" };
     return;
   }

@@ -3,9 +3,12 @@
 // C1: the board member repeats a drafted reply's key after it settled.
 // H1: another member asks with someone else's chat key.
 // Each replay is refused before the model is called, and no counter moves.
+// Re-check N1: a draft stopped mid-stream is charged its estimate.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DRAFT_SETTINGS } from "@/server/ai/models";
 import type { BoardViewer } from "@/server/auth/guards";
+import type { ChatModel } from "@/server/chat/model";
 import { createRequest } from "@/server/dal/requests";
 import { runChat } from "@/server/chat/stream";
 import { runDraft } from "@/server/inbox/draft-reply";
@@ -133,5 +136,56 @@ describe("H1: someone else's chat key", () => {
     expect(replay.events).toContainEqual(
       expect.objectContaining({ type: "error", code: "conflict" }),
     );
+  });
+});
+
+describe("N1: a drafted reply stopped mid-stream", () => {
+  it("is charged the reservation's estimate, never released at 0", async () => {
+    const key = randomUUID();
+    const controller = new AbortController();
+    const model: ChatModel = {
+      async *stream(_request, signal) {
+        yield { type: "text", text: "Dobrý den, " };
+        // Like the SDK: the stream throws once the signal aborts.
+        await new Promise((_resolve, reject) => {
+          if (signal.aborted) reject(new Error("AbortError"));
+          signal.addEventListener("abort", () => reject(new Error("AbortError")));
+        });
+      },
+    };
+    const spent = async () =>
+      Number(
+        (
+          await ownerQuery<{ spent: string }>(
+            `select spent_micro_usd::text as spent from budget_counters
+              where scope = 'building_month' and building_id = $1
+                and period_start = date_trunc('month', now() at time zone 'Europe/Prague')::date`,
+            [w.buildingA],
+          )
+        )[0]?.spent ?? 0,
+      );
+    const before = await spent();
+    const events: DraftEvent[] = [];
+    for await (const event of runDraft(
+      chatDepsFor(model),
+      memberOf(w, "board") as BoardViewer,
+      { requestId, idempotencyKey: key, locale: "cs", includeHidden: false },
+      controller.signal,
+    )) {
+      events.push(event);
+      if (event.type === "delta") controller.abort();
+    }
+    expect(events.at(-1)).toEqual({ type: "done" });
+    const [call] = await ownerQuery<{ status: string; cost: string; stop: string }>(
+      `select status::text, cost_micro_usd::text as cost, stop_reason as stop from ai_calls
+        where idempotency_key = $1`,
+      [`draft:${w.users.board}:${key}`],
+    );
+    expect(call).toEqual({
+      status: "settled",
+      cost: String(DRAFT_SETTINGS.estimateMicroUsd),
+      stop: "aborted",
+    });
+    expect(await spent()).toBe(before + DRAFT_SETTINGS.estimateMicroUsd);
   });
 });
