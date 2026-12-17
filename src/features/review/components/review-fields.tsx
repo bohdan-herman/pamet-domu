@@ -301,12 +301,13 @@ export function ReviewFields({
                 {row.status === "pending" ? (
                   <p className="text-caption text-ink-muted">{row.detail}</p>
                 ) : null}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {/* Four actions fit 343 px on phones (design review M8, p-1). */}
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2">
                   {row.status === "pending" && editing !== row.id ? (
                     <>
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
+                        className="btn btn-secondary btn-sm max-sm:px-2"
                         onClick={() => decide(row, "confirm")}
                       >
                         <Check aria-hidden strokeWidth={1.75} />
@@ -314,7 +315,7 @@ export function ReviewFields({
                       </button>
                       <button
                         type="button"
-                        className="btn btn-quiet btn-sm"
+                        className="btn btn-quiet btn-sm max-sm:px-2"
                         onClick={() => setEditing(row.id)}
                       >
                         <Pencil aria-hidden strokeWidth={1.75} />
@@ -322,7 +323,7 @@ export function ReviewFields({
                       </button>
                       <button
                         type="button"
-                        className="btn btn-quiet btn-sm"
+                        className="btn btn-quiet btn-sm max-sm:px-2"
                         onClick={() => decide(row, "reject")}
                       >
                         <X aria-hidden strokeWidth={1.75} />
@@ -349,7 +350,7 @@ export function ReviewFields({
                   {row.href && row.page ? (
                     <a
                       href={row.href}
-                      className="btn btn-quiet btn-sm"
+                      className="btn btn-quiet btn-sm max-sm:px-2"
                       aria-label={fill(labels.openPage, { page: row.page })}
                     >
                       <FileText aria-hidden strokeWidth={1.75} />

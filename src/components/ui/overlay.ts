@@ -15,6 +15,16 @@ export const popupClass = [
   "data-starting-style:translate-y-2 data-starting-style:opacity-0 data-ending-style:opacity-0",
 ].join(" ");
 
+/**
+ * A dialog that grows (errors, a duplicate line): from 1024 px it hangs
+ * from the top third instead of the centre, so it grows downwards and
+ * never jumps (design review M8, m-15).
+ */
+export const popupTopClass = popupClass.replace(
+  "lg:top-1/2 lg:bottom-auto lg:mx-auto lg:max-w-lg lg:-translate-y-1/2",
+  "lg:top-[12vh] lg:bottom-auto lg:mx-auto lg:max-w-lg lg:max-h-[80dvh]",
+);
+
 /** Sheet and dialog actions: full width on phones (C§1 mobile), right-aligned from 1024 px. */
 export const actionsClass = "flex flex-wrap justify-end gap-3 max-lg:[&>*]:flex-1";
 
