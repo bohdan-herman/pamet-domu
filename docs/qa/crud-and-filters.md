@@ -255,3 +255,113 @@ what RLS hides from her; the status toast counts changed rows only).
 | GAP-1 | design fork | — | Resolution search: handled with the register UI in the design fix pass. |
 | GAP-2 | design fork | — | Contract / inspection sort and filter: design fix pass. |
 | GAP-3 | design fork | — | Conversation list pagination and tie-break: design fix pass. |
+
+## Rerun (2026-12-17, `feat/build` at `7ae4832`)
+
+Independent rerun after the fix pass (`617af5e..7ae4832`), report only: no
+product code changed. Same rules as the first pass (own database
+`pamet_domu_qa`, real data layer as `app_user`, rows seeded as the owner).
+
+**Result:** `pnpm test:qa` — 16 files, **170 tests: 157 pass, 13 fail**. The
+131 tests that existed at `7ae4832` (123 first pass + 8 added by the fix
+pass) all pass; the 39 tests added by this rerun are 26 passing checks and
+13 failing tests that pin the 7 new defects QA-10…QA-16 (each fails on the
+defective result, not on setup).
+
+**Original tests not weakened.** `git diff 617af5e HEAD -- tests/qa` shows,
+for the first-pass files, only: `deadlines.test.ts` "status: only the board…"
+`{ ok: true }` → `{ ok: true, changed: 1 }` (stricter: the result now carries
+the count) plus one added QA-06 test; `documents.test.ts` one added QA-02 test;
+`identity.test.ts` a wrapper that unwraps the new `createBuilding` result
+(throws on `ok: false`, so a refused creation still fails the test). Every
+QA-01…QA-09 `it` body and its expectation is byte-identical to `617af5e`.
+The fix pass added `resolution-search.test.ts` (GAP-1) and
+`conversation-pages.test.ts` (GAP-3).
+
+### Existing rows, rerun
+
+| ID | First pass | Rerun | Evidence (rerun) |
+|---|---|---|---|
+| QA-01 | defect | **fixed** — `vytah`, `VYTAH`, `Výtahu`, `vyt`, `simek`, `ŠIMEK`, `revíze`, `sklepu` find the titles; the text side folds too (`provozuschopny`, `PROVOZUSCH`) | `documents.test.ts` QA-01; `search-rerun.test.ts` › "rerun: drive search folds…" |
+| QA-02 | defect | **fixed** — text matched as word prefixes under RLS; owner never matches hidden text | `documents.test.ts` QA-02 |
+| QA-03 | defect | **fixed** — `%`, `100%`, `_`, `\`, `c:\dok` literal | `documents.test.ts` QA-03; `search-rerun.test.ts` |
+| QA-04 | defect | **fixed** for undecodable cursors; a decodable cursor at year 0000 is a database error → **QA-15** | `inbox.test.ts` QA-04; `cursor-rerun.test.ts` |
+| QA-05 | defect | **fixed** — N counted in SQL per audience: board 37 → 8 + "a dalších 29" (overdue, board-only, pending, day 30 included; day 31, done, dismissed, rejected excluded); owner 28 → 8 + 20 | `deadlines.test.ts` QA-05; `deadlines-rerun.test.ts` |
+| QA-06 | defect | **fixed** | `deadlines.test.ts` QA-06 |
+| QA-07 | defect | **fixed** — the postponed date survives confirm, reset, reject, reset of other fields. Observed (spec question, not a defect): a later *edit* of the extracted "next inspection" no longer reaches the postponed deadline (the flag never clears). Not fixed for demo copies → **QA-14** | `deadlines.test.ts` QA-07; `deadlines-rerun.test.ts` |
+| QA-08 | defect | **fixed** (no cycle, self → `not_found`). Two opposite decisions in parallel deadlock (each locks the other's row) rather than forming a cycle; the trigger is the backstop. New: undoing a supersession leaves the chunks flagged → **QA-16** | `registers.test.ts` QA-08; `supersession-rerun.test.ts` |
+| QA-09 | defect | **fixed** | `identity.test.ts` QA-09 |
+| GAP-1 | gap | **built** — every word in number / title / text, any order, case-insensitive, RLS holds; but diacritic-sensitive → **QA-10**, LIKE wildcards → **QA-11** | `resolution-search.test.ts`; `search-rerun.test.ts` |
+| GAP-2 | gap | **built** — contracts: show (notice ≤ 60 days, auto-renewal, pending) and sort (notice, end, supplier `cs` collation, yearly price), ties by supplier then id; inspections: equipment and state filters, sort by next due. Pure views over the ≤ 500 RLS rows | ext `tests/unit/registers/views.test.ts` (read, not repeated) |
+| GAP-3 | gap | **built** — keyset `(last_message_at desc, id desc)`, ties walked once, a cursor never opens someone else's history, undecodable cursor → no rows | `conversation-pages.test.ts`; year-0000 cursor → **QA-15** |
+| m-21 | design | fixed (not re-walked: covered by `tests/integration/extraction.test.ts`) | — |
+
+### New defects
+
+| ID | Severity | Entity / list | Defect | Test (`tests/qa/…`) |
+|---|---|---|---|---|
+| QA-10 | Medium | Resolutions log search | Diacritic-sensitive: `listResolutions` uses Prisma `contains` (ILIKE). `kolarne` misses "v kolárně", `sklepe` "ve sklepě", `prispevek fondu` "Příspěvek do fondu oprav". The schema's own comment says "diacritics and case ignored"; the drive was fixed for the same defect (QA-01) in the same pass. UI on :8792 (demo, Jana): `kouření` 1, `KOUŘENÍ` 1, `koureni` 0; `zákaz` 1, `zakaz` 0. | `search-rerun.test.ts` › "QA-10 resolutions search is diacritic-sensitive" (3 tests) |
+| QA-11 | Low | Resolutions log search | `%` and `_` are LIKE wildcards (as QA-03 was in the drive): `%` lists every resolution, `k_la` matches "Kola". No leak (RLS holds). UI: `?q=%` → all 19 resolutions Jana may see. | `search-rerun.test.ts` › "QA-11 resolutions search treats % and _ as LIKE wildcards" (2 tests) |
+| QA-12 | Low | Drive search | The title side is one phrase (`unaccent(title) like '%<input>%'`); only the text side splits words. Two title words in another order or not adjacent find the document only if its text holds both: `smlouva vytahu` misses "Smlouva o servisu VÝTAHU"; a document without text (failed scan, upload in progress, scan awaiting transcription) is unfindable that way (`sklepu revize` → "Revize elektroinstalace sklepů"). The resolutions search of the same pass requires every word in any order. UI (demo): `prosinec 2025` 3 documents, `2025 prosinec` 1. | `search-rerun.test.ts` › "QA-12 drive title search is an exact phrase" (2 tests) |
+| QA-13 | Low | Building creation cap | `app.create_building` counts the user's buildings of the last day, then inserts, with no lock: two concurrent creations at four buildings both pass → six. The action's per-user rate limit is the only other bound (Workers rate limits are per location, eventually consistent). Security review M1's cap is a best effort under concurrency. | `building-cap.test.ts` › "QA-13 the daily building cap does not hold for concurrent requests" |
+| QA-14 | Medium | Demo copies ← review | The clone moves `obligations.due_on`, `inspections.next_due_on`, `contracts.next_notice_on` by the days since the story date (M-11) but copies `extracted_fields.value_json` unchanged; any review action in the copy re-derives the document's registers from those fields, so the moved dates jump back to the template's. The template keeps the November gas report in review so the visitor confirms it (brief § 9): its two defect deadlines (2027-01-31 in the template) and next inspection then land `today − 2026-11-15` days early — 32 days today, overdue within weeks. (Also: the clone does not copy `obligations.due_on_set_by_board`, added after the clone function; the template has no postponed deadline today.) | `demo-rederive.test.ts` › "QA-14 a review action in a demo copy undoes the clone's date shift" |
+| QA-15 | Low | Drive / inbox load-more, Ask history (and MCP `list_documents`, same decoder) | A cursor that decodes (`z.iso.datetime()` accepts year 0000) but names an instant Postgres cannot hold ("date/time field value out of range", 22008) raises a database error instead of an empty page or `invalid`; the UI shows the generic failure (no stack). Crafted input only; cf. QA-04. | `cursor-rerun.test.ts` › "QA-15 a cursor at year 0000…" (3 tests) |
+| QA-16 | Medium | Resolutions supersession → answers | "Ano, nahrazuje" sets `superseded_by_id` and marks the old resolution's chunks `superseded` (answers label and down-weight them, ADR 0009). When the new resolution stops existing (the board rejects one of its key fields; re-derivation deletes it; the FK sets the link null), the log shows the old resolution in force again, but nothing clears its chunks' flag: answers keep calling an in-force rule superseded. | `supersession-rerun.test.ts` › "QA-16 a resolution back in force keeps its chunks marked superseded" |
+
+### Matrix and lists: rerun deltas
+
+Rows not listed are unchanged and still pass (131 existing tests).
+
+| Where | Rerun observation | Evidence |
+|---|---|---|
+| Buildings › Create | One after another: five, the sixth `rate_limited`; concurrent → **QA-13** | `building-cap.test.ts` |
+| Drive (DB-owned `created_at`) | 45 uploads through `createUpload` in parallel: the trigger set every time (several share one millisecond); pages `[20, 20, 5]`, each once, equal to SQL `created_at desc, id desc`. `created_at` is `timestamptz(3)`, so the millisecond cursor is exact | `server-time-pages.test.ts` |
+| Inbox (DB-owned `last_activity_at`) | 45 requests through `createRequest` in parallel: `[20, 20, 5]`, each once, SQL order | `server-time-pages.test.ts` |
+| Drive / inbox / Ask cursors | A far-future cursor pages from the newest row under RLS (no error); year 0000 → **QA-15** | `cursor-rerun.test.ts` |
+| Resolutions log | search: **QA-10**, **QA-11** | `search-rerun.test.ts` |
+| Home "Do 30 dní" | real count per audience (see QA-05 above) | `deadlines-rerun.test.ts` |
+| Deadlines › Postpone | survives re-derivation in a real building; not in a demo copy (**QA-14**) | `deadlines-rerun.test.ts`, `demo-rederive.test.ts` |
+| Supersession | **QA-16** | `supersession-rerun.test.ts` |
+| Draft reply retrieval (B-2) | Read: the audience filter in `hybridSearchSql` repeats the owners' RLS predicate on chunks (published, `owners` or the author's units); board author → everything; former member or deleted account → owners' documents only; `includeHidden` marks each source `recipientVisible`. Consistent with `chunks_select`; not re-run (needs embeddings and a budget) | ext `tests/security/unit-letters.test.ts`, `canary-draft.test.ts` |
+| Demo fair use | Recycling only of copies older than 30 minutes and `demo_full` when the cap is still reached: read in `20261217100200`, covered by ext `tests/integration/demo.test.ts` (pamet_domu_test, not run here); `/api/demo/start` maps the hint to `demo_full`, the landing shows it | ext |
+
+Observations (no defect filed):
+
+- **Inspections calendar**: the "latest" inspection of an equipment is the
+  first row of `performed_on desc` with no tie-break; two inspections of one
+  equipment on one day (two lifts inspected together — the equipment enum has
+  one `lift`) collapse into one row whose next due date is heap order, and
+  the other lift's due date never shows. A spec question (one row per lift)
+  more than an ordering bug.
+- **Announcements**: drafts and direct posts get `published_at` from the
+  database clock (trigger), a published draft from the Worker's clock
+  (`new Date()` in `publishAnnouncement`); with clock skew the two could
+  sort out of order. Not observable locally.
+- **QA suite hygiene**: `identity.test.ts` › "purge deletes only expired
+  copies" leaves one live `demo_copies` row per run (6 in `pamet_domu_qa`
+  now); once more than 50 have expired, `listExpiredDemoCopies(50)` (oldest
+  first) may no longer contain the test's fresh row. Purge them now and
+  then, or delete the row in the test.
+
+### UI spot check (rerun, read-only, demo on :8792, persona Jana, owner)
+
+Drive: `výtah` / `vytah` / `VYTAH` 8 documents (title or text), `%` 0, `_` 0,
+`smlouva výtahů` 4, `výtahů smlouva` 4 (the text side carries it),
+`prosinec 2025` 3, `2025 prosinec` 1 (QA-12), `hasicich` 1. The placeholder
+reads "Hledat podle názvu nebo textu". Resolutions: `balkon` 2, `kouření` 1,
+`koureni` 0 (QA-10), `zákaz` 1, `zakaz` 0, `%` 19 = all (QA-11). The board's
+review flow in a copy (QA-14) was not clicked: it writes to the reviewer's
+database.
+
+### Not tested in the rerun, and why
+
+- **Demo clone fair use against a seeded template** and the e2e demo spec:
+  `tests/integration/demo.test.ts` runs on `pamet_domu_test`, reserved for
+  the security reviewer in this session; QA-14 builds its own template in
+  `pamet_domu_qa` instead.
+- **Draft-reply retrieval end to end**: needs the embedder and a reserved
+  budget; read against RLS (above), canaries in `tests/security`.
+- **Contract / inspection views in the browser**: owners do not see
+  contracts and the persona switch to the board writes to the reviewer's
+  database; the views are pure functions with unit tests.
+- **Load-scale lists** and **MCP over HTTP**: as in the first pass.
