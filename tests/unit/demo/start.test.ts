@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DemoPersonaUsers } from "@/lib/demo";
+import { DEMO_STORY_DATE, type DemoPersonaUsers } from "@/lib/demo";
 import { startDemo, type StartDeps } from "@/server/demo/start";
 import { capturedLogger } from "../../support/log";
 
@@ -26,7 +26,7 @@ function deps(overrides: Partial<StartDeps> = {}) {
     deleteUsers: async (ids) => {
       calls.deleted.push(ids);
     },
-    clone: vi.fn(async () => ({ buildingId: "copy", recycled: 1 })),
+    clone: vi.fn(async () => ({ ok: true as const, buildingId: "copy", recycled: 1 })),
     signIn: async (id) => {
       calls.signIn.push(id);
     },
@@ -50,6 +50,7 @@ describe("startDemo", () => {
       personas: USERS,
       ttlHours: 24,
       maxActiveCopies: 5,
+      storyDate: DEMO_STORY_DATE,
     });
     expect(calls.signIn).toEqual(["nj"]);
     expect(calls.deleted).toEqual([]);
@@ -67,6 +68,13 @@ describe("startDemo", () => {
       code: "unavailable",
     });
     expect(createUsers).not.toHaveBeenCalled();
+  });
+
+  it("answers demo_full without a session and deletes the new users when every copy is young (M2)", async () => {
+    const full = deps({ clone: async () => ({ ok: false as const, code: "demo_full" as const }) });
+    expect(await startDemo(full.d)).toEqual({ ok: false, code: "demo_full" });
+    expect(full.calls.signIn).toEqual([]);
+    expect(full.calls.deleted).toEqual([["nj", "np", "nm"]]);
   });
 
   it("deletes the persona users again when the clone or the sign-in fails", async () => {

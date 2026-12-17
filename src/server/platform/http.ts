@@ -16,6 +16,7 @@ export type ErrorCode =
   | "payload_too_large"
   | "range_not_satisfiable"
   | "unavailable"
+  | "demo_full"
   | "internal";
 
 const MESSAGES: Record<ErrorCode, string> = {
@@ -30,6 +31,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   payload_too_large: "The request body is too large.",
   range_not_satisfiable: "The range cannot be satisfied.",
   unavailable: "Try again later.",
+  demo_full: "Every demo copy is in use. Try again in a few minutes.",
   internal: "Internal error.",
 };
 
@@ -45,6 +47,7 @@ const STATUS: Record<ErrorCode, number> = {
   payload_too_large: 413,
   range_not_satisfiable: 416,
   unavailable: 503,
+  demo_full: 503,
   internal: 500,
 };
 

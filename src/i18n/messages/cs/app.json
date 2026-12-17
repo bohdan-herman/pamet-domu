@@ -14,6 +14,7 @@
     "startingSlow": "Ještě chvilku – kopírujeme dokumenty, odpovědi a termíny domu.",
     "turnstile": "Ověření, že nejste robot (Cloudflare)",
     "rateLimited": "Z této sítě se právě spustilo příliš mnoho dem. Zkuste to prosím za minutu.",
+    "full": "Všechny kopie dema jsou právě obsazené. Zkuste to prosím za pár minut.",
     "error": "Demo se nepodařilo spustit. Zkuste to prosím znovu za minutu.",
     "retry": "Zkusit znovu",
     "offline": "Jste offline. Demo potřebuje připojení k internetu.",

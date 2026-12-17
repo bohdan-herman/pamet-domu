@@ -87,6 +87,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
                       startingSlow: t("startingSlow"),
                       turnstile: t("turnstile"),
                       rateLimited: t("rateLimited"),
+                      full: t("full"),
                       error: t("error"),
                       retry: t("retry"),
                       offline: t("offline"),

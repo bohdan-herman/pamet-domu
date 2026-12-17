@@ -19,6 +19,14 @@ export const DemoPersonaKeySchema = z.enum(["jana", "petr", "marek"]);
 /** The persona a fresh copy starts as: the brief's script opens on Jana's phone. */
 export const DEMO_START_PERSONA: DemoPersonaKey = "jana";
 
+/**
+ * The day the template's story is told on (the week after the November 2026
+ * gas inspection): a copy moves its deadlines by the days between this date
+ * and the visitor's day, so the board home always opens on the same calm
+ * mix of upcoming and overdue items (design review M-11).
+ */
+export const DEMO_STORY_DATE = "2026-11-15";
+
 /** How long a copy lives (ADR 0011). */
 export const DEMO_TTL_HOURS = 24;
 

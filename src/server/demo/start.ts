@@ -1,5 +1,10 @@
 import "server-only";
-import { DEMO_START_PERSONA, DEMO_TTL_HOURS, type DemoPersonaUsers } from "@/lib/demo";
+import {
+  DEMO_START_PERSONA,
+  DEMO_STORY_DATE,
+  DEMO_TTL_HOURS,
+  type DemoPersonaUsers,
+} from "@/lib/demo";
 import type { CloneInput, CloneResult, DemoTemplate } from "@/server/dal/demo";
 import type { Logger } from "@/server/platform/logger";
 import { mapTemplateMembers } from "./personas";
@@ -16,7 +21,8 @@ export interface StartDeps {
 }
 
 export type StartResult =
-  { ok: true; buildingId: string; recycled: number } | { ok: false; code: "unavailable" };
+  | { ok: true; buildingId: string; recycled: number }
+  | { ok: false; code: "unavailable" | "demo_full" };
 
 /**
  * "Try the demo" after Turnstile and the rate limit (M7.2): persona users,
@@ -49,10 +55,18 @@ export async function startDemo(deps: StartDeps): Promise<StartResult> {
       personas,
       ttlHours: DEMO_TTL_HOURS,
       maxActiveCopies: deps.maxActiveCopies,
+      storyDate: DEMO_STORY_DATE,
     });
+    if (!result.ok) {
+      // Every copy is younger than the recycling age: nobody else's copy is
+      // taken (security review M2); the users made for this start go again.
+      deps.log.info("demo.full");
+      await deps.deleteUsers(personas.map((persona) => persona.userId));
+      return result;
+    }
     await deps.signIn(first);
     deps.log.info("demo.started", { buildingId: result.buildingId, recycled: result.recycled });
-    return { ok: true, ...result };
+    return result;
   } catch (error) {
     await deps
       .deleteUsers(personas.map((persona) => persona.userId))

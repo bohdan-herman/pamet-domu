@@ -90,14 +90,33 @@ async function personasFor(t: DemoTemplate) {
   return { personas, map, userOf };
 }
 
-const clone = (p: Awaited<ReturnType<typeof personasFor>>, maxActiveCopies = 100) =>
+const STORY_DATE = "2026-11-15";
+
+const cloneResult = (
+  p: Awaited<ReturnType<typeof personasFor>>,
+  maxActiveCopies = 100,
+  storyDate = STORY_DATE,
+) =>
   cloneDemoBuilding({
     templateId: template.templateId,
     map: p.map,
     personas: p.personas,
     ttlHours: 24,
     maxActiveCopies,
+    storyDate,
   });
+
+async function clone(p: Awaited<ReturnType<typeof personasFor>>, maxActiveCopies = 100) {
+  const result = await cloneResult(p, maxActiveCopies);
+  if (!result.ok) throw new Error(result.code);
+  return result;
+}
+
+/** Ages every live copy past the 30-minute recycling floor (security review M2). */
+const ageLiveCopies = () =>
+  ownerQuery(
+    "update demo_copies set created_at = created_at - interval '1 hour' where expires_at > now()",
+  );
 
 const visibleTitles = (userId: string, buildingId: string) =>
   asUser(userId, (c) =>
@@ -120,6 +139,19 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await ownerQuery("update buildings set is_demo_template = false where id = $1", [w.buildingA]);
+});
+
+describe("named job contexts (security review L9)", () => {
+  it("refuses a demo function to another job's context", async () => {
+    await expect(
+      asActor({ k: "job", job: "retention" }, (c) => c.query("select * from app.demo_template()")),
+    ).rejects.toMatchObject({ code: "42501" });
+    await expect(
+      asActor({ k: "job", job: "demo.clone" }, (c) =>
+        c.query("select * from app.purge_retention('365 days')"),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
 });
 
 describe("the demo template", () => {
@@ -251,6 +283,7 @@ describe("a private copy", () => {
         personas: q.personas,
         ttlHours: 24,
         maxActiveCopies: 100,
+        storyDate: STORY_DATE,
       }),
     ).rejects.toThrow(/persona map/);
     // Users already in a building cannot become personas.
@@ -261,6 +294,7 @@ describe("a private copy", () => {
         personas: q.personas,
         ttlHours: 24,
         maxActiveCopies: 100,
+        storyDate: STORY_DATE,
       }),
     ).rejects.toThrow(/persona map/);
   });
@@ -274,15 +308,76 @@ describe("a private copy", () => {
         personas: q.personas,
         ttlHours: 24,
         maxActiveCopies: 100,
+        storyDate: STORY_DATE,
       }),
     ).rejects.toThrow(/not the demo template/);
+  });
+
+  it("moves deadlines by the days since the story date and activity to the clone's moment (M-11)", async () => {
+    const storyDate = "2026-01-01";
+    const result = await cloneResult(await personasFor(template), 100, storyDate);
+    if (!result.ok) throw new Error(result.code);
+    const [shift] = await ownerQuery<{ days: number }>(
+      "select ((now() at time zone 'Europe/Prague')::date - $1::date)::int as days",
+      [storyDate],
+    );
+    const pairs = await ownerQuery<{ template_due: string; copy_due: string }>(
+      `select t.due_on::text as template_due, (c.due_on - $3::int)::text as copy_due
+         from obligations t
+         join obligations c on c.building_id = $2 and c.entity_key is not distinct from t.entity_key
+                           and c.title = t.title
+        where t.building_id = $1`,
+      [w.buildingA, result.buildingId, shift?.days],
+    );
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const pair of pairs) expect(pair.copy_due).toBe(pair.template_due);
+    // Facts quoted from documents stay as written.
+    const [facts] = await ownerQuery<{ same: boolean }>(
+      `select (select array_agg(performed_on order by performed_on) from inspections where building_id = $1)
+            = (select array_agg(performed_on order by performed_on) from inspections where building_id = $2)
+              as same`,
+      [w.buildingA, result.buildingId],
+    );
+    expect(facts?.same).toBe(true);
+    const [latest] = await ownerQuery<{ ago: number }>(
+      `select extract(epoch from now() - max(last_activity_at))::int as ago
+         from requests where building_id = $1`,
+      [result.buildingId],
+    );
+    expect(latest?.ago).toBeGreaterThanOrEqual(0);
+    expect(latest?.ago).toBeLessThan(5);
   });
 });
 
 describe("the cap and the purge", () => {
+  it("never recycles a copy younger than 30 minutes: the demo is full instead (M2)", async () => {
+    // Copies of earlier runs live 24 h and are old enough to recycle: expire
+    // them, so every live copy is a young one.
+    await ownerQuery(
+      `update demo_copies set expires_at = now()
+        where expires_at > now() and created_at < now() - interval '30 minutes'`,
+    );
+    await clone(await personasFor(template));
+    const [live] = await ownerQuery<{ n: number }>(
+      "select count(*)::int as n from demo_copies where expires_at > now()",
+    );
+    const q = await personasFor(template);
+    const fresh = await ownerQuery<{ n: number }>(
+      `select count(*)::int as n from demo_copies
+        where expires_at > now() and created_at > now() - interval '30 minutes'`,
+    );
+    expect(fresh[0]?.n).toBeGreaterThan(0);
+    expect(await cloneResult(q, live?.n ?? 1)).toEqual({ ok: false, code: "demo_full" });
+    const [after] = await ownerQuery<{ n: number }>(
+      "select count(*)::int as n from demo_copies where expires_at > now()",
+    );
+    expect(after?.n).toBe(live?.n);
+  });
+
   it("recycles the oldest copy and purges it with its users and files", async () => {
     const first = await personasFor(template);
     const old = (await clone(first)).buildingId;
+    await ageLiveCopies();
     const second = await personasFor(template);
     const result = await clone(second, 1);
     expect(result.recycled).toBeGreaterThanOrEqual(1);

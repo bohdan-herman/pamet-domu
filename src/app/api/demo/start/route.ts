@@ -60,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
       },
       log,
     });
-    if (!result.ok) return errorResponse("unavailable");
+    if (!result.ok) return errorResponse(result.code);
     if (result.recycled > 0) {
       after(() =>
         jobRunners(env, log)

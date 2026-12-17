@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { DemoPersonaUsers } from "@/lib/demo";
+import { dbErrorInfo } from "@/server/db/errors";
 import { withJob } from "@/server/db/rls";
 import type { TemplateMember } from "@/server/demo/personas";
 import { IngestStepName } from "@/server/queue/messages";
@@ -53,13 +54,19 @@ export interface CloneInput {
   personas: DemoPersonaUsers;
   ttlHours: number;
   maxActiveCopies: number;
+  /** The template's story date (ISO): deadlines move by the days since then. */
+  storyDate: string;
 }
 
-export interface CloneResult {
-  buildingId: string;
-  /** Older copies marked expired to keep the cap (purged right after). */
-  recycled: number;
-}
+export type CloneResult =
+  | {
+      ok: true;
+      buildingId: string;
+      /** Older copies marked expired to keep the cap (purged right after). */
+      recycled: number;
+    }
+  /** Every copy is younger than the recycling age (security review M2). */
+  | { ok: false; code: "demo_full" };
 
 const CloneRow = z.object({ building_id: z.uuid(), recycled: z.number().int() });
 
@@ -67,16 +74,23 @@ const CloneRow = z.object({ building_id: z.uuid(), recycled: z.number().int() })
 export async function cloneDemoBuilding(input: CloneInput): Promise<CloneResult> {
   const from = input.map.map((pair) => pair.from);
   const to = input.map.map((pair) => pair.to);
-  const rows = await withJob(
-    "demo.clone",
-    (tx) =>
-      tx.$queryRaw<unknown[]>`select building_id, recycled
-        from app.clone_demo_building(${input.templateId}::uuid, ${from}::uuid[], ${to}::uuid[],
-               ${JSON.stringify(input.personas)}::jsonb,
-               make_interval(hours => ${input.ttlHours}), ${input.maxActiveCopies})`,
-  );
+  let rows: unknown[];
+  try {
+    rows = await withJob(
+      "demo.clone",
+      (tx) =>
+        tx.$queryRaw<unknown[]>`select building_id, recycled
+          from app.clone_demo_building(${input.templateId}::uuid, ${from}::uuid[], ${to}::uuid[],
+                 ${JSON.stringify(input.personas)}::jsonb,
+                 make_interval(hours => ${input.ttlHours}), ${input.maxActiveCopies},
+                 ${input.storyDate}::date)`,
+    );
+  } catch (error) {
+    if (dbErrorInfo(error).hint === "demo_full") return { ok: false, code: "demo_full" };
+    throw error;
+  }
   const row = CloneRow.parse(rows[0]);
-  return { buildingId: row.building_id, recycled: row.recycled };
+  return { ok: true, buildingId: row.building_id, recycled: row.recycled };
 }
 
 export interface ExpiredCopy {

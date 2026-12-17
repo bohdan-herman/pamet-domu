@@ -14,12 +14,22 @@ export interface TryDemoLabels {
   startingSlow: string;
   turnstile: string;
   rateLimited: string;
+  full: string;
   error: string;
   retry: string;
   offline: string;
 }
 
-type Phase = "idle" | "verifying" | "starting" | "rate_limited" | "error";
+type Phase = "idle" | "verifying" | "starting" | "rate_limited" | "full" | "error";
+
+/** The failure phase of a start the server refused. */
+async function failureOf(response: Response): Promise<Phase> {
+  if (response.status === 429) return "rate_limited";
+  const body: unknown = await response.json().catch(() => null);
+  const full =
+    typeof body === "object" && body !== null && "code" in body && body.code === "demo_full";
+  return full ? "full" : "error";
+}
 
 /**
  * The persona picker's path from the start answer: same-site paths only.
@@ -84,7 +94,7 @@ export function TryDemo({
         window.location.assign(redirect);
         return;
       }
-      setPhase(response.status === 429 ? "rate_limited" : "error");
+      setPhase(response.ok ? "error" : await failureOf(response));
     } catch {
       setPhase("error");
     }
@@ -97,7 +107,7 @@ export function TryDemo({
   };
 
   const busy = phase === "starting";
-  const failed = phase === "rate_limited" || phase === "error";
+  const failed = phase === "rate_limited" || phase === "full" || phase === "error";
 
   return (
     <div className="flex w-full flex-col items-start gap-3 sm:w-auto">
@@ -121,6 +131,7 @@ export function TryDemo({
           <p className="text-ink-muted">{slow ? labels.startingSlow : labels.starting}</p>
         ) : null}
         {phase === "rate_limited" ? <Alert tone="danger">{labels.rateLimited}</Alert> : null}
+        {phase === "full" ? <Alert tone="danger">{labels.full}</Alert> : null}
         {phase === "error" ? <Alert tone="danger">{labels.error}</Alert> : null}
         {!online ? (
           <p id="try-demo-offline" className="text-ink-muted">
