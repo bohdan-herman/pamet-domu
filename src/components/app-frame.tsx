@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountMenu, type AccountMenuLabels } from "@/components/account-menu";
+import { NavKeys } from "@/components/nav-keys";
 import { NavLink } from "@/components/nav-link";
 import { Wordmark } from "@/components/wordmark";
 import { signOut } from "@/features/auth/actions";
@@ -219,6 +220,8 @@ export function AppFrame({
         {labels.skip}
       </a>
 
+      <NavKeys base={base} board={isBoard} />
+
       {/* Sidebar (≥ 1280 px) */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-4 border-r border-line bg-surface px-3 py-4 xl:flex">
         <div className="px-2.5">
@@ -285,15 +288,18 @@ export function AppFrame({
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        {demo?.strip}
-        {/* Phone top bar */}
-        <header className="sticky top-0 z-(--z-nav) flex h-(--topbar-height) items-center justify-between gap-3 border-b border-line bg-canvas pr-1 pl-4 md:hidden">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{building.name}</p>
-            <p className="truncate text-caption text-ink-muted">{labels.role}</p>
-          </div>
-          {account("bar")}
-        </header>
+        {/* The demo strip stays in view with the phone top bar (C§26; M8 m-17). */}
+        <div className="max-md:sticky max-md:top-0 max-md:z-(--z-nav)">
+          {demo?.strip}
+          {/* Phone top bar */}
+          <header className="flex h-(--topbar-height) items-center justify-between gap-3 border-b border-line bg-canvas pr-1 pl-4 md:hidden">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{building.name}</p>
+              <p className="truncate text-caption text-ink-muted">{labels.role}</p>
+            </div>
+            {account("bar")}
+          </header>
+        </div>
         <header className="hidden items-baseline border-b border-line px-6 py-3 md:flex xl:hidden">
           <p className="text-sm font-semibold">{building.name}</p>
           <p className="ml-3 text-caption text-ink-muted">{labels.summary}</p>
