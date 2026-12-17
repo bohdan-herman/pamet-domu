@@ -53,8 +53,10 @@ export async function queueTemplateIngestion(
  * "Potvrdit ověřené" on every processed template document, and "reviewed"
  * where nothing is left pending. Fields the verifier could not confirm
  * stay pending: the copies' review queue then has real work to show.
+ * Documents in `keepInReview` are left untouched, so every copy's board
+ * opens on one document waiting in "Ke kontrole" (design review M-11).
  */
-export async function finalizeTemplate(): Promise<{
+export async function finalizeTemplate(keepInReview: readonly string[] = []): Promise<{
   documents: number;
   confirmed: number;
   deadlines: number;
@@ -65,6 +67,7 @@ export async function finalizeTemplate(): Promise<{
   let confirmed = 0;
   let deadlines = 0;
   for (const item of queue) {
+    if (keepInReview.includes(item.documentId)) continue;
     const result = await confirmVerified(board, item.documentId);
     if (!result.ok) continue;
     confirmed += result.fieldIds.length;

@@ -213,7 +213,8 @@
       "published": false,
       "provenance": "synthetic",
       "sourceNote": null,
-      "seeded": false
+      "seeded": false,
+      "demoReview": true
     }
   ]
 }

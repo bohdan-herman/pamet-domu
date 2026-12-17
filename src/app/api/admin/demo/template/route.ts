@@ -4,7 +4,11 @@ import { getEnv } from "@/server/platform/env";
 import { errorResponse, rejectUnlessAdmin } from "@/server/platform/http";
 import { withinLimit } from "@/server/platform/ratelimit";
 
-const Body = z.object({ action: z.enum(["ingest", "finalize"]) });
+const Body = z.object({
+  action: z.enum(["ingest", "finalize"]),
+  /** Template documents `finalize` leaves in review (design review M-11). */
+  keepInReview: z.array(z.uuid()).max(20).default([]),
+});
 
 /**
  * Operator steps of `pnpm seed:demo` (M7.1, docs/infra/cloudflare.md):
@@ -26,7 +30,7 @@ export async function POST(request: Request): Promise<Response> {
       ? await queueTemplateIngestion(async (message) => {
           await env.INGEST_QUEUE.send(message);
         }).then((queued) => (queued === null ? null : { queued }))
-      : await finalizeTemplate();
+      : await finalizeTemplate(body.data.keepInReview);
   if (!result) return errorResponse("not_found");
   return Response.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
 }

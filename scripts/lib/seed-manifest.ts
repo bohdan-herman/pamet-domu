@@ -20,6 +20,12 @@ export const SeedDocument = z
     sourceNote: z.string().max(300).nullable(),
     /** false: not filed by `pnpm db:seed` (the demo and e2e upload it by hand, M4). */
     seeded: z.boolean().optional(),
+    /**
+     * Filed in the demo template but left in review, so every copy's board
+     * has one document in "Ke kontrole" for the demo script's 1:10 step
+     * (design review M-11).
+     */
+    demoReview: z.boolean().optional(),
   })
   .refine((doc) => (doc.visibility === "unit") === (doc.unitLabel !== null), {
     message: "unitLabel is required exactly for unit documents",

@@ -3,7 +3,7 @@
 // objects go wherever `putObject` sends them; then `ingest` runs or queues
 // the ingestion steps. Idempotent: a file already in the building (same
 // SHA-256) is skipped; documents marked `seeded: false` are left for a
-// hand upload.
+// hand upload, except `demoReview` ones when the demo template asks for them.
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -22,6 +22,8 @@ export interface FileCorpusInput {
   /** The board member the documents are uploaded by. */
   userId: string;
   putObject: (key: string, bytes: Uint8Array) => Promise<void>;
+  /** The demo template files `demoReview` documents too (left in review). */
+  includeDemoReview?: boolean;
 }
 
 /** Writes the corpus's documents with a pending `text` step; returns the new ones. */
@@ -29,7 +31,7 @@ export async function fileCorpus(input: FileCorpusInput): Promise<FiledDocument[
   const { db, manifest, buildingId, userId } = input;
   const filed: FiledDocument[] = [];
   for (const doc of manifest.documents) {
-    if (doc.seeded === false) {
+    if (doc.seeded === false && !(input.includeDemoReview && doc.demoReview)) {
       console.log(`${doc.key}: uploaded by hand in the demo, skipped`);
       continue;
     }

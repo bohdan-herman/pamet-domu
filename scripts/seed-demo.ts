@@ -19,15 +19,20 @@
 //     AI_EXTRACT_BATCH=on, extraction through Message Batches).
 //  4. Finalize: the template board confirms every verified field, so the
 //     copies start with confirmed registers and deadlines
-//     (POST /api/admin/demo/template {"action":"finalize"}).
+//     (POST /api/admin/demo/template {"action":"finalize"}), except the
+//     manifest's `demoReview` document (the November 2026 gas report), which
+//     stays in "Ke kontrole" for the demo script's review step (M-11).
+//  5. The story's state on DEMO_STORY_DATE: the two defects due in March
+//     2026 were fixed (done); the January one is still open, so the board
+//     home shows one overdue item among calm upcoming ones.
 //
 // Remote: pnpm db:owner preview pnpm seed:demo --remote preview, with
 // BASE_URL=<the Worker's URL> and ADMIN_JOBS_TOKEN=<its secret> set.
 import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import pg from "pg";
 import { getPlatformProxy } from "wrangler";
 import { postAdmin } from "./lib/admin-client.ts";
@@ -40,7 +45,7 @@ import {
   internalToken,
   type FiledDocument,
 } from "./lib/seed-ingest.ts";
-import { readSeedManifest } from "./lib/seed-manifest.ts";
+import { readSeedManifest, SEED_ROOT } from "./lib/seed-manifest.ts";
 
 const args = process.argv.slice(2);
 const remote = args[0] === "--remote" ? args[1] : undefined;
@@ -80,6 +85,12 @@ async function ensureTemplate(): Promise<{ buildingId: string; users: Record<Mem
       email,
     ]);
     const id = found.rows[0]?.id ?? randomUUID();
+    // Template members never have credentials: an account with a password
+    // under the demo domain was claimed by someone else (security review L5).
+    const claimed = await db.query(`select 1 from auth_accounts where user_id = $1`, [id]);
+    if (claimed.rowCount) {
+      throw new Error(`${email} has credentials; refusing to make it a template member`);
+    }
     if (!found.rows[0]) {
       await db.query(`insert into auth_users (id, name, email) values ($1, $2, $3)`, [
         id,
@@ -143,6 +154,36 @@ async function ensureTemplate(): Promise<{ buildingId: string; users: Record<Mem
   return { buildingId, users };
 }
 
+/** The template's `demoReview` documents, by the manifest files' SHA-256. */
+async function demoReviewIds(buildingId: string): Promise<string[]> {
+  const hashes: string[] = [];
+  for (const doc of manifest.documents) {
+    if (!doc.demoReview) continue;
+    const bytes = await readFile(resolve(SEED_ROOT, doc.file));
+    hashes.push(createHash("sha256").update(bytes).digest("hex"));
+  }
+  const { rows } = await db.query<{ id: string }>(
+    `select id from documents
+      where building_id = $1 and file_sha256 = any($2) and deleted_at is null`,
+    [buildingId, hashes],
+  );
+  return rows.map((row) => row.id);
+}
+
+/**
+ * The template's story on DEMO_STORY_DATE (M-11): the defects due in March
+ * 2026 were fixed; the one due in January is still open. Idempotent.
+ */
+async function settleStory(buildingId: string): Promise<void> {
+  const { rowCount } = await db.query(
+    `update obligations set status = 'done', completed_at = timestamptz '2026-03-20 10:00+01'
+      where building_id = $1 and source = 'defect_fix' and due_on = date '2026-03-31'
+        and status = 'open'`,
+    [buildingId],
+  );
+  console.log(`story: ${rowCount ?? 0} defects marked fixed`);
+}
+
 async function waitForIngestion(filed: FiledDocument[]): Promise<void> {
   const ids = filed.map((f) => f.id);
   for (;;) {
@@ -159,7 +200,10 @@ async function waitForIngestion(filed: FiledDocument[]): Promise<void> {
   }
 }
 
-async function admin(body: { action: "ingest" | "finalize" }): Promise<unknown> {
+async function admin(body: {
+  action: "ingest" | "finalize";
+  keepInReview?: string[];
+}): Promise<unknown> {
   const response = await postAdmin("/api/admin/demo/template", body);
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new Error(`${body.action}: ${response.status} ${JSON.stringify(json)}`);
@@ -179,6 +223,7 @@ try {
         manifest,
         buildingId,
         userId: users.marek,
+        includeDemoReview: true,
         putObject: async (key, bytes) => {
           await env.DOCS_BUCKET.put(key, bytes, {
             httpMetadata: { contentType: "application/pdf" },
@@ -205,6 +250,7 @@ try {
         manifest,
         buildingId,
         userId: users.marek,
+        includeDemoReview: true,
         putObject: async (key, bytes) => {
           const path = join(dir, "object.pdf");
           await writeFile(path, bytes);
@@ -241,7 +287,11 @@ try {
     }
   }
 
-  console.log("finalize:", await admin({ action: "finalize" }));
+  console.log(
+    "finalize:",
+    await admin({ action: "finalize", keepInReview: await demoReviewIds(buildingId) }),
+  );
+  await settleStory(buildingId);
 } finally {
   await db.end();
 }
