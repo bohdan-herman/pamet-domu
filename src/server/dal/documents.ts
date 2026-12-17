@@ -113,11 +113,60 @@ export interface DriveFilters {
 
 export const PAGE_SIZE = 20;
 
-function filterWhere(viewer: BuildingMember, filters: DriveFilters) {
+/** Lower case without diacritics: "VÝTAH" → "vytah" (as cs_simple folds). */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/** At most this many words of a search become full-text terms. */
+const MAX_SEARCH_TERMS = 8;
+
+/**
+ * The text side of a drive search as a tsquery: every word as a prefix,
+ * all required ("revize 2019" → `revize:* & 2019:*`). Letters and digits
+ * only, so the string is always valid; "" when nothing is left.
+ */
+export function driveTsQuery(q: string): string {
+  const words = fold(q).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return [...new Set(words)]
+    .slice(0, MAX_SEARCH_TERMS)
+    .map((w) => `${w}:*`)
+    .join(" & ");
+}
+
+/** A LIKE pattern that matches `text` literally: `%`, `_` and `\` escaped. */
+export const likeLiteral = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
+/**
+ * Ids of the documents a drive search finds (04-screens § 6, "Hledat podle
+ * názvu nebo textu"): the title contains the words regardless of case and
+ * diacritics ("vytah" finds "VÝTAHU"), or the document's text matches every
+ * word as a prefix (cs_simple folds diacritics too). Both sides run under
+ * the viewer's RLS: an owner never matches the text of a chunk she may not
+ * read, nor a document she may not see.
+ */
+async function searchMatches(tx: Tx, viewer: BuildingMember, q: string): Promise<string[]> {
+  const pattern = likeLiteral(fold(q));
+  const tsquery = driveTsQuery(q);
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    select d.id::text as id
+      from public.documents d
+     where d.building_id = ${viewer.buildingId}::uuid and d.deleted_at is null
+       and (lower(public.unaccent(d.title)) like '%' || ${pattern} || '%'
+            or (${tsquery} <> '' and exists (
+                  select 1 from public.chunks c
+                   where c.building_id = d.building_id and c.document_id = d.id
+                     and c.tsv @@ to_tsquery('public.cs_simple', ${tsquery}))))`;
+  return rows.map((row) => row.id);
+}
+
+function filterWhere(viewer: BuildingMember, filters: DriveFilters, matches: string[] | null) {
   return {
     buildingId: viewer.buildingId,
     deletedAt: null,
-    ...(filters.q ? { title: { contains: filters.q, mode: "insensitive" as const } } : {}),
+    ...(matches ? { id: { in: matches } } : {}),
     ...(filters.docType ? { docType: filters.docType } : {}),
     ...(filters.year
       ? {
@@ -137,10 +186,11 @@ const listPage = async (
   viewer: BuildingMember,
   filters: DriveFilters,
   cursor: Cursor | null,
+  matches: string[] | null,
 ): Promise<DrivePage> => {
   const rows = await tx.document.findMany({
     where: {
-      ...filterWhere(viewer, filters),
+      ...filterWhere(viewer, filters, matches),
       ...(cursor
         ? {
             OR: [
@@ -165,6 +215,10 @@ const listPage = async (
   };
 };
 
+/** The search's matches, or null when there is no search. */
+const searchOf = (tx: Tx, viewer: BuildingMember, filters: DriveFilters) =>
+  filters.q ? searchMatches(tx, viewer, filters.q) : Promise.resolve(null);
+
 export interface DrivePage {
   items: DocumentSummary[];
   nextCursor: string | null;
@@ -181,7 +235,9 @@ export async function listDocuments(
   filters: DriveFilters,
   cursor: Cursor | null,
 ): Promise<DrivePage> {
-  return withUser(viewer, (tx) => listPage(tx, viewer, filters, cursor));
+  return withUser(viewer, async (tx) =>
+    listPage(tx, viewer, filters, cursor, await searchOf(tx, viewer, filters)),
+  );
 }
 
 export interface DriveCounts {
@@ -205,10 +261,11 @@ export interface Drive extends DrivePage {
  */
 export async function loadDrive(viewer: BuildingMember, filters: DriveFilters): Promise<Drive> {
   return withUser(viewer, async (tx) => {
-    const page = await listPage(tx, viewer, filters, null);
+    const matches = await searchOf(tx, viewer, filters);
+    const page = await listPage(tx, viewer, filters, null, matches);
     const groups = await tx.document.groupBy({
       by: ["status", "published"],
-      where: filterWhere(viewer, filters),
+      where: filterWhere(viewer, filters, matches),
       _count: { _all: true },
     });
     const years = await tx.$queryRaw<{ year: number }[]>`

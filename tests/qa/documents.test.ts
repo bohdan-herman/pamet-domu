@@ -293,6 +293,14 @@ describe("QA-02 drive search ignores the document text", () => {
     expect(await ids(board(), { q: "kotel" })).toEqual(set("gas"));
     expect(await ids(ownerOf12(), { q: "kotel" })).toEqual(set("gas"));
   });
+
+  it("text matches never reach past RLS: an owner finds only documents she may see", async () => {
+    // Every fixture except the gas report carries "Čl. 1 obecný text".
+    expect(await ids(ownerOf12(), { q: "obecny" })).toEqual(
+      set("liftInspection", "liftContract", "letter12", "insurance", "proxy"),
+    );
+    expect((await ids(board(), { q: "obecny" })).has(d.boardMinutes as string)).toBe(true);
+  });
 });
 
 // ─── counts ────────────────────────────────────────────────────────────────

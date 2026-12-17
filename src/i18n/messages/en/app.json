@@ -352,8 +352,8 @@
   "Documents": {
     "title": "Documents",
     "upload": "Upload a document",
-    "searchLabel": "Search by title",
-    "searchPlaceholder": "Search by title…",
+    "searchLabel": "Search by title or text",
+    "searchPlaceholder": "Search by title or text…",
     "search": "Search",
     "filters": "Filters",
     "filterType": "Type",
