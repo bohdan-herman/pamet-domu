@@ -135,15 +135,12 @@ export async function loadMcpCaller(token: {
       select: { id: true, role: true, units: { select: { unitId: true } } },
     });
     if (!membership) return null;
+    // The counter is the database's own (security review M3): app_user
+    // cannot write day_calls or call_day directly.
     const [connection] = await tx.$queryRaw<{ id: string; dayCalls: number }[]>`
-      update public.mcp_connections
-         set last_used_at = now(),
-             day_calls = case when call_day = current_date then day_calls + 1 else 1 end,
-             call_day = current_date
-       where user_id = ${token.userId}::uuid and building_id = ${token.buildingId}::uuid
-         and client_id = ${token.clientId} and revoked_at is null
-         and date_trunc('second', granted_at) <= to_timestamp(${token.issuedAt}::bigint)
-      returning id, day_calls as "dayCalls"`;
+      select id, day_calls as "dayCalls"
+        from app.count_mcp_call(${token.buildingId}::uuid, ${token.clientId},
+                                ${token.issuedAt}::bigint)`;
     if (!connection) return null;
     return {
       membershipId: membership.id,

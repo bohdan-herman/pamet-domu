@@ -89,7 +89,8 @@ begin
      order by d.created_at asc
      limit greatest((select count(*) from public.demo_copies a where a.expires_at > now())
                     - (p_max_active - 1), 0))
-  update public.demo_copies d set expires_at = now()
+  -- expires_at keeps milliseconds: truncate, so it never rounds past now().
+  update public.demo_copies d set expires_at = date_trunc('milliseconds', now())
     from doomed where d.id = doomed.id;
   get diagnostics v_recycled = row_count;
   select count(*) into v_active from public.demo_copies d where d.expires_at > now();
