@@ -293,18 +293,23 @@ describe("the cap and the purge", () => {
     expect(expired.some((c) => c.buildingId === result.buildingId)).toBe(false);
 
     const deletedFiles: string[] = [];
-    const outcome = await purgeDemoCopies({
-      listExpired: listExpiredDemoCopies,
-      deleteUsers: async (userIds) => {
-        await ownerQuery("delete from auth_users where id = any($1::uuid[])", [userIds]);
+    // The test database lives across runs and recycled copies of earlier
+    // runs are expired too; purge them all, not one batch of the oldest.
+    const outcome = await purgeDemoCopies(
+      {
+        listExpired: listExpiredDemoCopies,
+        deleteUsers: async (userIds) => {
+          await ownerQuery("delete from auth_users where id = any($1::uuid[])", [userIds]);
+        },
+        deleteFiles: async (buildingId) => {
+          deletedFiles.push(buildingId);
+          return 0;
+        },
+        deleteCopy: deleteDemoCopy,
+        log: createLogger({ requestId: "test" }),
       },
-      deleteFiles: async (buildingId) => {
-        deletedFiles.push(buildingId);
-        return 0;
-      },
-      deleteCopy: deleteDemoCopy,
-      log: createLogger({ requestId: "test" }),
-    });
+      10_000,
+    );
     expect(outcome.failed).toBe(0);
     expect(deletedFiles).toContain(old);
     expect(deletedFiles).not.toContain(w.buildingA);
