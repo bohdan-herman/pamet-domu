@@ -42,4 +42,17 @@ describe("gold labels of the seed corpus", () => {
       expect(failures).toEqual([]);
     },
   );
+
+  it.each(manifest.documents.map((d) => [d.key, d.file] as const))(
+    "%s reaches ingestion without its watermark or page footer (design review M8, B-4)",
+    async (_key, file) => {
+      const text = await extractPdfText(new Uint8Array(await readFile(resolve(SEED_ROOT, file))));
+      if (!text.ok) throw new Error(`${file}: ${text.code}`);
+      for (const page of text.pages) {
+        expect(page).not.toContain("SYNTETICKÝ DOKUMENT");
+        expect(page).not.toMatch(/· \d+ \/ \d+\s*$/);
+        expect(page.trim()).not.toBe("");
+      }
+    },
+  );
 });
