@@ -375,6 +375,14 @@
   .table .num {
     @apply text-right;
   }
+
+  /* The demo strip's height, for panels that stick below it (M8 N-3). */
+  .app-frame {
+    --strip-height: 0px;
+  }
+  .app-frame[data-demo] {
+    --strip-height: 1.75rem;
+  }
 }
 
 /* While a QR link's code is read, the invite page shows its loading line

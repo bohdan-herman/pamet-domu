@@ -59,14 +59,15 @@ export function viewInspections(timeline: Timeline, search: InspectionSearch): T
     (search.show === "overdue"
       ? row.overdue
       : search.show === "defects"
-        ? row.latest.defectsCount > 0
+        ? (row.latest?.defectsCount ?? 0) > 0
         : true);
   const rows = timeline.rows.filter(keep);
   if (search.sort === "due") {
     rows.sort(
       (a, b) =>
-        byNullable(a.latest.nextDueOn, b.latest.nextDueOn, (x, y) => x.localeCompare(y)) ||
-        a.equipment.localeCompare(b.equipment),
+        byNullable(a.latest?.nextDueOn ?? null, b.latest?.nextDueOn ?? null, (x, y) =>
+          x.localeCompare(y),
+        ) || a.equipment.localeCompare(b.equipment),
     );
   }
   const kept = new Set(rows.map((r) => r.equipment));

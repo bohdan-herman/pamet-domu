@@ -72,7 +72,7 @@ export function SourcePanel({
           className={tabClass(tab === "lens" || !citation)}
           onClick={() => onTab("lens")}
         >
-          {labels.answer.lens}
+          {labels.panel.lens}
         </button>
         <span className="flex-1" />
         <button
@@ -139,35 +139,36 @@ export function SourcePanel({
               zoom={zoom}
             />
           </div>
-          <div className="flex h-14 shrink-0 items-center gap-2 border-t border-line px-5">
+          {/* Fixed columns, so the prev/next targets never shrink (M8 N-2). */}
+          <div className="grid h-14 shrink-0 grid-cols-[auto_auto_auto_minmax(0,1fr)] items-center gap-1 border-t border-line px-3 md:px-5">
             <button
               type="button"
-              className="btn btn-secondary btn-sm btn-icon"
+              className="btn btn-ghost btn-icon"
               aria-label={labels.panel.prev}
               disabled={citation.n <= 1}
               onClick={() => onSelect(citation.n - 1)}
             >
               <ChevronLeft aria-hidden strokeWidth={1.75} />
             </button>
-            <span className="text-sm whitespace-nowrap tabular-nums">
+            <span className="px-1 text-sm whitespace-nowrap tabular-nums">
               {fill(labels.panel.counter, { n: citation.n, count })}
             </span>
             <button
               type="button"
-              className="btn btn-secondary btn-sm btn-icon"
+              className="btn btn-ghost btn-icon"
               aria-label={labels.panel.next}
               disabled={citation.n >= count}
               onClick={() => onSelect(citation.n + 1)}
             >
               <ChevronRight aria-hidden strokeWidth={1.75} />
             </button>
-            <span className="flex-1" />
             <Link
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm min-w-0 justify-self-end"
               href={`/${locale}/b/${buildingId}/documents/${citation.documentId}?page=${citation.page}&hl=${citation.charStart}-${citation.charEnd}`}
             >
               <FileText aria-hidden strokeWidth={1.75} />
-              {labels.panel.open}
+              <span className="truncate md:hidden">{labels.panel.openShort}</span>
+              <span className="truncate max-md:hidden">{labels.panel.open}</span>
             </Link>
           </div>
         </div>

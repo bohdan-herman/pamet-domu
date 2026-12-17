@@ -16,8 +16,9 @@ const NBSP = " ";
 const WORD_JOINER = "⁠";
 
 const CS_ONE_LETTER_WORD = /(?<=^|[\s(„])([AIKOSUVZaikosuvz]) /g;
-const CS_SPACE_BEFORE_DASH = / – /g;
-const CS_DASH_AT_END = / –(?= |$)/g;
+/** A spaced dash, whichever spaces the source used (messages carry U+00A0 already). */
+const CS_SPACE_BEFORE_DASH = /[ \u00A0]–[ \u00A0]/g;
+const CS_DASH_AT_END = /[ \u00A0]–$/g;
 /** "s. 1", "č. 4", "čl. 14", "p. 2": the abbreviation stays with its number (m-1). */
 const ABBREVIATION_NUMBER = /(?<![\p{L}])(s|p|č|čl|odst)\. (?=\d)/gu;
 const CS_SPACED_DASH = /[  ]–[  ]/;

@@ -33,6 +33,7 @@ const DOT: Record<Mark, string> = {
   due: "size-2.5 rounded-full bg-ink",
   soon: "size-2.5 rounded-full bg-warning",
   overdue: "size-2.5 rounded-full bg-danger",
+  pending: "size-2.5 rounded-full border-2 border-dashed border-ink-muted",
 };
 
 /**
@@ -76,6 +77,10 @@ export default async function InspectionsPage({ params, searchParams }: Props) {
   };
   const source = (r: { documentId: string; sourcePage: number | null }) =>
     `${base}/documents/${r.documentId}${r.sourcePage ? `?page=${r.sourcePage}` : ""}`;
+  const review = (r: { documentId: string }) => `${base}/review/${r.documentId}`;
+  const outcome = (r: { defectsCount: number; result: string }) =>
+    r.defectsCount > 0 ? t("defects", { count: r.defectsCount }) : x(`result.${r.result}`);
+  const linkClass = "text-accent-ink underline decoration-1 underline-offset-2";
 
   if (rows.length === 0) {
     return (
@@ -186,30 +191,37 @@ export default async function InspectionsPage({ params, searchParams }: Props) {
                   );
                 })}
                 <span className="flex flex-col pl-3 text-caption">
-                  <span>
-                    {t("last")} {formatDay(locale, row.latest.performedOn)} ·{" "}
-                    {row.latest.defectsCount > 0
-                      ? t("defects", { count: row.latest.defectsCount })
-                      : x(`result.${row.latest.result}`)}
-                  </span>
-                  <span className="text-ink-muted">
-                    {t("next")}{" "}
-                    <span className={row.overdue ? "font-semibold text-danger-ink" : ""}>
-                      {row.latest.nextDueOn
-                        ? formatDay(locale, row.latest.nextDueOn)
-                        : t("notScheduled")}
-                      {row.overdue ? ` · ${t("overdue")}` : ""}
-                    </span>{" "}
-                    ·{" "}
-                    <Link
-                      className="text-accent-ink underline decoration-1 underline-offset-2"
-                      href={source(row.latest)}
-                    >
-                      {row.latest.sourcePage
-                        ? t("page", { page: row.latest.sourcePage })
-                        : t("source")}
+                  {row.latest ? (
+                    <>
+                      <span>
+                        {t("last")} {formatDay(locale, row.latest.performedOn)} ·{" "}
+                        {outcome(row.latest)}
+                      </span>
+                      <span className="text-ink-muted">
+                        {t("next")}{" "}
+                        <span className={row.overdue ? "font-semibold text-danger-ink" : ""}>
+                          {row.latest.nextDueOn
+                            ? formatDay(locale, row.latest.nextDueOn)
+                            : t("notScheduled")}
+                          {row.overdue ? ` · ${t("overdue")}` : ""}
+                        </span>{" "}
+                        ·{" "}
+                        <Link className={linkClass} href={source(row.latest)}>
+                          {row.latest.sourcePage
+                            ? t("page", { page: row.latest.sourcePage })
+                            : t("source")}
+                        </Link>
+                      </span>
+                    </>
+                  ) : null}
+                  {row.pending ? (
+                    <Link className={linkClass} href={review(row.pending)}>
+                      {t("inReview", {
+                        date: formatDay(locale, row.pending.performedOn),
+                        outcome: outcome(row.pending),
+                      })}
                     </Link>
-                  </span>
+                  ) : null}
                 </span>
               </div>
             ))}
@@ -224,6 +236,7 @@ export default async function InspectionsPage({ params, searchParams }: Props) {
                 <ul className="flex flex-col gap-2 text-sm">
                   {events.map((e) => {
                     const row = timeline.rows.find((r) => r.equipment === e.equipment);
+                    const cited = e.kind === "pending" ? null : row?.latest;
                     return (
                       <li key={`${e.kind}-${e.inspectionId}`} className="flex items-start gap-2">
                         <span aria-hidden className={`mt-1.5 shrink-0 ${DOT[e.kind]}`} />
@@ -237,17 +250,26 @@ export default async function InspectionsPage({ params, searchParams }: Props) {
                             >
                               {e.kind === "done"
                                 ? t("doneOn", { date: formatDay(locale, e.day) })
-                                : t("dueOn", { date: formatDay(locale, e.day) })}
+                                : e.kind === "pending"
+                                  ? t("inReviewShort", { date: formatDay(locale, e.day) })
+                                  : t("dueOn", { date: formatDay(locale, e.day) })}
                             </span>
                           </span>
-                          {row ? (
+                          {e.kind === "pending" && row?.pending ? (
                             <Link
                               className="text-caption text-ink-muted underline-offset-2 hover:underline"
-                              href={source(row.latest)}
+                              href={review(row.pending)}
                             >
-                              {typeset(locale, row.latest.documentTitle)}
-                              {row.latest.sourcePage
-                                ? ` · ${t("page", { page: row.latest.sourcePage })}`
+                              {typeset(locale, row.pending.documentTitle)}
+                            </Link>
+                          ) : cited ? (
+                            <Link
+                              className="text-caption text-ink-muted underline-offset-2 hover:underline"
+                              href={source(cited)}
+                            >
+                              {typeset(locale, cited.documentTitle)}
+                              {cited.sourcePage
+                                ? ` · ${t("page", { page: cited.sourcePage })}`
                                 : ""}
                             </Link>
                           ) : null}

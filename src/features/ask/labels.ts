@@ -66,6 +66,10 @@ export interface AskLabels {
     close: string;
     cited: string;
     open: string;
+    /** The phone sheet's short label for `open` (M8 N-2). */
+    openShort: string;
+    /** The panel's second tab ("What the answer is based on"). */
+    lens: string;
     revoked: string;
     prev: string;
     next: string;

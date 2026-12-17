@@ -87,14 +87,20 @@ export default async function UsagePage({ params }: Props) {
                   </td>
                   <td className="w-full py-2">
                     <span className="flex items-center gap-2">
-                      <span
+                      {/* SVG attributes, not a style attribute: the CSP blocks those (M8 N-7). */}
+                      <svg
                         aria-hidden
-                        className="h-1.5 rounded-full bg-ink-muted"
-                        style={{
-                          width: `${(day.questions / maxQuestions) * 100}%`,
-                          maxWidth: "12rem",
-                        }}
-                      />
+                        className="h-1.5 w-full max-w-48 text-ink-muted"
+                        viewBox="0 0 100 6"
+                        preserveAspectRatio="none"
+                      >
+                        <rect
+                          width={(day.questions / maxQuestions) * 100}
+                          height="6"
+                          rx="3"
+                          fill="currentColor"
+                        />
+                      </svg>
                       <span className="tabular-nums">{day.questions}</span>
                     </span>
                   </td>

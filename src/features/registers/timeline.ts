@@ -2,15 +2,18 @@ import type { Equipment } from "@/lib/extraction";
 import { daysUntil } from "@/lib/format";
 import type { InspectionDto } from "@/server/dal/registers";
 
-/** done, due later, due within 7 days (C§25 warning), overdue. */
-export type Mark = "done" | "due" | "soon" | "overdue";
+/** done, due later, due within 7 days (C§25 warning), overdue; a report still in review. */
+export type Mark = "done" | "due" | "soon" | "overdue" | "pending";
 
 /** A due date this close is a warning (C§25). */
 const SOON_DAYS = 7;
 
 export interface TimelineRow {
   equipment: Equipment;
-  latest: InspectionDto;
+  /** The newest confirmed inspection: the only source of "Naposledy / Příště" (M8 N-4). */
+  latest: InspectionDto | null;
+  /** A newer report still in "Ke kontrole" (board only), never shown as fact. */
+  pending: InspectionDto | null;
   overdue: boolean;
   /** `YYYY-MM` → the mark shown in that month (a due date wins over a done one). */
   marks: Partial<Record<string, Mark>>;
@@ -34,29 +37,46 @@ function addMonths(month: string, n: number): string {
 
 /**
  * The inspections calendar (04-screens § 9.3) from register rows, newest
- * first: per equipment the latest inspection, its next due date and the
- * dots of the 24-month window; for phones the same events by month.
+ * first: per equipment the latest confirmed inspection, its next due date
+ * and the dots of the 24-month window; for phones the same events by month.
+ * An unconfirmed report is never a fact (P5, design review M8 N-4): it adds
+ * only a pending dot in its month and the row's `pending` line.
  */
 export function inspectionTimeline(rows: InspectionDto[], today: string): Timeline {
   const now = today.slice(0, 7);
   const months = Array.from({ length: 24 }, (_, i) => addMonths(now, i - 12));
   const inWindow = new Set(months);
-  const latestOf = new Map<Equipment, InspectionDto>();
-  for (const row of rows) if (!latestOf.has(row.equipment)) latestOf.set(row.equipment, row);
+  const equipments = [...new Set(rows.map((row) => row.equipment))];
 
   const events: Timeline["byMonth"][number]["events"] = [];
   const result: TimelineRow[] = [];
-  for (const [equipment, latest] of latestOf) {
+  for (const equipment of equipments) {
+    const own = rows.filter((r) => r.equipment === equipment);
+    const confirmed = own.filter((r) => r.reviewStatus === "confirmed");
+    const latest = confirmed[0] ?? null;
+    const pending =
+      own.find(
+        (r) => r.reviewStatus === "pending" && (!latest || r.performedOn >= latest.performedOn),
+      ) ?? null;
     const marks: TimelineRow["marks"] = {};
-    for (const row of rows.filter((r) => r.equipment === equipment)) {
+    for (const row of confirmed) {
       const month = row.performedOn.slice(0, 7);
       if (inWindow.has(month)) {
         marks[month] ??= "done";
         events.push({ kind: "done", equipment, day: row.performedOn, inspectionId: row.id });
       }
     }
-    const overdue = latest.nextDueOn !== null && latest.nextDueOn < today;
-    if (latest.nextDueOn) {
+    if (pending && inWindow.has(pending.performedOn.slice(0, 7))) {
+      marks[pending.performedOn.slice(0, 7)] = "pending";
+      events.push({
+        kind: "pending",
+        equipment,
+        day: pending.performedOn,
+        inspectionId: pending.id,
+      });
+    }
+    const overdue = latest?.nextDueOn != null && latest.nextDueOn < today;
+    if (latest?.nextDueOn) {
       const month = latest.nextDueOn.slice(0, 7);
       const kind: Mark = overdue
         ? "overdue"
@@ -70,7 +90,7 @@ export function inspectionTimeline(rows: InspectionDto[], today: string): Timeli
         events.push({ kind, equipment, day: latest.nextDueOn, inspectionId: latest.id });
       }
     }
-    result.push({ equipment, latest, overdue, marks });
+    result.push({ equipment, latest, pending, overdue, marks });
   }
 
   const first = months[0] ?? now;

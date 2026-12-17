@@ -132,7 +132,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
             {t("sameTitle")}
           </h2>
           <p className="mt-3 max-w-reading">{ty(t("sameBody"))}</p>
-          <p className="mt-6 text-sm font-medium">„{t("question")}“</p>
+          <p className="mt-6 text-sm font-medium">{t("quoted", { question: t("question") })}</p>
           <div className="mt-3 grid gap-4 md:grid-cols-2">
             {(
               [

@@ -414,7 +414,7 @@ export function AskView({
   return (
     <div
       data-wide
-      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-var(--topbar-height)-var(--tabbar-height))] md:-mx-6 md:min-h-dvh xl:-mx-10 xl:-mt-8"
+      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-var(--topbar-height)-var(--tabbar-height))] md:-mx-6 md:min-h-dvh xl:-mx-10 xl:-mt-8 xl:-mb-10"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-(--z-sticky) flex h-14 items-center gap-3 border-b border-line bg-canvas/95 px-4 backdrop-blur-sm md:px-6">
@@ -589,7 +589,7 @@ export function AskView({
       {panel && wide ? (
         <aside
           aria-label={labels.panel.label}
-          className="sticky top-0 hidden h-dvh w-[32.5rem] shrink-0 flex-col border-l border-line bg-surface xl:flex"
+          className="sticky top-(--strip-height) hidden h-[calc(100dvh-var(--strip-height))] w-[32.5rem] shrink-0 flex-col border-l border-line bg-surface xl:flex"
         >
           {panelBody}
         </aside>

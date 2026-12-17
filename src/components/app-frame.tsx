@@ -212,7 +212,10 @@ export function AppFrame({
   );
 
   return (
-    <div className="min-h-dvh print:hidden md:grid md:grid-cols-[var(--rail-width)_minmax(0,1fr)] xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
+    <div
+      data-demo={demo ? "" : undefined}
+      className="app-frame min-h-dvh print:hidden md:grid md:grid-cols-[var(--rail-width)_minmax(0,1fr)] xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]"
+    >
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-(--z-overlay) focus:rounded-control focus:bg-raised focus:px-3 focus:py-2"

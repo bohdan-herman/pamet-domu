@@ -20,6 +20,7 @@
     "offline": "You’re offline. The demo needs an internet connection.",
     "specimenLabel": "A sample answer from the demo building",
     "question": "Can I put an air conditioner on my balcony?",
+    "quoted": "“{question}”",
     "answer": "Yes. On 14 June 2021 the assembly allowed outdoor units on balconies as long as they stay inside the railing and condensate does not run down the facade. You have to notify the board in writing beforehand.",
     "sourceResolution": "Resolution 4, assembly of 14 June 2021",
     "sourceBylaws": "Bylaws, art. 14.3",
@@ -626,6 +627,8 @@
         "close": "Close panel",
         "cited": "Cited in the answer · page {page}",
         "open": "Open the whole document",
+        "openShort": "Whole document",
+        "lens": "Evidence",
         "revoked": "This document is no longer available. The answer may have relied on an earlier version.",
         "prev": "Previous source",
         "next": "Next source",
@@ -945,7 +948,9 @@
     "inspectionSort_equipment": "Equipment",
     "inspectionSort_due": "Next due date",
     "last": "Last",
-    "next": "Next"
+    "next": "Next",
+    "inReview": "To review: inspected {date} · {outcome}",
+    "inReviewShort": "to review: inspected {date}"
   },
   "Deadlines": {
     "title": "Deadlines",
