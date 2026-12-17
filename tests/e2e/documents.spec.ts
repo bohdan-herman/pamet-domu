@@ -20,7 +20,9 @@ test("the board uploads, processes and publishes; an owner reads it", async ({ p
   await expectAccessible(page);
 
   const published = await upload(page, drive, "Stanovy SVJ 2024", "Všichni vlastníci");
-  await expect(page.getByRole("list", { name: "Kroky zpracování" })).toBeVisible();
+  // Processing ends locally within seconds; a finished document shows one
+  // line instead of the step bars (design review M8, M-5).
+  await expect(page.getByText(/^Zpracováno\s/)).toBeVisible({ timeout: 30_000 });
   await expectAccessible(page);
   await page.getByRole("button", { name: "Zveřejnit" }).click();
   await expect(page.getByText("Dokument zveřejněn pro 2 jednotky.")).toBeVisible();

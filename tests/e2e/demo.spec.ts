@@ -52,7 +52,7 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   // Jana: the owners' passages, never the board's minutes.
   await ask(page, buildingPath);
   await page.getByRole("button", { name: "Z čeho odpověď vychází" }).click();
-  await expect(page.getByText(/pro vlastníky a pro jednotku 12/)).toBeVisible();
+  await expect(page.getByText(/pro\svlastníky\sa\spro\sjednotku\s12/)).toBeVisible();
   await expect(page.getByText(BOARD_MINUTES)).toHaveCount(0);
   // On a phone the panel is a modal sheet over the strip: close it first.
   await page.getByRole("button", { name: "Zavřít panel" }).click();
@@ -66,7 +66,7 @@ test("a visitor starts the demo, asks as Jana, switches to Marek and sees more e
   // Marek: same question, the board's minutes among the passages too.
   await ask(page, buildingPath);
   await page.getByRole("button", { name: "Z čeho odpověď vychází" }).click();
-  await expect(page.getByText(/jen\spro\svýbor\s–\s\d+\sdokument/)).toBeVisible();
+  await expect(page.getByText(/jen\spro\svýbor:\s\d+\sdokument/)).toBeVisible();
   await expect(page.getByText(BOARD_MINUTES).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
