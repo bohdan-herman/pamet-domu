@@ -149,9 +149,12 @@ export function DeadlineList({
     return (
       // The board edge is rowEdgeClass("board"), written out so the
       // visibility-mark module (and its icons) stays out of this bundle.
+      // The edge gets 10 px of air before the row's first control (N-6); the
+      // id is the review page's link target (m-9).
       <li
         key={r.id}
-        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2.5 sm:flex ${canEdit && !r.forOwners ? "row-edge-board" : ""}`}
+        id={`deadline-${r.id}`}
+        className={`grid scroll-mt-24 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2.5 sm:flex ${canEdit && !r.forOwners ? "row-edge-board pl-3" : ""}`}
       >
         {canEdit && bulk && !isDone ? (
           <input
@@ -164,7 +167,7 @@ export function DeadlineList({
         ) : null}
         <span
           aria-hidden
-          className={`size-2.5 shrink-0 rounded-full max-sm:col-start-1 max-sm:row-start-1 ${DOT[isDone ? "done" : r.tone]}`}
+          className={`mt-1.5 size-2.5 shrink-0 self-start rounded-full max-sm:col-start-1 max-sm:row-start-1 ${DOT[isDone ? "done" : r.tone]}`}
         />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:col-start-2 max-sm:row-start-1">
           <span

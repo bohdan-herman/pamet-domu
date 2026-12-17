@@ -98,7 +98,8 @@ export async function InboxPage({
               labels={labels}
             />
           ) : page.items.length > 0 ? (
-            <p className="flex min-h-80 flex-col items-center justify-center gap-1 text-center text-sm text-ink-muted">
+            // Centred in the pane below the page header (design re-check p-4).
+            <p className="flex min-h-80 flex-col items-center justify-center gap-1 text-center text-sm text-ink-muted xl:min-h-[calc(100dvh-16rem)]">
               {labels.empty.pick}
               <span className="text-caption">{labels.keys.hint}</span>
             </p>

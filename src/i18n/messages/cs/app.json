@@ -852,8 +852,6 @@
     "saveFailed": "Nepodařilo se uložit – zkuste to znovu.",
     "invalidValue": "Tato hodnota nemá správný tvar.",
     "creates": "Po potvrzení vzniknou termíny",
-    "createsOwners": "uvidí i vlastníci",
-    "createsBoard": "jen výbor",
     "partial": "Údaje se z dokumentu nepodařilo vytěžit.",
     "partialRetry": "Zkusit znovu",
     "partialManual": "Údaje můžete doplnit ručně v termínech.",

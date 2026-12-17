@@ -852,8 +852,6 @@
     "saveFailed": "Could not save. Please try again.",
     "invalidValue": "This value does not have the right form.",
     "creates": "Confirming creates these deadlines",
-    "createsOwners": "owners see it too",
-    "createsBoard": "board only",
     "partial": "The fields of this document could not be extracted.",
     "partialRetry": "Try again",
     "partialManual": "You can add deadlines by hand.",

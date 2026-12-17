@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/form-alert";
 import { Toaster } from "@/components/ui/toaster";
 import { buildingPageTitle } from "@/features/buildings/page-title";
+import { VisibilityMark } from "@/features/documents/components/visibility-mark";
 import { obligationSubject } from "@/features/deadlines/subject";
 import { markReviewedAction, retryExtractionAction } from "@/features/review/actions";
 import { ReviewActionButton } from "@/features/review/components/review-action-button";
@@ -125,21 +126,33 @@ export default async function ReviewDocumentPage({ params }: Props) {
               ? t("created")
               : t("creates")}
           </h2>
+          {/* Visibility as marks, created deadlines as links (design review M8 M-9, m-9). */}
           <ul className="flex flex-col gap-1 text-sm">
-            {review.obligations.map((o) => (
-              <li key={`${o.source}-${o.title}-${o.dueOn}`} className="flex flex-wrap gap-x-2">
-                <span>
-                  {dl(`source_${o.source}`, { subject: obligationSubject(x, o.source, o.title) })}
-                </span>
-                <span className="text-ink-muted tabular-nums">{formatDay(locale, o.dueOn)}</span>
-                <span className="text-ink-muted">
-                  · {o.visibility === "owners" ? t("createsOwners") : t("createsBoard")}
-                </span>
-                {o.reviewStatus === "pending" ? (
-                  <span className="badge badge-neutral">{dl("pendingReview")}</span>
-                ) : null}
-              </li>
-            ))}
+            {review.obligations.map((o) => {
+              const subject = typeset(
+                locale,
+                dl(`source_${o.source}`, { subject: obligationSubject(x, o.source, o.title) }),
+              );
+              return (
+                <li key={o.id} className="flex flex-wrap items-center gap-x-2">
+                  {o.reviewStatus === "pending" ? (
+                    <span>{subject}</span>
+                  ) : (
+                    <Link
+                      href={`${base}/deadlines#deadline-${o.id}`}
+                      className="text-accent-ink underline decoration-1 underline-offset-2"
+                    >
+                      {subject}
+                    </Link>
+                  )}
+                  <span className="text-ink-muted tabular-nums">{formatDay(locale, o.dueOn)}</span>
+                  <VisibilityMark
+                    visibility={o.visibility}
+                    label={o.visibility === "owners" ? dl("visOwners") : dl("visBoard")}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}

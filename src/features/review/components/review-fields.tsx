@@ -2,7 +2,14 @@
 
 import { Check, FileText, Pencil, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+} from "react";
 import { toast } from "@/components/ui/toaster";
 import type { Badge, ReviewStatus } from "@/lib/extraction";
 import type { EditInput } from "@/lib/field-value";
@@ -118,6 +125,31 @@ export function ReviewFields({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [active, setActive] = useState(0);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // J / K work from page load (design review M8 m-9): outside the list and
+  // any field, the first press focuses the current row; inside the list
+  // the list's own handler takes over.
+  useEffect(() => {
+    function onPageKey(event: globalThis.KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== "j" && event.key !== "k") return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        (listRef.current?.contains(target) ||
+          target.closest("input, textarea, select, [contenteditable], dialog"))
+      ) {
+        return;
+      }
+      const row = rowRefs.current[active] ?? rowRefs.current.find(Boolean);
+      if (!row) return;
+      event.preventDefault();
+      row.focus();
+    }
+    document.addEventListener("keydown", onPageKey);
+    return () => document.removeEventListener("keydown", onPageKey);
+  }, [active]);
 
   const ordered = [
     ...GROUP_ORDER.flatMap((badge) =>
@@ -128,7 +160,7 @@ export function ReviewFields({
 
   // The toaster keeps three (C§9): the result with its [Zpět] goes last so
   // created deadlines never push it out; they also appear in the
-  // "Po potvrzení vzniknou termíny" list on the page.
+  // "Vytvořené termíny" list on the page.
   function announce(result: ReviewSuccess, undo?: () => void) {
     for (const line of result.deadlines) {
       toast(line, { label: labels.show, onClick: () => router.push(deadlinesHref) });
@@ -239,7 +271,7 @@ export function ReviewFields({
           </div>
         ) : null}
       </div>
-      <ol className="flex flex-col" onKeyDown={onKeyDown} aria-label={labels.fields}>
+      <ol ref={listRef} className="flex flex-col" onKeyDown={onKeyDown} aria-label={labels.fields}>
         {ordered.map((row, index) => {
           const group = row.status === "pending" ? row.badge : "done";
           const header =
@@ -357,7 +389,9 @@ export function ReviewFields({
                       aria-label={fill(labels.openPage, { page: row.page })}
                     >
                       <FileText aria-hidden strokeWidth={1.75} />
-                      {fill(labels.page, { page: row.page })}
+                      {/* Phones: icon + number, so the four actions keep one line (p-1). */}
+                      <span className="max-sm:hidden">{fill(labels.page, { page: row.page })}</span>
+                      <span className="sm:hidden">{row.page}</span>
                     </a>
                   ) : null}
                 </div>

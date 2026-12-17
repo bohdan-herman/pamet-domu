@@ -57,7 +57,8 @@ export async function deadlineRows(
             locale,
             [o.document.title, o.document.page ? r("page", { page: o.document.page }) : null]
               .filter(Boolean)
-              .join(" · "),
+              // "s. 1" stays with the title's last word (design re-check N-6).
+              .join("\u00a0·\u00a0"),
           )
         : null,
       sourceHref: o.document

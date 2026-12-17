@@ -335,21 +335,24 @@ async function HomeSections({
 
   if (isBoard(viewer)) {
     // ≥ 1280: what to act on (ask, deadlines, decisions) | what waits
-    // (review, requests, announcements, spend). Below: one column.
+    // (review, requests, announcements, spend). Below: one column in which
+    // review and requests come before decisions (04§3; design re-check N-8).
     return (
       <>
         <Toaster />
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:items-start xl:gap-12">
-          <div className="flex min-w-0 flex-col gap-8">
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:items-start xl:gap-x-12">
+          <div className="flex min-w-0 flex-col gap-8 xl:col-start-1 xl:row-start-1">
             {askBox}
             {deadlines}
-            {decisions}
           </div>
-          <div className="flex min-w-0 flex-col gap-8">
+          <div className="flex min-w-0 flex-col gap-8 xl:col-start-2 xl:row-span-2 xl:row-start-1">
             {review}
             <HomeRequests locale={locale} viewer={viewer} />
             <HomeAnnouncements locale={locale} viewer={viewer} today={today} />
             <HomeSpend locale={locale} viewer={viewer} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-8 xl:col-start-1 xl:row-start-2">
+            {decisions}
           </div>
         </div>
       </>

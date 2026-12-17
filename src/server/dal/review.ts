@@ -120,6 +120,7 @@ export interface DocumentReview {
   /** extract_* when pass 1 produced nothing (the partial state with a retry). */
   extractionNote: string | null;
   obligations: {
+    id: string;
     source: string;
     title: string;
     dueOn: string;
@@ -180,7 +181,14 @@ export async function loadDocumentReview(
       tx.obligation.findMany({
         where: { documentId },
         orderBy: { dueOn: "asc" },
-        select: { source: true, title: true, dueOn: true, visibility: true, reviewStatus: true },
+        select: {
+          id: true,
+          source: true,
+          title: true,
+          dueOn: true,
+          visibility: true,
+          reviewStatus: true,
+        },
       }),
       tx.resolution.findMany({
         where: {
@@ -227,6 +235,7 @@ export async function loadDocumentReview(
       })),
       extractionNote: step?.lastError ?? null,
       obligations: obligations.map((o) => ({
+        id: o.id,
         source: o.source,
         title: o.title,
         dueOn: o.dueOn.toISOString().slice(0, 10),
