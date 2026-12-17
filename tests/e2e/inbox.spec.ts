@@ -68,6 +68,8 @@ test("owner escalates, the board drafts, edits and sends, the owner reads the re
   await page.getByRole("button", { name: /^Odeslat( odpověď)?$/ }).click();
   await expect(page.getByText("Odeslat návrh beze změn?")).toBeVisible();
   await page.getByRole("button", { name: "Upravit" }).click();
+  // the question fades out (150 ms) before its own Odeslat is gone
+  await expect(page.getByText("Odeslat návrh beze změn?")).toBeHidden();
   await reply.fill(`${await reply.inputValue()}\nMalovat se bude na jaře.`);
   await expect(page.getByText(/Upraveno vámi/)).toBeVisible();
   await page.getByRole("button", { name: /^Odeslat( odpověď)?$/ }).click();
