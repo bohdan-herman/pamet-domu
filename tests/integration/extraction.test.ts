@@ -28,7 +28,7 @@ import { fakeEmbedder } from "@/server/retrieval/embed";
 import { textPdf } from "../../scripts/lib/text-pdf.ts";
 import { ownerQuery } from "../support/db";
 import { disconnect } from "../support/rls-module";
-import { createWorld, type World } from "../support/world";
+import { createWorld, randomHex, type World } from "../support/world";
 
 vi.mock("@/server/db/rls", () => import("../support/rls-module"));
 afterAll(() => disconnect());
@@ -373,5 +373,74 @@ describe("supersession (US-08)", () => {
     // Asked once: answered proposals do not come back.
     const again = await loadDocumentReview(board, w.documents.owners);
     expect(again?.supersession.find((p) => p.resolutionId === current)).toBeUndefined();
+  });
+});
+
+describe("a newer inspection of the same equipment (design review M8 m-21)", () => {
+  // Two gas reports of the building: confirming the newer one closes the
+  // older report's "next inspection" deadline instead of leaving it overdue
+  // beside the new date; another equipment's deadline stays open.
+  async function inspectionReport(equipment: string, performedOn: string, nextDueOn: string) {
+    const documentId = randomUUID();
+    await ownerQuery(
+      `insert into documents (id, building_id, title, doc_type, visibility, published, status,
+         file_key, file_sha256, mime_type, size_bytes, page_count, uploaded_by_id)
+       values ($1, $2, $3, 'inspection_report', 'owners', false, 'review', $4, $5,
+               'application/pdf', 1000, 1, $6)`,
+      [
+        documentId,
+        w.buildingA,
+        `Revize ${equipment} ${performedOn}`,
+        `b/${w.buildingA}/d/${documentId}/v1.pdf`,
+        randomHex(),
+        w.users.board,
+      ],
+    );
+    const fields: [string, string][] = [
+      ["inspection.equipment", JSON.stringify(equipment)],
+      ["inspection.performed_on", JSON.stringify(performedOn)],
+      ["inspection.next_due_on", JSON.stringify(nextDueOn)],
+    ];
+    for (const [ordinal, [fieldKey, value]] of fields.entries()) {
+      await ownerQuery(
+        `insert into extracted_fields (document_id, building_id, entity_type, entity_key, ordinal,
+           field_key, value_json, quote, page_no, verification, verify_detail)
+         values ($1, $2, 'inspection', 'inspection', $3, $4, $5::jsonb, 'q', 1,
+                 'verified_exact', 'x')`,
+        [documentId, w.buildingA, ordinal, fieldKey, value],
+      );
+    }
+    return documentId;
+  }
+
+  const dueOf = async (documentId: string) => {
+    const [row] = await ownerQuery<{ status: string }>(
+      `select status::text from obligations
+        where document_id = $1 and source = 'inspection_due'`,
+      [documentId],
+    );
+    return row?.status;
+  };
+
+  it("closes the older report's deadline when the newer one is confirmed", async () => {
+    const old = await inspectionReport("gas", "2025-11-18", "2026-11-18");
+    const lift = await inspectionReport("lift", "2025-10-01", "2026-10-01");
+    await confirmVerified(board, old);
+    await confirmVerified(board, lift);
+    expect(await dueOf(old)).toBe("open");
+
+    const newer = await inspectionReport("gas", "2026-11-12", "2029-11-12");
+    await confirmVerified(board, newer);
+    expect(await dueOf(old)).toBe("done");
+    expect(await dueOf(newer)).toBe("open");
+    expect(await dueOf(lift)).toBe("open");
+  });
+
+  it("never closes a newer report's deadline when an older one is confirmed later", async () => {
+    const newer = await inspectionReport("electrical", "2026-05-01", "2031-05-01");
+    await confirmVerified(board, newer);
+    const older = await inspectionReport("electrical", "2021-05-01", "2026-05-01");
+    await confirmVerified(board, older);
+    expect(await dueOf(newer)).toBe("open");
   });
 });

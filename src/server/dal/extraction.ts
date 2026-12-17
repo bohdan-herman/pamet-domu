@@ -329,4 +329,44 @@ export async function syncDocumentRegisters(
       });
     }
   }
+
+  for (const i of derived.inspections) {
+    if (i.reviewStatus === "confirmed") {
+      await closeOlderInspectionDeadlines(tx, buildingId, documentId, i);
+    }
+  }
+}
+
+/**
+ * A confirmed inspection replaces the "next inspection" deadline of every
+ * older inspection of the same equipment (design review M8 m-21): the 2026
+ * gas revision was done, so "Příští revize: Plyn" from the 2025 report is
+ * closed instead of staying overdue beside the new date. Only open,
+ * document-derived deadlines of strictly older inspections are touched.
+ */
+async function closeOlderInspectionDeadlines(
+  tx: Tx,
+  buildingId: string,
+  documentId: string,
+  inspection: ReturnType<typeof deriveRegisters>["inspections"][number],
+): Promise<void> {
+  await tx.obligation.updateMany({
+    where: {
+      buildingId,
+      source: "inspection_due",
+      entityKey: "inspection:due",
+      status: "open",
+      documentId: { not: documentId },
+      document: {
+        deletedAt: null,
+        inspections: {
+          some: {
+            equipment: inspection.equipment,
+            performedOn: { lt: new Date(`${inspection.performedOn}T00:00:00Z`) },
+          },
+        },
+      },
+    },
+    data: { status: "done", completedAt: new Date() },
+  });
 }
