@@ -5,7 +5,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BoardViewer, MemberViewer } from "@/server/auth/guards";
-import { createBuilding, getBuildingSummary, listMyBuildings } from "@/server/dal/buildings";
+import {
+  createBuilding as createBuildingResult,
+  getBuildingSummary,
+  listMyBuildings,
+} from "@/server/dal/buildings";
 import {
   createInvite,
   listInvites,
@@ -20,6 +24,13 @@ import { ownerQuery } from "../support/db";
 import { disconnect } from "../support/rls-module";
 
 vi.mock("@/server/db/rls", () => import("../support/rls-module"));
+
+/** A new building's id (the daily cap is tested on its own). */
+async function createBuilding(...args: Parameters<typeof createBuildingResult>): Promise<string> {
+  const created = await createBuildingResult(...args);
+  if (!created.ok) throw new Error(created.code);
+  return created.id;
+}
 afterAll(() => disconnect());
 
 async function newUser(name: string) {
@@ -250,5 +261,17 @@ describe("a second user and the first user's building", () => {
       createInvite(forged, { unitId: null, role: "board", expiresInDays: 1, maxUses: 1 }),
     ).rejects.toThrow();
     expect(await listUnits(board)).toHaveLength(1);
+  });
+});
+
+describe("building creation (security review M1)", () => {
+  it("refuses a sixth building by the same user within a day", async () => {
+    const maker = await newUser("Maker");
+    for (let i = 0; i < 5; i++) await createBuilding(maker, { name: `Dům ${i}` });
+    expect(await createBuildingResult(maker, { name: "Dům 6" })).toEqual({
+      ok: false,
+      code: "rate_limited",
+    });
+    expect(await listMyBuildings(maker)).toHaveLength(5);
   });
 });

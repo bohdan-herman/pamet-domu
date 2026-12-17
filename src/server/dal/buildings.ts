@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { BuildingMember } from "@/server/auth/guards";
+import { dbErrorInfo } from "@/server/db/errors";
 import { withUser, type Viewer } from "@/server/db/rls";
 
 export interface NewBuilding {
@@ -11,16 +12,28 @@ export interface NewBuilding {
 }
 
 /** Creates a building with the caller as its first board member (US-01). */
-export async function createBuilding(viewer: Viewer, input: NewBuilding): Promise<string> {
-  const rows = await withUser(
-    viewer,
-    (tx) => tx.$queryRaw<{ id: string }[]>`
-      select app.create_building(${input.name}::text, ${input.street ?? null}::text,
-        ${input.city ?? null}::text, ${input.postalCode ?? null}::text)::text as id`,
-  );
+export type CreateBuildingResult = { ok: true; id: string } | { ok: false; code: "rate_limited" };
+
+/** A new building with the caller on its board; at most five a day (security review M1). */
+export async function createBuilding(
+  viewer: Viewer,
+  input: NewBuilding,
+): Promise<CreateBuildingResult> {
+  let rows: { id: string }[];
+  try {
+    rows = await withUser(
+      viewer,
+      (tx) => tx.$queryRaw<{ id: string }[]>`
+        select app.create_building(${input.name}::text, ${input.street ?? null}::text,
+          ${input.city ?? null}::text, ${input.postalCode ?? null}::text)::text as id`,
+    );
+  } catch (error) {
+    if (dbErrorInfo(error).hint === "building_limit") return { ok: false, code: "rate_limited" };
+    throw error;
+  }
   const id = rows[0]?.id;
   if (!id) throw new Error("create_building returned no id");
-  return id;
+  return { ok: true, id };
 }
 
 export interface MyBuilding {

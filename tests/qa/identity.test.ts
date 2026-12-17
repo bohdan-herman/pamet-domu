@@ -4,7 +4,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BoardViewer } from "@/server/auth/guards";
-import { createBuilding, getBuildingSummary, listMyBuildings } from "@/server/dal/buildings";
+import {
+  createBuilding as createBuildingResult,
+  getBuildingSummary,
+  listMyBuildings,
+} from "@/server/dal/buildings";
 import { deleteDemoCopy, listExpiredDemoCopies } from "@/server/dal/demo";
 import {
   countInvites,
@@ -33,6 +37,13 @@ import {
 } from "./support/fixtures";
 
 vi.mock("@/server/db/rls", () => import("../support/rls-module"));
+
+/** A new building's id (the daily cap is tested on its own). */
+async function createBuilding(...args: Parameters<typeof createBuildingResult>): Promise<string> {
+  const created = await createBuildingResult(...args);
+  if (!created.ok) throw new Error(created.code);
+  return created.id;
+}
 afterAll(() => disconnect());
 
 async function newUser(name = "Nový uživatel"): Promise<string> {
