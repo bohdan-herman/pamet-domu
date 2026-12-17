@@ -202,7 +202,7 @@ export default async function InspectionsPage({ params, searchParams }: Props) {
                     </span>{" "}
                     ·{" "}
                     <Link
-                      className="text-accent-ink underline-offset-2 hover:underline"
+                      className="text-accent-ink underline decoration-1 underline-offset-2"
                       href={source(row.latest)}
                     >
                       {row.latest.sourcePage

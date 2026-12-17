@@ -308,7 +308,7 @@ async function HomeSections({
                   {res.meetingDate && res.sourcePage ? " · " : null}
                   {res.sourcePage ? (
                     <Link
-                      className="text-accent-ink underline-offset-2 hover:underline"
+                      className="text-accent-ink underline decoration-1 underline-offset-2"
                       href={`${base}/documents/${res.documentId}?page=${res.sourcePage}${
                         res.charStart !== null && res.charEnd !== null
                           ? `&hl=${res.charStart}-${res.charEnd}`

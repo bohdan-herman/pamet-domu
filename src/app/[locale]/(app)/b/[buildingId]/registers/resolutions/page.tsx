@@ -192,7 +192,7 @@ export default async function ResolutionsPage({ params, searchParams }: Props) {
                       ) : null}
                       {r.sourcePage ? (
                         <Link
-                          className="text-accent-ink underline-offset-2 hover:underline"
+                          className="text-accent-ink underline decoration-1 underline-offset-2"
                           href={`${base}/documents/${r.documentId}?page=${r.sourcePage}${
                             r.charStart !== null && r.charEnd !== null
                               ? `&hl=${r.charStart}-${r.charEnd}`
