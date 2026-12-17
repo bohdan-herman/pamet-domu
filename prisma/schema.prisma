@@ -123,6 +123,7 @@ enum BudgetScope {
   building_month
   user_day
   demo_month // M8 M1: every demo copy together (migration 20261217100000)
+  open_month // M8 N2: every building nobody vouched for (not the template, not ai_trusted)
 
   @@map("budget_scope")
 }
@@ -490,6 +491,8 @@ model Building {
   createdById    String?  @map("created_by_id") @db.Uuid
   /// The one template the demo copies are cloned from (M7; SQL: at most one, partial unique index).
   isDemoTemplate Boolean  @default(false) @map("is_demo_template")
+  /// Set by the operator only: the building spends from its own AI month, not the shared open pool (M8 N2).
+  aiTrusted      Boolean  @default(false) @map("ai_trusted")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -784,6 +787,8 @@ model AiCall {
   refusalCategory  String?      @map("refusal_category") @db.VarChar(64)
   idempotencyKey   String       @unique @map("idempotency_key") @db.VarChar(200)
   requestId        String?      @map("request_id") @db.VarChar(64) // log correlation, not a FK
+  /// The shared pool the reservation also counts against (demo_month, open_month), kept for settling (M8 N8).
+  pool             BudgetScope?
   settledAt        DateTime?    @map("settled_at") @db.Timestamptz(6)
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)

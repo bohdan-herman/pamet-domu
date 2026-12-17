@@ -255,7 +255,7 @@ describe("AI budget (ADR 0008)", () => {
     });
   });
 
-  it("releases stale reservations in job context only", async () => {
+  it("charges stale reservations their estimate, in the release job's context only (N1)", async () => {
     await expect(
       asUser(w.users.board, (c) => c.query("select app.release_stale_ai_reservations('0 seconds')")),
     ).rejects.toMatchObject({ code: "42501" });
@@ -270,8 +270,104 @@ describe("AI budget (ADR 0008)", () => {
       c.query<{ n: number }>("select app.release_stale_ai_reservations('0 seconds') as n"),
     );
     expect(released.rows[0]?.n).toBeGreaterThanOrEqual(1);
-    const [call] = await ownerQuery<{ status: string }>("select status from ai_calls where id = $1", [id]);
-    expect(call?.status).toBe("released");
+    // Nobody settled it, so the model may have run: never free (re-check N1).
+    const [call] = await ownerQuery<{ status: string; cost: string; stop: string }>(
+      "select status, cost_micro_usd::text as cost, stop_reason as stop from ai_calls where id = $1",
+      [id],
+    );
+    expect(call).toEqual({ status: "settled", cost: "2000", stop: "stale" });
+  });
+
+  it("settles in job context only as the release job (N11)", async () => {
+    const id = await reserve("board", `test:${randomUUID()}`, 1_000);
+    await asActor({ k: "job", job: "invite-preview" }, (c) =>
+      c.query(`select app.settle_ai_call($1, 999999, 0, 0, 0, 0, null, 'x', null, false)`, [id]),
+    );
+    const [call] = await ownerQuery<{ status: string }>("select status from ai_calls where id = $1", [
+      id,
+    ]);
+    expect(call?.status).toBe("reserved");
+    await asUser(w.users.board, (c) =>
+      c.query(`select app.settle_ai_call($1, 0, 0, 0, 0, 0, null, 'x', null, true)`, [id]),
+    );
+  });
+
+  it("an unvouched building also spends from the shared open pool; a trusted one does not (N2)", async () => {
+    const pool = async () =>
+      (
+        await ownerQuery<{ reserved: string; limit: string }>(
+          `select reserved_micro_usd::text as reserved, limit_micro_usd::text as limit
+             from budget_counters
+            where scope = 'open_month'
+              and period_start = date_trunc('month', now() at time zone 'Europe/Prague')::date`,
+        )
+      )[0];
+    const id = await reserve("board", `test:${randomUUID()}`, 3_000);
+    const [call] = await ownerQuery<{ pool: string | null }>(
+      "select pool::text from ai_calls where id = $1",
+      [id],
+    );
+    expect(call?.pool).toBe("open_month");
+    const before = Number((await pool())?.reserved);
+    expect(before).toBeGreaterThanOrEqual(3_000);
+    // More than the open pool (a quarter of the global month) is refused even
+    // though the building's own month would allow it.
+    const limit = Number((await pool())?.limit);
+    await expect(
+      asUser(w.users.board, (c) =>
+        c.query(
+          `select app.reserve_ai_budget($1, 'classify', 'm', 'classify.v1', $2, $3,
+             null, $4, 10000000000)`,
+          [w.buildingA, limit + 1, `test:${randomUUID()}`, limit * 2],
+        ),
+      ),
+    ).rejects.toMatchObject({ hint: "over_budget" });
+
+    await ownerQuery("update buildings set ai_trusted = true where id = $1", [w.buildingA]);
+    try {
+      const trusted = await reserve("board", `test:${randomUUID()}`, 4_000);
+      const [row] = await ownerQuery<{ pool: string | null }>(
+        "select pool::text from ai_calls where id = $1",
+        [trusted],
+      );
+      expect(row?.pool).toBeNull();
+      expect(Number((await pool())?.reserved)).toBe(before);
+    } finally {
+      await ownerQuery("update buildings set ai_trusted = false where id = $1", [w.buildingA]);
+    }
+    // app_user cannot vouch for a building.
+    await expect(
+      asUser(w.users.board, (c) =>
+        c.query("update buildings set ai_trusted = true where id = $1", [w.buildingA]),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("frees the pool when the reservation's building is gone (N8)", async () => {
+    const id = await asUser(w.users.otherBoard, (c) =>
+      c.query<{ id: string }>(
+        `select app.reserve_ai_budget($1, 'classify', 'm', 'classify.v1', 7000, $2,
+           null, 2000000, 10000000000)::text as id`,
+        [w.buildingB, `test:${randomUUID()}`],
+      ),
+    ).then((r) => r.rows[0]?.id as string);
+    const demoReserved = async () =>
+      Number(
+        (
+          await ownerQuery<{ reserved: string }>(
+            `select reserved_micro_usd::text as reserved from budget_counters
+              where scope = 'demo_month'
+                and period_start = date_trunc('month', now() at time zone 'Europe/Prague')::date`,
+          )
+        )[0]?.reserved,
+      );
+    const before = await demoReserved();
+    // A recycled copy is deleted mid-call: the row loses its building.
+    await ownerQuery("update ai_calls set building_id = null where id = $1", [id]);
+    await asActor({ k: "job", job: "release_reservations" }, (c) =>
+      c.query("select app.release_stale_ai_reservations('0 seconds')"),
+    );
+    expect(await demoReserved()).toBeLessThanOrEqual(before - 7_000);
   });
 });
 
