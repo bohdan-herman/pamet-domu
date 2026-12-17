@@ -32,6 +32,19 @@ export async function ConnectionsPage({
   ]);
   const now = new Date();
 
+  // MCP off and nothing connected: one empty state, no link to a section
+  // that only says "off" (design review M8, m-5).
+  if (!mcpUrl && connections.length === 0) {
+    return (
+      <section aria-labelledby="connections-title" className="flex max-w-md flex-col gap-2">
+        <h2 id="connections-title" className="text-title font-semibold">
+          {typeset(locale, t("offTitle"))}
+        </h2>
+        <p className="text-sm text-ink-muted">{typeset(locale, t("offBody"))}</p>
+      </section>
+    );
+  }
+
   return (
     <div className="flex max-w-content flex-col gap-10">
       <section aria-labelledby="connections-title" className="flex flex-col gap-3">

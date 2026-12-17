@@ -370,7 +370,12 @@ export function AskView({
     if (!turn.questionId) return;
     const idempotencyKey = boardKeys.current.get(turn.questionId) ?? crypto.randomUUID();
     boardKeys.current.set(turn.questionId, idempotencyKey);
-    setEscalation({ questionId: turn.questionId, question: turn.question, idempotencyKey });
+    setEscalation({
+      questionId: turn.questionId,
+      question: turn.question,
+      answered: turn.answer?.status === "complete" && turn.answer.citations.length > 0,
+      idempotencyKey,
+    });
   }
 
   const markSent = (questionId: string, sent: { requestId: string; at: string }) =>

@@ -155,6 +155,7 @@ export default async function DocumentPage({ params, searchParams }: Props) {
               unitId={document.unitId}
               published={document.published}
               publishable={document.status === "review" || document.status === "ready"}
+              reviewPending={document.status === "review"}
               failed={document.status === "failed"}
               units={document.units}
               labels={labels.controls}

@@ -652,7 +652,8 @@
         "sentAt": "Odesláno výboru {time}",
         "view": "Zobrazit požadavek",
         "subjectError": "Napište předmět (3 až 140 znaků).",
-        "messageError": "Napište zprávu (nejvýš 4 000 znaků)."
+        "messageError": "Napište zprávu (nejvýš 4 000 znaků).",
+        "noteAnswered": "(Odesláno z Paměti domu po odpovědi z dokumentů.)"
       }
     }
   },
@@ -1253,7 +1254,9 @@
     "copied": "Zkopírováno",
     "address": "Adresa MCP serveru",
     "privacy": "Asistent uvidí přesně to, co vidíte vy v aplikaci, a jen v domě, který vyberete. Odpovídá váš vlastní asistent; Paměť domu mu jen předá dokumenty s odkazy.",
-    "unavailable": "Připojení asistentů zatím není v této instalaci zapnuté."
+    "unavailable": "Připojení asistentů zatím není v této instalaci zapnuté.",
+    "offTitle": "Připojení z Claude a ChatGPT tu zatím nejde zapnout.",
+    "offBody": "V této instalaci je vypnuté. Na veřejné verzi tu najdete adresu serveru a postup."
   },
   "Demo": {
     "pageTitle": "Kým chcete být?",

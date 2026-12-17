@@ -652,7 +652,8 @@
         "sentAt": "Sent to the board {time}",
         "view": "View the request",
         "subjectError": "Write a subject (3 to 140 characters).",
-        "messageError": "Write a message (at most 4,000 characters)."
+        "messageError": "Write a message (at most 4,000 characters).",
+        "noteAnswered": "(Sent from Paměť domu after an answer from the documents.)"
       }
     }
   },
@@ -1253,7 +1254,9 @@
     "copied": "Copied",
     "address": "MCP server address",
     "privacy": "The assistant sees exactly what you see in the app, and only in the building you choose. Your own assistant does the answering; Paměť domu only hands it documents with links.",
-    "unavailable": "Connecting assistants isn’t switched on in this installation yet."
+    "unavailable": "Connecting assistants isn’t switched on in this installation yet.",
+    "offTitle": "Connecting from Claude and ChatGPT is not available here yet.",
+    "offBody": "It is switched off in this installation. On the public version you will find the server address and the steps here."
   },
   "Demo": {
     "pageTitle": "Who do you want to be?",

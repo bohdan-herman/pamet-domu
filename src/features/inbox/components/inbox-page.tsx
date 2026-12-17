@@ -63,7 +63,8 @@ export async function InboxPage({
             unitCount={unitCount}
             labels={announcementLabels}
           />
-        ) : (
+        ) : counts.open + counts.answered + counts.closed === 0 ? null : (
+          // The owner's empty state carries the one "Nový požadavek" (M8, m-2).
           <NewRequestDialog locale={locale} buildingId={viewer.buildingId} labels={labels} />
         )
       }

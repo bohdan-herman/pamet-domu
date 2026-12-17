@@ -8,6 +8,8 @@ import type { AskLabels } from "../labels";
 export interface Escalation {
   questionId: string;
   question: string;
+  /** The documents answered it (the note then says so; design review M8, m-7). */
+  answered: boolean;
   /** One key per question: a double tap or a retry creates one request. */
   idempotencyKey: string;
 }

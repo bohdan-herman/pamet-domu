@@ -72,6 +72,7 @@ export interface AskLabels {
     category: string;
     message: string;
     note: string;
+    noteAnswered: string;
     attach: string;
     attachHint: string;
     submit: string;

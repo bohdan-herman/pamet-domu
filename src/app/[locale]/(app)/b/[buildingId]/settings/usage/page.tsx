@@ -110,10 +110,7 @@ export default async function UsagePage({ params }: Props) {
         <>
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t("building")}</h2>
-            <Meter
-              value={building.month.limitMicroUsd - building.month.usedMicroUsd}
-              total={building.month.limitMicroUsd}
-            />
+            <SpendMeter spent={building.month.usedMicroUsd} limit={building.month.limitMicroUsd} />
             <p className="text-sm">
               {t("monthOf", {
                 used: money(building.month.usedMicroUsd),
@@ -166,6 +163,28 @@ function Meter({ value, total }: { value: number; total: number }) {
         <span
           key={i}
           className={`h-2 w-6 rounded-full ${i < filled ? (low ? "bg-warning" : "bg-ink-muted") : "bg-line"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A spend meter (design review M8, m-6): fills with what was spent, so it
+ * is empty at 0; ten `subtle` segments, filled `ink-muted`, `warning` from
+ * 80 % of the limit.
+ */
+function SpendMeter({ spent, limit }: { spent: number; limit: number }) {
+  const segments = 10;
+  const share = limit > 0 ? Math.min(1, Math.max(0, spent) / limit) : 0;
+  const filled = Math.ceil(share * segments);
+  const high = share >= 0.8;
+  return (
+    <span className="flex gap-1" aria-hidden>
+      {Array.from({ length: segments }, (_, i) => (
+        <span
+          key={i}
+          className={`h-2 w-6 rounded-full ${i < filled ? (high ? "bg-warning" : "bg-ink-muted") : "bg-subtle"}`}
         />
       ))}
     </span>

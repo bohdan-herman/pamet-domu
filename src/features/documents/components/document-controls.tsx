@@ -33,6 +33,8 @@ type Props = {
   unitId: string | null;
   published: boolean;
   publishable: boolean;
+  /** Review is still open: "Zkontrolovat" is the page's one primary (M8, m-2). */
+  reviewPending?: boolean;
   failed: boolean;
   units: { id: string; label: string }[];
   labels: DocumentControlsLabels;
@@ -157,7 +159,10 @@ function PublishForm({ hidden, ...props }: Props & { hidden: React.ReactNode }) 
             : labels.notReady}
       </p>
       {props.published || props.publishable ? (
-        <SubmitButton variant={props.published ? "secondary" : "primary"} className="self-start">
+        <SubmitButton
+          variant={props.published || props.reviewPending ? "secondary" : "primary"}
+          className="self-start"
+        >
           {props.published ? labels.unpublish : labels.publish}
         </SubmitButton>
       ) : null}
