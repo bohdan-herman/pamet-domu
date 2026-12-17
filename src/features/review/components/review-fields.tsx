@@ -228,7 +228,7 @@ export function ReviewFields({
           {labels.fields}
         </h2>
         {bulkCount > 0 ? (
-          <div className="sticky bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-(--z-nav) md:static">
+          <div className="max-md:hidden">
             <button type="button" className="btn btn-primary" onClick={confirmAll}>
               <Check aria-hidden strokeWidth={1.75} />
               {labels.confirmAll}
@@ -260,7 +260,7 @@ export function ReviewFields({
               tabIndex={index === active ? 0 : -1}
               onFocus={() => setActive(index)}
               aria-label={`${row.entity} · ${row.label}: ${row.display}`}
-              className={`flex flex-col gap-1.5 border-b border-line py-3 pl-3 outline-offset-2 sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-x-4 ${
+              className={`flex flex-col gap-1.5 border-b border-line py-3 pl-3 outline-offset-2 focus-visible:bg-subtle sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-x-4 ${
                 row.status === "pending"
                   ? "border-l-2 border-l-line-strong [border-left-style:dashed]"
                   : row.status === "confirmed"
@@ -367,6 +367,15 @@ export function ReviewFields({
           ];
         })}
       </ol>
+      {bulkCount > 0 ? (
+        // Phones: the bulk action stays at hand above the tab bar (m-9).
+        <div className="sticky bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-(--z-nav) md:hidden">
+          <button type="button" className="btn btn-primary w-full" onClick={confirmAll}>
+            <Check aria-hidden strokeWidth={1.75} />
+            {labels.confirmAll}
+          </button>
+        </div>
+      ) : null}
       <p className="hidden text-caption text-ink-muted md:block">{labels.keyboard}</p>
     </section>
   );

@@ -830,7 +830,7 @@
     "undo": "Undo",
     "restore": "Restore",
     "restoreOriginal": "Original value: {value}",
-    "confirmedBy": "Confirmed by {name}",
+    "confirmedBy": "Confirmed · {name}",
     "confirmed": "Confirmed",
     "rejected": "Rejected",
     "page": "p. {page}",
@@ -866,7 +866,9 @@
     "stub": "Claude is off: these fields come from hand-made labels of the sample documents.",
     "valueLabel": "New value for {label}",
     "processing": "The document is still being processed.",
-    "backToQueue": "Back to the list"
+    "backToQueue": "Back to the list",
+    "created": "Deadlines created",
+    "toastDeadlines": "{count, plural, one {Added # deadline.} other {Added # deadlines.}}"
   },
   "Registers": {
     "resolutionsTitle": "Resolutions",

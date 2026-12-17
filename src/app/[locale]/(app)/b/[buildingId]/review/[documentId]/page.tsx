@@ -121,7 +121,9 @@ export default async function ReviewDocumentPage({ params }: Props) {
       {review.obligations.length > 0 ? (
         <section aria-labelledby="creates" className="flex flex-col gap-2">
           <h2 id="creates" className="text-title font-semibold">
-            {t("creates")}
+            {review.obligations.every((o) => o.reviewStatus !== "pending")
+              ? t("created")
+              : t("creates")}
           </h2>
           <ul className="flex flex-col gap-1 text-sm">
             {review.obligations.map((o) => (

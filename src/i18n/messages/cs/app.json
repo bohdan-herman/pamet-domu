@@ -830,7 +830,7 @@
     "undo": "Zpět",
     "restore": "Vrátit",
     "restoreOriginal": "Původní hodnota: {value}",
-    "confirmedBy": "Potvrdil(a) {name}",
+    "confirmedBy": "Potvrzeno · {name}",
     "confirmed": "Potvrzeno",
     "rejected": "Zamítnuto",
     "page": "s. {page}",
@@ -866,7 +866,9 @@
     "stub": "Claude je vypnutý: údaje pochází z ručně připravených značek ukázkových dokumentů.",
     "valueLabel": "Nová hodnota pro {label}",
     "processing": "Dokument se ještě zpracovává.",
-    "backToQueue": "Zpět na seznam"
+    "backToQueue": "Zpět na seznam",
+    "created": "Vytvořené termíny",
+    "toastDeadlines": "{count, plural, one {Přidán # termín.} few {Přidány # termíny.} other {Přidáno # termínů.}}"
   },
   "Registers": {
     "resolutionsTitle": "Usnesení",

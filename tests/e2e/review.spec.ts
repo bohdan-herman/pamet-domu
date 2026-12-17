@@ -50,7 +50,10 @@ test("the board reviews an inspection report; owners see the next inspection", a
     await confirm.first().click();
     await expect(page.getByText("Údaj potvrzen.").first()).toBeVisible();
   }
-  await expect(page.getByText(/Přidán termín: Příští revize: Plyn/).first()).toBeVisible();
+  // one deadline is toasted by its title, several by their count (M8 m-9)
+  await expect(
+    page.getByText(/Přidán termín: Příští revize: Plyn|Přidán[oy]? \d+ termín/).first(),
+  ).toBeVisible();
 
   // deadlines: the board sees the next inspection and the defects
   await page.goto(`${buildingPath}/deadlines`);
