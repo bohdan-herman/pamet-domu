@@ -2,8 +2,10 @@ import "server-only";
 import type { Equipment, RuleTopic } from "@/lib/extraction";
 import type { BoardViewer, BuildingMember } from "@/server/auth/guards";
 import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
+import type { Tx } from "@/server/db/context";
 import { withUser } from "@/server/db/rls";
 import { audit } from "./audit";
+import { likeWords } from "./search";
 
 /**
  * Registers and deadlines (M4.7, US-07–09, 04-screens §§ 9–10). Rows come
@@ -45,24 +47,42 @@ export interface ResolutionFilters {
   showSuperseded?: boolean;
   /**
    * Words that must all appear in the number, title or text (QA GAP-1),
-   * case-insensitive; at most eight words are used.
+   * ignoring case and diacritics; at most eight words are used.
    */
   q?: string;
 }
 
-const searchWords = (q: string | undefined) =>
-  (q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
+/**
+ * Ids of the building's resolutions whose number, title or text holds every
+ * word, in any order, regardless of case and diacritics ("kolarne" finds "v
+ * kolárně", QA-10); `%` and `_` are literal (QA-11). Runs under the
+ * viewer's RLS like the list itself.
+ */
+async function resolutionMatches(tx: Tx, buildingId: string, q: string): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    select r.id::text as id
+      from public.resolutions r
+     where r.building_id = ${buildingId}::uuid
+       and (select bool_and(lower(public.unaccent(concat_ws(' ', r.number, r.title, r.text)))
+                            like '%' || w || '%')
+              from unnest(${likeWords(q)}::text[]) w)`;
+  return rows.map((row) => row.id);
+}
 
 /** Newest meeting first; the page groups them by meeting. At most 500 (C§5). */
 export async function listResolutions(
   viewer: BuildingMember,
   filters: ResolutionFilters,
 ): Promise<ResolutionDto[]> {
-  const rows = await withUser(viewer, (tx) =>
-    tx.resolution.findMany({
+  const rows = await withUser(viewer, async (tx) => {
+    const matches = filters.q?.trim()
+      ? await resolutionMatches(tx, viewer.buildingId, filters.q)
+      : null;
+    return tx.resolution.findMany({
       where: {
         buildingId: viewer.buildingId,
         ...pending(viewer.role === "board"),
+        ...(matches ? { id: { in: matches } } : {}),
         ...(filters.topic ? { topic: filters.topic } : {}),
         ...(filters.year
           ? {
@@ -75,13 +95,6 @@ export async function listResolutions(
             ? { meetingDate: { gte: new Date(`${filters.since}T00:00:00Z`) } }
             : {}),
         ...(filters.showSuperseded ? {} : { supersededById: null }),
-        AND: searchWords(filters.q).map((word) => ({
-          OR: [
-            { number: { contains: word, mode: "insensitive" as const } },
-            { title: { contains: word, mode: "insensitive" as const } },
-            { text: { contains: word, mode: "insensitive" as const } },
-          ],
-        })),
       },
       orderBy: [{ meetingDate: "desc" }, { entityKey: "asc" }],
       take: 500,
@@ -104,8 +117,8 @@ export async function listResolutions(
         document: { select: { title: true } },
         supersededBy: { select: { id: true, number: true, meetingDate: true } },
       },
-    }),
-  );
+    });
+  });
   return rows
     .map((r) => ({
       id: r.id,

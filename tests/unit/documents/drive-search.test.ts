@@ -2,7 +2,8 @@
 // diacritics and keeps letters and digits only; a LIKE pattern matches the
 // user's `%`, `_` and `\` literally.
 import { describe, expect, it } from "vitest";
-import { driveTsQuery, likeLiteral } from "@/server/dal/documents";
+import { driveTsQuery } from "@/server/dal/documents";
+import { likeLiteral, likeWords } from "@/server/dal/search";
 
 describe("driveTsQuery", () => {
   it("folds case and diacritics and requires every word as a prefix", () => {
@@ -25,5 +26,17 @@ describe("likeLiteral", () => {
     expect(likeLiteral("sken_2019")).toBe("sken\\_2019");
     expect(likeLiteral("a\\b")).toBe("a\\\\b");
     expect(likeLiteral("výtah")).toBe("výtah");
+  });
+});
+
+describe("likeWords", () => {
+  it("folds, splits on white space, drops repeats and escapes each word (QA-12)", () => {
+    expect(likeWords("  Smlouva  VÝTAHU smlouva ")).toEqual(["smlouva", "vytahu"]);
+    expect(likeWords("100% k_la")).toEqual(["100\\%", "k\\_la"]);
+    expect(likeWords("   ")).toEqual([]);
+  });
+
+  it("keeps at most eight words", () => {
+    expect(likeWords("a b c d e f g h i j")).toHaveLength(8);
   });
 });

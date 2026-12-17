@@ -8,6 +8,7 @@ import type { DocStatus, DocType, Visibility } from "@/lib/documents";
 import { INGEST_STEPS, type IngestStepName } from "@/server/queue/messages";
 import { documentKey } from "@/server/storage/keys";
 import { audit } from "./audit";
+import { fold, likeWords, MAX_SEARCH_WORDS } from "./search";
 
 /** What a drive row and the document header show (no file key, no hash). */
 export interface DocumentSummary {
@@ -85,7 +86,11 @@ const toSummary = (row: SummaryRow): DocumentSummary => ({
 // ─── List (keyset) ─────────────────────────────────────────────────────────
 
 /** Keyset position: the last row's (created_at, id), opaque to the client. */
-const CursorSchema = z.object({ t: z.iso.datetime(), id: z.uuid() });
+const CursorSchema = z.object({
+  // Postgres has no year 0 (QA-15): a cursor before the app existed is no cursor.
+  t: z.iso.datetime().refine((t) => Number(t.slice(0, 4)) >= 2000, "out of range"),
+  id: z.uuid(),
+});
 export type Cursor = z.infer<typeof CursorSchema>;
 
 export function encodeCursor(cursor: Cursor): string {
@@ -113,16 +118,6 @@ export interface DriveFilters {
 
 export const PAGE_SIZE = 20;
 
-/** Lower case without diacritics: "VÝTAH" → "vytah" (as cs_simple folds). */
-const fold = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-
-/** At most this many words of a search become full-text terms. */
-const MAX_SEARCH_TERMS = 8;
-
 /**
  * The text side of a drive search as a tsquery: every word as a prefix,
  * all required ("revize 2019" → `revize:* & 2019:*`). Letters and digits
@@ -131,30 +126,29 @@ const MAX_SEARCH_TERMS = 8;
 export function driveTsQuery(q: string): string {
   const words = fold(q).match(/[\p{L}\p{N}]+/gu) ?? [];
   return [...new Set(words)]
-    .slice(0, MAX_SEARCH_TERMS)
+    .slice(0, MAX_SEARCH_WORDS)
     .map((w) => `${w}:*`)
     .join(" & ");
 }
 
-/** A LIKE pattern that matches `text` literally: `%`, `_` and `\` escaped. */
-export const likeLiteral = (text: string) => text.replace(/[\\%_]/g, "\\$&");
-
 /**
  * Ids of the documents a drive search finds (04-screens § 6, "Hledat podle
- * názvu nebo textu"): the title contains the words regardless of case and
- * diacritics ("vytah" finds "VÝTAHU"), or the document's text matches every
- * word as a prefix (cs_simple folds diacritics too). Both sides run under
+ * názvu nebo textu"): the title contains every word, in any order,
+ * regardless of case and diacritics ("smlouva vytahu" finds "Smlouva o
+ * servisu VÝTAHU", QA-12), or the document's text matches every word as a
+ * prefix (cs_simple folds diacritics too). Both sides run under
  * the viewer's RLS: an owner never matches the text of a chunk she may not
  * read, nor a document she may not see.
  */
 async function searchMatches(tx: Tx, viewer: BuildingMember, q: string): Promise<string[]> {
-  const pattern = likeLiteral(fold(q));
+  const words = likeWords(q);
   const tsquery = driveTsQuery(q);
   const rows = await tx.$queryRaw<{ id: string }[]>`
     select d.id::text as id
       from public.documents d
      where d.building_id = ${viewer.buildingId}::uuid and d.deleted_at is null
-       and (lower(public.unaccent(d.title)) like '%' || ${pattern} || '%'
+       and ((select bool_and(lower(public.unaccent(d.title)) like '%' || w || '%')
+               from unnest(${words}::text[]) w)
             or (${tsquery} <> '' and exists (
                   select 1 from public.chunks c
                    where c.building_id = d.building_id and c.document_id = d.id
@@ -217,7 +211,7 @@ const listPage = async (
 
 /** The search's matches, or null when there is no search. */
 const searchOf = (tx: Tx, viewer: BuildingMember, filters: DriveFilters) =>
-  filters.q ? searchMatches(tx, viewer, filters.q) : Promise.resolve(null);
+  filters.q?.trim() ? searchMatches(tx, viewer, filters.q) : Promise.resolve(null);
 
 export interface DrivePage {
   items: DocumentSummary[];
