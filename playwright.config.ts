@@ -7,6 +7,8 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:8792";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // Local runs expire the demo copies of earlier runs (see the file).
+  globalSetup: "./tests/e2e/global-setup.ts",
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   // One local Worker (wrangler dev) is one workerd process: it serves every
