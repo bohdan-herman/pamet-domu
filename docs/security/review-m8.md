@@ -424,3 +424,29 @@ it with `ctx->>'job'`.
 - **Logging.** The redacting logger drops denylisted keys and scrubs
   e-mails, tokens, JWTs and URL credentials. Chat, draft and ingest logs carry
   ids, counts and costs only.
+
+---
+
+## Fix pass (2026-12-17)
+
+The findings above are unchanged; this table records what happened to each.
+Commits are on `feat/build`. Migrations are applied to local Docker only
+(Neon follows from `main` after green CI).
+
+| ID | Status | Where |
+|---|---|---|
+| C1 | fixed | `3ab1dbf` — `app_private.reserve_ai_budget` returns an existing reservation only to the same user, building and purpose while it is still `reserved`; the interactive path (`try_reserve_ai_budget`) never reuses one; keys are namespaced `purpose:user:key` (`reservationKey`). Replay gives `conflict` with no model call: `tests/security/budget-replay.test.ts`, `tests/db/documents.test.ts` |
+| H1 | fixed | `3ab1dbf` — as C1: another member's key is a conflict, never her answer (`tests/security/budget-replay.test.ts`) |
+| M1 | fixed | `3ab1dbf` — demo copies reserve against their own `demo_month` pool (¼ of the global month) and a copy month of 1/10 of a building's; `48fda18` — uploads in a demo copy are processed offline (no transcription, gold labels or nothing for extraction, no batches); `87bfb3a` — building creation is rate-limited (`RL_AUTH`, per user) and capped at five a day in `app.create_building` |
+| M2 | fixed | `0856d26` — only copies older than 30 minutes are recycled; at the cap the start answers `demo_full` (503, "Všechny kopie dema jsou právě obsazené…"). Turnstile on preview stays an operator step before the URL is shared (`docs/infra/cloudflare.md`) |
+| M3 | fixed | `547d2e7` — a `BEFORE INSERT` trigger owns `created_at` (clock time), `last_activity_at`, `published_at`, `day_calls`/`call_day`, `citations_revoked` and `suspicious_content` when `app_user` inserts; the MCP counter moved into `app.count_mcp_call()` and the column UPDATE grant is revoked (`tests/db/server-owned.test.ts`) |
+| L1 | partly fixed | `515cf79` — a rejected upload's object is deleted at once. **Deferred:** binding the presigned PUT to the declared SHA-256 with `If-None-Match: *`. It needs the browser to send two more signed headers, an R2 CORS change on both EU buckets and a check against real R2 — none of which can be verified locally (local uploads go through the Worker). Until then the consumer's SHA-256 check and the 10-minute URL bound the swap window; tracked for the preview verification step |
+| L2 | fixed | `766c781` — `verifiedSources` is scoped to the request's building (`tests/integration/inbox.test.ts`) |
+| L3 | fixed | `ea79cbf` — search snippets, resolution texts and deadline details are wrapped in `<document>` like fetch (`tests/security/canary-mcp.test.ts`) |
+| L4 | fixed | `29d15bf` — answer links survive only as `/{cs\|en}/b/<current building>/…` with plain path segments (`isBuildingPath`, `tests/unit/lib/markdown.test.ts`) |
+| L5 | fixed | `781cd9e` — sign-up refuses `@demo.invalid`; `90d1463` — the remote seed refuses a template user that has credentials |
+| L6 | fixed | `ee4e8f3` — on an https origin siteverify must answer our exact action and hostname (`tests/unit/platform/turnstile.test.ts`) |
+| L7 | partly fixed | `f5d7e70` — `RL_SIGNIN` caps every account at three attempts a minute whatever the Turnstile mode (`tests/unit/auth/sign-in.test.ts`). **Deferred:** a lockout after N failures (needs a failure counter in Better Auth's tables or a hook; the per-account cap already bounds guessing to ~4 300 a day) and Turnstile on preview (operator step) |
+| L8 | fixed | `547d2e7` — the `batch_items` policy requires `actor_user_id = app.current_user_id()` |
+| L9 | fixed | `0856d26` — demo and retention functions require their named jobs (`app_private.require_job(name)`); `418dc7b` — `stale_ingest_steps`, `release_stale_ai_reservations` and `batch_items_due` too |
+| I1–I9 | not in scope | informational. I3: gitleaks already runs in CI (`.github/workflows/ci.yml`); `chmod 600 .env.owner` is a local step for the author |

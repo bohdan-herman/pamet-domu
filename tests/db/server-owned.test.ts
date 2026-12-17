@@ -95,6 +95,25 @@ describe("server-owned columns on insert (M3)", () => {
     ).rejects.toMatchObject({ code: "42501" });
   });
 
+  it("two messages inserted in one transaction keep their order", async () => {
+    const ids = await asUser(w.users.owner, async (c) => {
+      const insert = (role: string) =>
+        c
+          .query<{ id: string }>(
+            `insert into messages (conversation_id, building_id, user_id, role, content)
+             values ($1, $2, $3, $4, 'x') returning id`,
+            [w.conversation, w.buildingA, w.users.owner, role],
+          )
+          .then((r) => r.rows[0]?.id ?? "");
+      return [await insert("user"), await insert("assistant")];
+    });
+    const rows = await ownerQuery<{ id: string }>(
+      "select id from messages where id = any($1) order by created_at",
+      [ids],
+    );
+    expect(rows.map((r) => r.id)).toEqual(ids);
+  });
+
   it("the owner (migrations, seeds, the demo clone) keeps the values it gives", async () => {
     const id = randomUUID();
     await ownerQuery(

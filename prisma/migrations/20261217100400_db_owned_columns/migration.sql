@@ -25,14 +25,17 @@ begin
   if current_user <> 'app_user' then
     return new;
   end if;
-  new.created_at := now();
+  -- Clock time, not the transaction's: a question and its "not found"
+  -- answer are inserted in one transaction and are read back in created_at
+  -- order.
+  new.created_at := clock_timestamp();
   case tg_table_name
     when 'requests' then
-      new.last_activity_at := now();
+      new.last_activity_at := new.created_at;
     when 'messages' then
       new.citations_revoked := false;
     when 'announcements' then
-      new.published_at := now();
+      new.published_at := new.created_at;
     when 'documents' then
       new.suspicious_content := false;
     when 'mcp_connections' then
