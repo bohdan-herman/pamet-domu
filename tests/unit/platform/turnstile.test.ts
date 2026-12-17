@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { verifyTurnstile } from "@/server/platform/turnstile";
 
-const enforce = { mode: "enforce", siteKey: "site", secretKey: "secret" } as const;
+const enforce = { mode: "enforce", siteKey: "site", secretKey: "secret", hostname: null } as const;
+const deployed = { ...enforce, hostname: "pamet.example.org" } as const;
 const check = { token: "XXXX.DUMMY.TOKEN.XXXX", action: "sign-up", remoteIp: "203.0.113.7" };
 const answer = (body: unknown) => vi.fn(async () => Response.json(body));
 
@@ -32,6 +33,24 @@ describe("verifyTurnstile", () => {
     expect(
       await verifyTurnstile(enforce, check, answer({ success: true, action: "sign-up" })),
     ).toBe(true);
+  });
+
+  it("on a deployed origin requires our exact action and hostname (security review L6)", async () => {
+    const ok = { success: true, action: "sign-up", hostname: "pamet.example.org" };
+    expect(await verifyTurnstile(deployed, check, answer(ok))).toBe(true);
+    expect(await verifyTurnstile(deployed, check, answer({ ...ok, action: "" }))).toBe(false);
+    expect(await verifyTurnstile(deployed, check, answer({ ...ok, action: undefined }))).toBe(
+      false,
+    );
+    expect(await verifyTurnstile(deployed, check, answer({ ...ok, action: "sign-in" }))).toBe(
+      false,
+    );
+    expect(
+      await verifyTurnstile(deployed, check, answer({ ...ok, hostname: "evil.example" })),
+    ).toBe(false);
+    expect(await verifyTurnstile(deployed, check, answer({ ...ok, hostname: undefined }))).toBe(
+      false,
+    );
   });
 
   it("fails closed on a missing or oversized token, bad JSON or a network error", async () => {

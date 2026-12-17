@@ -9,6 +9,7 @@ const MAX_TOKEN_LENGTH = 2048;
 const SiteverifyResponse = z.object({
   success: z.boolean(),
   action: z.string().optional(),
+  hostname: z.string().optional(),
   "error-codes": z.array(z.string()).optional(),
 });
 
@@ -22,7 +23,9 @@ export interface TurnstileCheck {
 /**
  * Server-side Turnstile validation (siteverify). Fails closed: a missing or
  * oversized token, a network error or an unexpected answer all mean "no".
- * The widget's hostnames are restricted in the Cloudflare dashboard.
+ * On a deployed origin the token must carry our action and our hostname
+ * (a token solved for another form or on another site is refused); the
+ * widget's hostnames are also restricted in the Cloudflare dashboard.
  */
 export async function verifyTurnstile(
   config: TurnstileConfig,
@@ -43,11 +46,15 @@ export async function verifyTurnstile(
     });
     const result = SiteverifyResponse.safeParse(await response.json());
     if (!result.success) return false;
-    const { success, action: answered } = result.data;
+    const { success, action: answered, hostname } = result.data;
     if (!success) {
       createLogger().info("turnstile.rejected", { codes: result.data["error-codes"] ?? [] });
       return false;
     }
+    if (config.hostname !== null) {
+      return answered === action && hostname === config.hostname;
+    }
+    // Local test keys answer without an action and for example.com.
     return answered === undefined || answered === "" || answered === action;
   } catch (error) {
     createLogger().warn("turnstile.unavailable", { error });

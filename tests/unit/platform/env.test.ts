@@ -128,7 +128,11 @@ describe("turnstileConfig", () => {
       mode: "enforce",
       siteKey: "site",
       secretKey: "secret",
+      hostname: "pamet-domu-preview.example.dev",
     });
+    expect(
+      turnstileConfig(parseEnv({ ...valid, BETTER_AUTH_URL: "http://localhost:3002" })),
+    ).toMatchObject({ mode: "enforce", hostname: null });
     const { TURNSTILE_SECRET_KEY, ...noSecret } = valid;
     expect(() => parseEnv(noSecret)).toThrow(/TURNSTILE_SECRET_KEY/);
   });

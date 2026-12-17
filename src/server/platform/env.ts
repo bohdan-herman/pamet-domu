@@ -173,16 +173,29 @@ export function authDatabase(env: Env): Connection {
 }
 
 export type TurnstileConfig =
-  { mode: "off" } | { mode: "enforce"; siteKey: string; secretKey: string };
+  | { mode: "off" }
+  | {
+      mode: "enforce";
+      siteKey: string;
+      secretKey: string;
+      /**
+       * The hostname a token must have been solved on, and the action must
+       * match exactly (security review L6). Null only on a local http
+       * origin, where Cloudflare's test keys answer for example.com.
+       */
+      hostname: string | null;
+    };
 
 export function turnstileConfig(env: Env): TurnstileConfig {
   if (env.TURNSTILE_MODE === "off") return { mode: "off" };
   // The schema refinement guarantees both keys when enforced; an empty
   // secret would still fail closed at siteverify.
+  const origin = new URL(env.BETTER_AUTH_URL);
   return {
     mode: "enforce",
     siteKey: env.TURNSTILE_SITE_KEY ?? "",
     secretKey: env.TURNSTILE_SECRET_KEY ?? "",
+    hostname: origin.protocol === "https:" ? origin.hostname : null,
   };
 }
 
