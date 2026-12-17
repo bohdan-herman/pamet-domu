@@ -17,7 +17,7 @@ import {
 test("sign-in pages are accessible and keep the e-mail after an error", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/cs/sign-in");
-  await expect(page).toHaveTitle(/^Přihlásit se\s– Paměť domu$/);
+  await expect(page).toHaveTitle(/^Přihlásit se\s–\sPaměť domu$/);
   await expectAccessible(page);
   await signIn(page, person("Nobody"), "wrong password!");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("E-mail nebo heslo nesedí.");

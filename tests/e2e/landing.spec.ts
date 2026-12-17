@@ -7,7 +7,7 @@ test.describe("landing", () => {
       "cs",
       "Co jsme si v domě odhlasovali – a kde to stojí.",
       "cs",
-      /^Paměť domu\s– co dům odhlasoval a\skde to stojí$/,
+      /^Paměť domu\s–\sco dům odhlasoval a\skde to stojí$/,
     ],
     [
       "en",
