@@ -13,6 +13,7 @@ import type { AskerScope, ClientAnswer, ClientTurn } from "../types";
 import { AnswerView } from "./answer-view";
 import { Composer } from "./composer";
 import { EscalationDialog, type Escalation } from "./escalation-dialog";
+import { HistoryMore } from "./history-more";
 import { takeHandedQuestion } from "../pending";
 import { SourcePanel, type PanelTab } from "./source-panel";
 
@@ -94,6 +95,7 @@ export function AskView({
   conversation,
   initialTurns,
   history,
+  historyCursor = null,
   allowance,
   labels,
   viewerLabels,
@@ -104,6 +106,8 @@ export function AskView({
   conversation: { id: string; title: string; turnCount: number } | null;
   initialTurns: ClientTurn[];
   history: { id: string; title: string }[];
+  /** More, older conversations exist (QA GAP-3). */
+  historyCursor?: string | null;
   allowance: { left: number; total: number };
   labels: AskLabels;
   viewerLabels: PdfViewerLabels;
@@ -452,6 +456,14 @@ export function AskView({
                 ))}
               </ul>
             )}
+            <HistoryMore
+              locale={locale}
+              buildingId={buildingId}
+              base={base}
+              cursor={historyCursor}
+              currentId={conversationId}
+              labels={{ older: labels.header.older }}
+            />
           </div>
           {scope.role === "board" ? (
             <span className="hidden text-caption text-ink-muted lg:inline">

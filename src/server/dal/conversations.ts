@@ -5,6 +5,7 @@ import type { BuildingMember } from "@/server/auth/guards";
 import type { Tx } from "@/server/db/context";
 import { dbErrorInfo, SQLSTATE } from "@/server/db/errors";
 import { withUser } from "@/server/db/rls";
+import { decodeCursor, encodeCursor } from "./documents";
 import type { TokenUsage } from "@/server/ai/models";
 import {
   conversationTitle,
@@ -459,14 +460,48 @@ export async function listConversations(
   viewer: BuildingMember,
   limit = 30,
 ): Promise<ConversationSummary[]> {
-  return withUser(viewer, (tx) =>
+  return (await listConversationsPage(viewer, null, limit)).items;
+}
+
+/**
+ * One page of the viewer's conversations (QA GAP-3): keyset on
+ * (last_message_at desc, id desc), so equal times keep a stable order and
+ * older pages are reachable; the cursor is opaque to the client.
+ */
+export async function listConversationsPage(
+  viewer: BuildingMember,
+  cursorRaw: string | null,
+  limit = 30,
+): Promise<{ items: ConversationSummary[]; nextCursor: string | null }> {
+  const cursor = cursorRaw ? decodeCursor(cursorRaw) : null;
+  const rows = await withUser(viewer, (tx) =>
     tx.conversation.findMany({
-      where: { buildingId: viewer.buildingId, userId: viewer.userId },
-      orderBy: { lastMessageAt: "desc" },
-      take: limit,
+      where: {
+        buildingId: viewer.buildingId,
+        userId: viewer.userId,
+        ...(cursor
+          ? {
+              OR: [
+                { lastMessageAt: { lt: new Date(cursor.t) } },
+                { lastMessageAt: new Date(cursor.t), id: { lt: cursor.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }],
+      take: limit + 1,
       select: { id: true, title: true, lastMessageAt: true },
     }),
   );
+  const items = rows.slice(0, limit);
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > limit && last
+        ? encodeCursor({ t: last.lastMessageAt.toISOString(), id: last.id })
+        : null,
+  };
 }
 
 /** The asker's unit labels, for the lens sentence ("as the owner of unit 12"). */

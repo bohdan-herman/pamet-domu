@@ -506,7 +506,9 @@
         "new": "New question",
         "history": "Earlier questions",
         "historyEmpty": "No earlier questions yet.",
-        "boardScope": "Answers from board and owner documents"
+        "boardScope": "Answers from board and owner documents",
+        "older": "Older questions",
+        "olderFailed": "Could not load older questions. Try again."
       },
       "empty": {
         "title": "Ask about the building’s rules.",

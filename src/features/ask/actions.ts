@@ -3,11 +3,12 @@
 import { getTranslations } from "next-intl/server";
 import { requireMember } from "@/server/auth/guards";
 import { revalidatePath } from "next/cache";
+import { listConversationsPage } from "@/server/dal/conversations";
 import { createRequest } from "@/server/dal/requests";
 import { getEnv } from "@/server/platform/env";
 import { withinLimit } from "@/server/platform/ratelimit";
 import { asLocale, guarded } from "@/features/shared/action";
-import { AskBoardInput } from "./schemas";
+import { AskBoardInput, OlderConversationsInput } from "./schemas";
 
 export type AskBoardOutcome =
   { ok: true; message: string; requestId: string; sentAt: string } | { ok: false; message: string };
@@ -55,4 +56,29 @@ export async function askBoard(rawLocale: unknown, raw: unknown): Promise<AskBoa
     requestId: result.requestId,
     sentAt: new Date().toISOString(),
   };
+}
+
+export type OlderConversations =
+  | { ok: true; items: { id: string; title: string }[]; nextCursor: string | null }
+  | { ok: false; message: string };
+
+/** The next page of the asker's own conversations (QA GAP-3); RLS keeps them hers. */
+export async function loadOlderConversationsAction(
+  raw: unknown,
+  rawLocale: unknown,
+): Promise<OlderConversations> {
+  const locale = asLocale(rawLocale);
+  const t = await getTranslations({ locale, namespace: "Ask" });
+  const input = OlderConversationsInput.safeParse(raw);
+  if (!input.success) return { ok: false, message: t("ui.header.olderFailed") };
+  const result = await guarded(locale, async () => {
+    const member = await requireMember(input.data.buildingId);
+    const page = await listConversationsPage(member, input.data.cursor);
+    return {
+      ok: true as const,
+      items: page.items.map((c) => ({ id: c.id, title: c.title })),
+      nextCursor: page.nextCursor,
+    };
+  });
+  return "status" in result ? { ok: false, message: t("ui.header.olderFailed") } : result;
 }

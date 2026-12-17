@@ -506,7 +506,9 @@
         "new": "Nová otázka",
         "history": "Dřívější otázky",
         "historyEmpty": "Zatím žádné dřívější otázky.",
-        "boardScope": "Odpovídá z dokumentů výboru i vlastníků"
+        "boardScope": "Odpovídá z dokumentů výboru i vlastníků",
+        "older": "Starší otázky",
+        "olderFailed": "Starší otázky se nepodařilo načíst. Zkuste to znovu."
       },
       "empty": {
         "title": "Zeptejte se na pravidla domu.",

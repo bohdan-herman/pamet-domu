@@ -6,7 +6,14 @@
 export type Forms = Record<"one" | "few" | "many" | "other", string>;
 
 export interface AskLabels {
-  header: { new: string; history: string; historyEmpty: string; boardScope: string };
+  header: {
+    new: string;
+    history: string;
+    historyEmpty: string;
+    older: string;
+    olderFailed: string;
+    boardScope: string;
+  };
   empty: {
     title: string;
     body: string;
