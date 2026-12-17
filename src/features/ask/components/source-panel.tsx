@@ -162,8 +162,10 @@ export function SourcePanel({
             >
               <ChevronRight aria-hidden strokeWidth={1.75} />
             </button>
+            {/* One accessible name at every width; the phone label is its visible part (2.5.3). */}
             <Link
               className="btn btn-ghost btn-sm min-w-0 justify-self-end"
+              aria-label={labels.panel.open}
               href={`/${locale}/b/${buildingId}/documents/${citation.documentId}?page=${citation.page}&hl=${citation.charStart}-${citation.charEnd}`}
             >
               <FileText aria-hidden strokeWidth={1.75} />
