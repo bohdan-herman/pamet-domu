@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEMO_STORY_DATE, type DemoPersonaUsers } from "@/lib/demo";
+import type { DemoPersonaUsers } from "@/lib/demo";
 import { startDemo, type StartDeps } from "@/server/demo/start";
 import { capturedLogger } from "../../support/log";
 
@@ -50,7 +50,6 @@ describe("startDemo", () => {
       personas: USERS,
       ttlHours: 24,
       maxActiveCopies: 5,
-      storyDate: DEMO_STORY_DATE,
     });
     expect(calls.signIn).toEqual(["nj"]);
     expect(calls.deleted).toEqual([]);

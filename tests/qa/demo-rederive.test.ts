@@ -1,12 +1,12 @@
-// QA rerun — demo copies' dates (design review M-11, migration
-// 20261217100200): the clone moves obligations.due_on, inspections'
-// next_due_on and contracts' next_notice_on by the days since the story
-// date, but copies extracted_fields.value_json as is. Any review action in
-// the copy re-derives the document's registers from those fields
-// (syncDocumentRegisters), so the moved dates jump back to the template's.
-// The template keeps the November gas report in review precisely so the
-// visitor confirms it (brief § 9): its two defect deadlines and the next
-// inspection then land a month (and growing) earlier than the rest.
+// QA rerun — demo copies' dates. The rerun found (QA-14) that the clone
+// moved obligations.due_on, inspections' next_due_on and contracts'
+// next_notice_on by the days since a story date (design review M-11,
+// migration 20261217100200) but copied extracted_fields.value_json as is, so
+// any review action in the copy re-derived the template's dates. The final
+// fix pass removed the cause (design re-check N-1, migration
+// 20261217300200): a copy keeps every date as its cited page states it, so a
+// review action has nothing to undo. This file's expectations changed with
+// that decision: the dates are the cited ones before and after the action.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BoardViewer } from "@/server/auth/guards";
@@ -23,7 +23,6 @@ import {
 
 vi.mock("@/server/db/rls", () => import("../support/rls-module"));
 
-const SHIFT_DAYS = 10;
 let t: QaBuilding;
 let copyId: string;
 let copyBoard: BoardViewer;
@@ -70,17 +69,12 @@ beforeAll(async () => {
       `${p.to}@demo.invalid`,
     ]);
   }
-  const [story] = await owner<{ day: string }>(
-    `select ((now() at time zone 'Europe/Prague')::date - $1::int)::text as day`,
-    [SHIFT_DAYS],
-  );
   const cloned = await cloneDemoBuilding({
     templateId: t.id,
     map: personas.map(({ from, to }) => ({ from, to })),
     personas: [{ key: "marek", userId: personas[0]?.to as string }],
     ttlHours: 24,
     maxActiveCopies: 1000,
-    storyDate: story?.day as string,
   });
   if (!cloned.ok) throw new Error(cloned.code);
   copyId = cloned.buildingId;
@@ -124,12 +118,12 @@ const copyDates = async () => {
   return row;
 };
 
-describe("QA-14 a review action in a demo copy undoes the clone's date shift", () => {
-  it("the clone moves the derived dates by the days since the story date", async () => {
-    expect(await copyDates()).toEqual({ due: "2026-11-28", next: "2026-11-28" });
+describe("QA-14 a review action in a demo copy keeps the cited dates", () => {
+  it("the clone keeps the derived dates as the cited page states them", async () => {
+    expect(await copyDates()).toEqual({ due: "2026-11-18", next: "2026-11-18" });
   });
 
-  it("confirming the pending field in the copy keeps the moved dates", async () => {
+  it("confirming the pending field in the copy keeps them", async () => {
     const [field] = await owner<{ id: string }>(
       `select id::text from extracted_fields
         where building_id = $1 and field_key = 'inspection.inspector_name'`,
@@ -138,6 +132,6 @@ describe("QA-14 a review action in a demo copy undoes the clone's date shift", (
     expect(
       await reviewField(copyBoard, { fieldId: field?.id as string, action: "confirm" }),
     ).toEqual(expect.objectContaining({ ok: true }));
-    expect(await copyDates()).toEqual({ due: "2026-11-28", next: "2026-11-28" });
+    expect(await copyDates()).toEqual({ due: "2026-11-18", next: "2026-11-18" });
   });
 });

@@ -80,8 +80,13 @@ Demo (M7): the landing's "Vyzkoušet demo" clones the template
 visitor in as Jana; copies live 24 h (`DEMO_MAX_ACTIVE_COPIES`; the oldest
 copy older than 30 min is recycled, otherwise the start answers "demo is
 full"), the hourly cron purges them with their users and their own R2
-prefix. A copy's dates are rebased from `DEMO_STORY_DATE` (2026-11-15) to
-the clone day; the template keeps the November 2026 gas report in review;
+prefix. A copy keeps every date as its cited page states it (no shifting);
+confirmed document deadlines already past on the clone day are copied as
+done on their day, except "Příští revize: Plyn", which the November 2026
+gas report waiting in review settles (the demo script's review step). The
+story therefore ages: rebuild the template from a re-dated corpus when its
+next upcoming deadline is under 14 days away (manual today: the corpus,
+`labels.json` and the evals carry absolute dates);
 copies spend from their own AI pool and process uploads offline. Locally `pnpm seed:demo` must have run once; the e2e demo spec
 needs it too.
 

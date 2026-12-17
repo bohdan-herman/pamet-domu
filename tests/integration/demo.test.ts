@@ -90,20 +90,13 @@ async function personasFor(t: DemoTemplate) {
   return { personas, map, userOf };
 }
 
-const STORY_DATE = "2026-11-15";
-
-const cloneResult = (
-  p: Awaited<ReturnType<typeof personasFor>>,
-  maxActiveCopies = 100,
-  storyDate = STORY_DATE,
-) =>
+const cloneResult = (p: Awaited<ReturnType<typeof personasFor>>, maxActiveCopies = 100) =>
   cloneDemoBuilding({
     templateId: template.templateId,
     map: p.map,
     personas: p.personas,
     ttlHours: 24,
     maxActiveCopies,
-    storyDate,
   });
 
 async function clone(p: Awaited<ReturnType<typeof personasFor>>, maxActiveCopies = 100) {
@@ -283,7 +276,6 @@ describe("a private copy", () => {
         personas: q.personas,
         ttlHours: 24,
         maxActiveCopies: 100,
-        storyDate: STORY_DATE,
       }),
     ).rejects.toThrow(/persona map/);
     // Users already in a building cannot become personas.
@@ -294,7 +286,6 @@ describe("a private copy", () => {
         personas: q.personas,
         ttlHours: 24,
         maxActiveCopies: 100,
-        storyDate: STORY_DATE,
       }),
     ).rejects.toThrow(/persona map/);
   });
@@ -308,37 +299,88 @@ describe("a private copy", () => {
         personas: q.personas,
         ttlHours: 24,
         maxActiveCopies: 100,
-        storyDate: STORY_DATE,
       }),
     ).rejects.toThrow(/not the demo template/);
   });
 
-  it("moves deadlines by the days since the story date and activity to the clone's moment (M-11)", async () => {
-    const storyDate = "2026-01-01";
-    const result = await cloneResult(await personasFor(template), 100, storyDate);
+  it("keeps every cited date as its page states it; past deadlines are done on their day (N-1)", async () => {
+    const docs = await ownerQuery<{ id: string }>(
+      `select id::text from documents where building_id = $1 and deleted_at is null
+        order by created_at, id limit 2`,
+      [w.buildingA],
+    );
+    const [older, newer] = docs.map((d) => d.id);
+    if (!older || !newer) throw new Error("building A needs two documents");
+    const tag = randomUUID().slice(0, 8);
+    const day = (offset: number) =>
+      ownerQuery<{ d: string }>(
+        "select ((now() at time zone 'Europe/Prague')::date + $1::int)::text as d",
+        [offset],
+      ).then((rows) => rows[0]?.d as string);
+    const obligation = (key: string, due: string, review: string, source = "defect_fix") =>
+      ownerQuery(
+        `insert into obligations (building_id, document_id, entity_key, source, title, due_on,
+           status, visibility, review_status, page_no)
+         values ($1, $2, $3, $4::obligation_source, $3, $5::date, 'open', 'board',
+                 $6::review_status, 1)`,
+        [w.buildingA, older, `${key}:${tag}`, source, due, review],
+      );
+    await obligation("past", await day(-40), "confirmed");
+    await obligation("future", await day(40), "confirmed");
+    await obligation("unreviewed", await day(-40), "pending");
+    // A lapsed "next inspection" of the lift that a newer report waiting in
+    // review settles: it stays open (the demo's review step).
+    for (const [documentId, performed, review] of [
+      [older, await day(-400), "confirmed"],
+      [newer, await day(-10), "pending"],
+    ] as const) {
+      await ownerQuery(
+        `insert into inspections (building_id, document_id, visibility, published, entity_key,
+           equipment, performed_on, next_due_on, review_status)
+         values ($1, $2, 'owners', true, $3, 'lift', $4::date, $4::date + 365, $5::review_status)`,
+        [w.buildingA, documentId, `inspection:${tag}`, performed, review],
+      );
+    }
+    await obligation("inspection", await day(-35), "confirmed", "inspection_due");
+
+    const result = await cloneResult(await personasFor(template));
     if (!result.ok) throw new Error(result.code);
-    const [shift] = await ownerQuery<{ days: number }>(
-      "select ((now() at time zone 'Europe/Prague')::date - $1::date)::int as days",
-      [storyDate],
-    );
-    const pairs = await ownerQuery<{ template_due: string; copy_due: string }>(
-      `select t.due_on::text as template_due, (c.due_on - $3::int)::text as copy_due
+    const rows = await ownerQuery<{
+      key: string;
+      template_due: string;
+      copy_due: string;
+      status: string;
+      completed: string | null;
+    }>(
+      `select split_part(t.entity_key, ':', 1) as key, t.due_on::text as template_due,
+              c.due_on::text as copy_due, c.status::text as status,
+              (c.completed_at at time zone 'Europe/Prague')::date::text as completed
          from obligations t
-         join obligations c on c.building_id = $2 and c.entity_key is not distinct from t.entity_key
-                           and c.title = t.title
-        where t.building_id = $1`,
-      [w.buildingA, result.buildingId, shift?.days],
+         join obligations c on c.building_id = $2 and c.entity_key = t.entity_key
+        where t.building_id = $1 and t.entity_key like '%:' || $3`,
+      [w.buildingA, result.buildingId, tag],
     );
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const pair of pairs) expect(pair.copy_due).toBe(pair.template_due);
-    // Facts quoted from documents stay as written.
-    const [facts] = await ownerQuery<{ same: boolean }>(
-      `select (select array_agg(performed_on order by performed_on) from inspections where building_id = $1)
-            = (select array_agg(performed_on order by performed_on) from inspections where building_id = $2)
-              as same`,
+    const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
+    for (const row of rows) expect(row.copy_due).toBe(row.template_due);
+    expect(byKey.past).toMatchObject({ status: "done", completed: byKey.past?.template_due });
+    expect(byKey.future).toMatchObject({ status: "open", completed: null });
+    expect(byKey.unreviewed).toMatchObject({ status: "open", completed: null });
+    expect(byKey.inspection).toMatchObject({ status: "open", completed: null });
+
+    // Every other cited date is copied as written.
+    const [same] = await ownerQuery<{ inspections: boolean; contracts: boolean }>(
+      `select (select array_agg((performed_on, next_due_on) order by entity_key, performed_on)
+                 from inspections where building_id = $1)::text
+            = (select array_agg((performed_on, next_due_on) order by entity_key, performed_on)
+                 from inspections where building_id = $2)::text as inspections,
+              (select array_agg((end_date, next_notice_on) order by entity_key)
+                 from contracts where building_id = $1)::text
+            is not distinct from (select array_agg((end_date, next_notice_on) order by entity_key)
+                 from contracts where building_id = $2)::text as contracts`,
       [w.buildingA, result.buildingId],
     );
-    expect(facts?.same).toBe(true);
+    expect(same).toEqual({ inspections: true, contracts: true });
+    // Activity, which quotes nothing, lands at the clone's moment.
     const [latest] = await ownerQuery<{ ago: number }>(
       `select extract(epoch from now() - max(last_activity_at))::int as ago
          from requests where building_id = $1`,

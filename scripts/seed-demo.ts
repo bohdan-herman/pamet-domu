@@ -22,9 +22,11 @@
 //     (POST /api/admin/demo/template {"action":"finalize"}), except the
 //     manifest's `demoReview` document (the November 2026 gas report), which
 //     stays in "Ke kontrole" for the demo script's review step (M-11).
-//  5. The story's state on DEMO_STORY_DATE: the two defects due in March
-//     2026 were fixed (done); the January one is still open, so the board
-//     home shows one overdue item among calm upcoming ones.
+//  5. The story: the two defects due in March 2026 were fixed early. Every
+//     date stays as its document states it; a copy counts confirmed
+//     deadlines already past on its day as done on their day, except "Příští
+//     revize: Plyn", which the report in review settles (design re-check
+//     N-1, migration 20261217300200).
 //
 // Remote: pnpm db:owner preview pnpm seed:demo --remote preview, with
 // BASE_URL=<the Worker's URL> and ADMIN_JOBS_TOKEN=<its secret> set.
@@ -136,7 +138,7 @@ async function ensureTemplate(): Promise<{ buildingId: string; users: Record<Mem
   await db.query(
     `insert into announcements (building_id, author_id, title, body)
      values ($1, $2, 'Odečty vodoměrů 14. ledna',
-             'Ve středu 14. ledna od 8 do 12 h projde technik všechny byty kvůli odečtu vodoměrů. Pokud nebudete doma, nechte prosím klíč u souseda nebo se ozvěte výboru.')`,
+             'Ve čtvrtek 14. ledna od 8 do 12 h projde technik všechny byty kvůli odečtu vodoměrů. Pokud nebudete doma, nechte prosím klíč u souseda nebo se ozvěte výboru.')`,
     [buildingId, users.marek],
   );
   const request = await db.query<{ id: string }>(
@@ -170,10 +172,7 @@ async function demoReviewIds(buildingId: string): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-/**
- * The template's story on DEMO_STORY_DATE (M-11): the defects due in March
- * 2026 were fixed; the one due in January is still open. Idempotent.
- */
+/** The template's story: the defects due in March 2026 were fixed early. Idempotent. */
 async function settleStory(buildingId: string): Promise<void> {
   const { rowCount } = await db.query(
     `update obligations set status = 'done', completed_at = timestamptz '2026-03-20 10:00+01'

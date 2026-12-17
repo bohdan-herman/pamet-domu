@@ -1,10 +1,5 @@
 import "server-only";
-import {
-  DEMO_START_PERSONA,
-  DEMO_STORY_DATE,
-  DEMO_TTL_HOURS,
-  type DemoPersonaUsers,
-} from "@/lib/demo";
+import { DEMO_START_PERSONA, DEMO_TTL_HOURS, type DemoPersonaUsers } from "@/lib/demo";
 import type { CloneInput, CloneResult, DemoTemplate } from "@/server/dal/demo";
 import type { Logger } from "@/server/platform/logger";
 import { mapTemplateMembers } from "./personas";
@@ -55,7 +50,6 @@ export async function startDemo(deps: StartDeps): Promise<StartResult> {
       personas,
       ttlHours: DEMO_TTL_HOURS,
       maxActiveCopies: deps.maxActiveCopies,
-      storyDate: DEMO_STORY_DATE,
     });
     if (!result.ok) {
       // Every copy is younger than the recycling age: nobody else's copy is

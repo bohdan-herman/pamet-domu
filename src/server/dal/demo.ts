@@ -54,8 +54,6 @@ export interface CloneInput {
   personas: DemoPersonaUsers;
   ttlHours: number;
   maxActiveCopies: number;
-  /** The template's story date (ISO): deadlines move by the days since then. */
-  storyDate: string;
 }
 
 export type CloneResult =
@@ -82,8 +80,7 @@ export async function cloneDemoBuilding(input: CloneInput): Promise<CloneResult>
         tx.$queryRaw<unknown[]>`select building_id, recycled
           from app.clone_demo_building(${input.templateId}::uuid, ${from}::uuid[], ${to}::uuid[],
                  ${JSON.stringify(input.personas)}::jsonb,
-                 make_interval(hours => ${input.ttlHours}), ${input.maxActiveCopies},
-                 ${input.storyDate}::date)`,
+                 make_interval(hours => ${input.ttlHours}), ${input.maxActiveCopies})`,
     );
   } catch (error) {
     if (dbErrorInfo(error).hint === "demo_full") return { ok: false, code: "demo_full" };
