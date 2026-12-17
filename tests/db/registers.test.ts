@@ -194,6 +194,44 @@ describe("review columns", () => {
   });
 });
 
+describe("supersession and postponed deadlines (M8 QA fix pass)", () => {
+  async function resolution(number: string): Promise<string> {
+    const [row] = await ownerQuery<{ id: string }>(
+      `insert into resolutions (building_id, document_id, visibility, published, entity_key,
+         number, title, text, topic)
+       values ($1, $2, 'board', false, $3, $4, 'x', 'x', 'other') returning id`,
+      [w.buildingA, w.documents.owners, `resolution:${number}:${randomUUID()}`, number],
+    );
+    return row?.id ?? "";
+  }
+
+  it("refuses a supersession cycle even from the board (QA-08)", async () => {
+    const a = await resolution("81");
+    const b = await resolution("82");
+    const c = await resolution("83");
+    const link = (old: string, by: string) =>
+      asUser(w.users.board, (q) =>
+        q.query(`update resolutions set superseded_by_id = $2 where id = $1`, [old, by]),
+      );
+    await link(a, b);
+    await link(b, c);
+    await expect(link(c, a)).rejects.toMatchObject({ code: "23514" });
+    await expect(link(b, a)).rejects.toMatchObject({ code: "23514" });
+    await expect(link(a, a)).rejects.toMatchObject({ code: "23514" });
+  });
+
+  it("lets the board, never an owner, mark a deadline's date as its own (QA-07)", async () => {
+    const set = (persona: Persona) =>
+      asUser(w.users[persona], (c) =>
+        c.query(`update obligations set due_on_set_by_board = true where id = $1`, [
+          w.registers.obligation,
+        ]),
+      );
+    expect((await set("owner")).rowCount).toBe(0);
+    expect((await set("board")).rowCount).toBe(1);
+  });
+});
+
 describe("app.batch_items_due (M4.8)", () => {
   it("answers only in a job context", async () => {
     await expect(

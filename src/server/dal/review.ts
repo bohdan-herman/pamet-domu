@@ -481,10 +481,16 @@ export async function decideSupersession(
   return withUser(board, async (tx) => {
     const resolution = await tx.resolution.findFirst({
       where: { id: input.resolutionId, buildingId: board.buildingId },
-      select: { id: true, topic: true, meetingDate: true },
+      select: { id: true, topic: true, meetingDate: true, supersededById: true },
     });
     if (!resolution) return { ok: false, code: "not_found" };
     if (input.supersedesId) {
+      // Only a resolution in force replaces another, never itself: with no
+      // successor of its own, linking it can never close a cycle (QA-08;
+      // the database refuses one too).
+      if (input.supersedesId === resolution.id || resolution.supersededById !== null) {
+        return { ok: false, code: "not_found" };
+      }
       const old = await tx.resolution.findFirst({
         where: {
           id: input.supersedesId,
