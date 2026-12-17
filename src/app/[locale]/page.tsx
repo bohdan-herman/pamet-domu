@@ -1,4 +1,4 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, LockKeyhole } from "lucide-react";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -34,11 +34,17 @@ function Sources({
       {sources.map((source, index) => (
         <li key={source.label} className="flex items-baseline gap-2">
           <span className="cite ml-0" {...(source.board ? { "data-vis": "board" } : {})}>
+            {source.board ? <LockKeyhole aria-hidden strokeWidth={2} /> : null}
             {index + 1}
           </span>
           <span>
             {source.label}
-            {source.board ? <span className="badge badge-neutral ml-2">{boardOnly}</span> : null}
+            {source.board ? (
+              <span className="ml-2 inline-flex items-center gap-1 text-caption font-medium whitespace-nowrap text-ink">
+                <LockKeyhole aria-hidden className="size-3.5" strokeWidth={1.75} />
+                {boardOnly}
+              </span>
+            ) : null}
           </span>
         </li>
       ))}
@@ -107,7 +113,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
             <p className="self-end rounded-container bg-subtle px-3 py-2 text-sm">
               {t("question")}
             </p>
-            <p className="quote">{ty(t("answer"))}</p>
+            <p className="text-base">{ty(t("answer"))}</p>
             <Sources sources={janaSources} label={t("sourcesLabel")} boardOnly={t("boardOnly")} />
             <p className="text-caption text-ink-muted">{ty(t("answerNote"))}</p>
           </figure>
@@ -166,7 +172,7 @@ export default async function LandingPage({ params }: PageProps<"/[locale]">) {
           <p className="mt-3 max-w-reading">{ty(t("assistantsBody"))}</p>
         </section>
 
-        <section aria-labelledby="honesty-title" className={sectionClass}>
+        <section id="privacy" aria-labelledby="honesty-title" className={sectionClass}>
           <h2 id="honesty-title" className={h2Class}>
             {t("honestyTitle")}
           </h2>
@@ -210,7 +216,7 @@ async function FieldBadges({ locale }: { locale: Locale }) {
   return (
     <dl className="mt-4 flex max-w-reading flex-col gap-2">
       {rows.map(([tone, badge, text]) => (
-        <div key={badge} className="flex flex-wrap items-baseline gap-x-3">
+        <div key={badge} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3">
           <dt className={`badge ${tone}`}>{badge}</dt>
           <dd className="text-sm">{typeset(locale, text)}</dd>
         </div>

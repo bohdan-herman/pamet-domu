@@ -41,7 +41,7 @@
     "assistantsTitle": "From your own Claude or ChatGPT",
     "assistantsBody": "Owners can connect their own assistant. It asks the way the app does—it sees only the documents their account may see, and the connection can be removed at any time.",
     "honestyTitle": "Plainly",
-    "honestySynthetic": "The demo building, Dům U Tří lip, and all its documents are made up.",
+    "honestySynthetic": "Dům U Tří lip and all its documents are fictional.",
     "honestyLegal": "Answers quote the building’s documents; they are not legal advice.",
     "honestyPrivacy": "Your demo copy is yours alone and is deleted after 24 hours, together with anything you upload. We don’t log questions or documents.",
     "realTitle": "Have a real building?",
@@ -455,7 +455,8 @@
     "transcribedBanner": "The text of this page was transcribed by AI – it may contain errors.",
     "reviewFields": "Review the extracted fields",
     "processedIn": "Processed in {duration}",
-    "processedOn": "Processed on {date}"
+    "processedOn": "Processed on {date}",
+    "demoFictional": "Every document in the demo is fictional."
   },
   "Upload": {
     "title": "Upload a document",

@@ -81,7 +81,10 @@ export async function driveRows(
       visibility: d.visibility,
       visibilityLabel:
         !board && d.visibility === "owners" ? null : visibilityText(t, d.visibility, d.unitLabel),
-      stamp: d.isSynthetic ? t("stampSynthetic") : d.sourceNote ? t("stampOfficial") : null,
+      // Rows carry the official-text stamp only; the synthetic stamp lives on
+      // the detail page and the viewer (design review M8, M-6: thirteen
+      // identical stamps were the loudest thing in the list).
+      stamp: d.sourceNote ? t("stampOfficial") : null,
       badges,
       status: d.status,
       failure: board && d.status === "failed" ? failureText(t, d.processingError) : null,

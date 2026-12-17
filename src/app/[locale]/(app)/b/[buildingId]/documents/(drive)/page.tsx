@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SubmitOnChange } from "@/components/ui/submit-on-change";
 import { Toaster } from "@/components/ui/toaster";
 import { buildingPageTitle } from "@/features/buildings/page-title";
 import { DocumentList } from "@/features/documents/components/document-list";
@@ -167,9 +168,12 @@ export default async function DocumentsPage({ params, searchParams }: Props) {
                   {t("filterReview")}
                 </label>
               ) : null}
-              <button type="submit" className="btn btn-ghost">
-                {t("applyFilters")}
-              </button>
+              <noscript>
+                <button type="submit" className="btn btn-secondary">
+                  {t("applyFilters")}
+                </button>
+              </noscript>
+              <SubmitOnChange />
               {filtered ? (
                 <Link href={here} className="btn btn-quiet">
                   {t("clearFilters")}
@@ -178,7 +182,12 @@ export default async function DocumentsPage({ params, searchParams }: Props) {
             </fieldset>
           </form>
 
-          <p className="text-sm text-ink-muted">{countParts.join(" · ")}</p>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm text-ink-muted">{countParts.join(" · ")}</p>
+            {viewer.demo ? (
+              <p className="text-caption text-ink-muted">{t("demoFictional")}</p>
+            ) : null}
+          </div>
 
           {rows.length === 0 ? (
             <section className="flex max-w-[28rem] flex-col items-start gap-3">

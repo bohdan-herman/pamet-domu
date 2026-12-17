@@ -41,7 +41,7 @@
     "assistantsTitle": "Z vašeho Claude nebo ChatGPT",
     "assistantsBody": "Vlastník si může připojit vlastního asistenta. Ten se ptá stejně jako aplikace – vidí jen dokumenty, které smí vidět jeho účet, a připojení lze kdykoli odebrat.",
     "honestyTitle": "Na rovinu",
-    "honestySynthetic": "Demo dům Dům U Tří lip i všechny jeho dokumenty jsou smyšlené.",
+    "honestySynthetic": "Dům U Tří lip i všechny jeho dokumenty jsou smyšlené.",
     "honestyLegal": "Odpovědi citují dokumenty domu; nejde o právní radu.",
     "honestyPrivacy": "Demo kopie je jen vaše a po 24 hodinách se smaže i s tím, co do ní nahrajete. Otázky ani dokumenty nelogujeme.",
     "realTitle": "Máte skutečný dům?",
@@ -455,7 +455,8 @@
     "transcribedBanner": "Text této stránky přepsala AI – může obsahovat chyby.",
     "reviewFields": "Zkontrolovat vytěžené údaje",
     "processedIn": "Zpracováno za {duration}",
-    "processedOn": "Zpracováno {date}"
+    "processedOn": "Zpracováno {date}",
+    "demoFictional": "Všechny dokumenty v demu jsou smyšlené."
   },
   "Upload": {
     "title": "Nahrát dokument",
