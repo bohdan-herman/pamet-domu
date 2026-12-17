@@ -15,7 +15,7 @@ import { memberOnPage } from "@/server/auth/pages";
 import {
   askerUnitLabels,
   getConversation,
-  listConversations,
+  listConversationsPage,
   type ConversationView,
 } from "@/server/dal/conversations";
 import { requestsFromQuestions } from "@/server/dal/requests";
@@ -74,7 +74,7 @@ export default async function AskPage({ params }: Props) {
   const limits = chatLimits(env, viewer.role);
   const [conversation, history, allowance, unitLabels, t, documents] = await Promise.all([
     id ? getConversation(viewer, id) : Promise.resolve(null),
-    listConversations(viewer),
+    listConversationsPage(viewer, null),
     getAllowance(viewer, limits.userDayMicroUsd),
     askerUnitLabels(viewer),
     getTranslations({ locale, namespace: "Ask" }),
@@ -102,7 +102,8 @@ export default async function AskPage({ params }: Props) {
             : null
         }
         initialTurns={toTurns(conversation, sent)}
-        history={history.map((h) => ({ id: h.id, title: h.title }))}
+        history={history.items.map((h) => ({ id: h.id, title: h.title }))}
+        historyCursor={history.nextCursor}
         allowance={questionsLeft(
           allowance.limitMicroUsd,
           allowance.usedMicroUsd,

@@ -11,6 +11,7 @@ import type { DriveRow } from "../rows";
 import type { DriveSearch } from "../schemas";
 import { StageTracker, type StageTrackerLabels } from "./stage-tracker";
 import { rowEdgeClass, VisibilityMark } from "./visibility-mark";
+import { typeset } from "@/lib/typeset";
 
 export interface DocumentListLabels {
   loadMore: string;
@@ -82,7 +83,9 @@ export function DocumentList({
               href={row.href}
               className="flex min-h-14 flex-col gap-1 rounded-control px-2 py-3 hover:bg-hover"
             >
-              <span className="line-clamp-2 text-sm font-medium text-ink">{row.title}</span>
+              <span className="line-clamp-2 text-sm font-medium text-ink">
+                {typeset(locale, row.title)}
+              </span>
               <span className="text-caption text-ink-muted">{row.meta}</span>
               <span className="flex flex-wrap items-center gap-2">
                 {row.badges.map((badge) => (

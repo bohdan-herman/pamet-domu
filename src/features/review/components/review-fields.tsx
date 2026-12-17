@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, Pencil, X } from "lucide-react";
+import { Check, FileText, Pencil, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { toast } from "@/components/ui/toaster";
@@ -228,7 +228,7 @@ export function ReviewFields({
           {labels.fields}
         </h2>
         {bulkCount > 0 ? (
-          <div className="sticky bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-(--z-nav) md:static">
+          <div className="max-md:hidden">
             <button type="button" className="btn btn-primary" onClick={confirmAll}>
               <Check aria-hidden strokeWidth={1.75} />
               {labels.confirmAll}
@@ -260,7 +260,7 @@ export function ReviewFields({
               tabIndex={index === active ? 0 : -1}
               onFocus={() => setActive(index)}
               aria-label={`${row.entity} · ${row.label}: ${row.display}`}
-              className={`flex flex-col gap-1.5 border-b border-line py-3 pl-3 outline-offset-2 sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-x-4 ${
+              className={`flex flex-col gap-1.5 border-b border-line py-3 pl-3 outline-offset-2 focus-visible:bg-subtle sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-x-4 ${
                 row.status === "pending"
                   ? "border-l-2 border-l-line-strong [border-left-style:dashed]"
                   : row.status === "confirmed"
@@ -301,12 +301,13 @@ export function ReviewFields({
                 {row.status === "pending" ? (
                   <p className="text-caption text-ink-muted">{row.detail}</p>
                 ) : null}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {/* Four actions fit 343 px on phones (design review M8, p-1). */}
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2">
                   {row.status === "pending" && editing !== row.id ? (
                     <>
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
+                        className="btn btn-secondary btn-sm max-sm:px-2"
                         onClick={() => decide(row, "confirm")}
                       >
                         <Check aria-hidden strokeWidth={1.75} />
@@ -314,7 +315,7 @@ export function ReviewFields({
                       </button>
                       <button
                         type="button"
-                        className="btn btn-quiet btn-sm"
+                        className="btn btn-quiet btn-sm max-sm:px-2"
                         onClick={() => setEditing(row.id)}
                       >
                         <Pencil aria-hidden strokeWidth={1.75} />
@@ -322,7 +323,7 @@ export function ReviewFields({
                       </button>
                       <button
                         type="button"
-                        className="btn btn-quiet btn-sm"
+                        className="btn btn-quiet btn-sm max-sm:px-2"
                         onClick={() => decide(row, "reject")}
                       >
                         <X aria-hidden strokeWidth={1.75} />
@@ -349,10 +350,10 @@ export function ReviewFields({
                   {row.href && row.page ? (
                     <a
                       href={row.href}
-                      className="btn btn-quiet btn-sm"
+                      className="btn btn-quiet btn-sm max-sm:px-2"
                       aria-label={fill(labels.openPage, { page: row.page })}
                     >
-                      <ExternalLink aria-hidden strokeWidth={1.75} />
+                      <FileText aria-hidden strokeWidth={1.75} />
                       {fill(labels.page, { page: row.page })}
                     </a>
                   ) : null}
@@ -367,6 +368,15 @@ export function ReviewFields({
           ];
         })}
       </ol>
+      {bulkCount > 0 ? (
+        // Phones: the bulk action stays at hand above the tab bar (m-9).
+        <div className="sticky bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-(--z-nav) md:hidden">
+          <button type="button" className="btn btn-primary w-full" onClick={confirmAll}>
+            <Check aria-hidden strokeWidth={1.75} />
+            {labels.confirmAll}
+          </button>
+        </div>
+      ) : null}
       <p className="hidden text-caption text-ink-muted md:block">{labels.keyboard}</p>
     </section>
   );

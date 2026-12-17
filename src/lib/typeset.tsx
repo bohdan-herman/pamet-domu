@@ -16,7 +16,10 @@ const NBSP = " ";
 const WORD_JOINER = "⁠";
 
 const CS_ONE_LETTER_WORD = /(?<=^|[\s(„])([AIKOSUVZaikosuvz]) /g;
-const CS_SPACE_BEFORE_DASH = / –/g;
+const CS_SPACE_BEFORE_DASH = / – /g;
+const CS_DASH_AT_END = / –(?= |$)/g;
+/** "s. 1", "č. 4", "čl. 14", "p. 2": the abbreviation stays with its number (m-1). */
+const ABBREVIATION_NUMBER = /(?<![\p{L}])(s|p|č|čl|odst)\. (?=\d)/gu;
 const CS_SPACED_DASH = /[  ]–[  ]/;
 const EN_EM_DASH = /⁠?—/g;
 const EN_OPENING_DOUBLE = /(?<=^|[\s(—⁠])"/g;
@@ -24,10 +27,17 @@ const EN_OPENING_SINGLE = /(?<=^|[\s(“])'/g;
 
 /** For plain-string contexts (`<title>`, `aria-label`, meta): no elements. */
 export function typesetText(locale: Locale, text: string): string {
+  const numbers = text.replace(ABBREVIATION_NUMBER, `$1.${NBSP}`);
   if (locale === "cs") {
-    return text.replace(CS_ONE_LETTER_WORD, `$1${NBSP}`).replace(CS_SPACE_BEFORE_DASH, `${NBSP}–`);
+    // A spaced dash gets no-break spaces on both sides: with an ordinary
+    // space after it Public Sans sets "2025 –listopad" (design review M8,
+    // m-1). Plain strings cannot carry <wbr>, so the line breaks elsewhere.
+    return numbers
+      .replace(CS_ONE_LETTER_WORD, `$1${NBSP}`)
+      .replace(CS_SPACE_BEFORE_DASH, `${NBSP}–${NBSP}`)
+      .replace(CS_DASH_AT_END, `${NBSP}–`);
   }
-  return text
+  return numbers
     .replace(EN_EM_DASH, `${WORD_JOINER}—`)
     .replace(EN_OPENING_DOUBLE, "“")
     .replace(/"/g, "”")

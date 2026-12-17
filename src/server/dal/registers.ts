@@ -43,7 +43,15 @@ export interface ResolutionFilters {
   /** Meetings on or after this ISO date (MCP list_resolutions). */
   since?: string;
   showSuperseded?: boolean;
+  /**
+   * Words that must all appear in the number, title or text (QA GAP-1),
+   * case-insensitive; at most eight words are used.
+   */
+  q?: string;
 }
+
+const searchWords = (q: string | undefined) =>
+  (q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
 
 /** Newest meeting first; the page groups them by meeting. At most 500 (C§5). */
 export async function listResolutions(
@@ -67,6 +75,13 @@ export async function listResolutions(
             ? { meetingDate: { gte: new Date(`${filters.since}T00:00:00Z`) } }
             : {}),
         ...(filters.showSuperseded ? {} : { supersededById: null }),
+        AND: searchWords(filters.q).map((word) => ({
+          OR: [
+            { number: { contains: word, mode: "insensitive" as const } },
+            { title: { contains: word, mode: "insensitive" as const } },
+            { text: { contains: word, mode: "insensitive" as const } },
+          ],
+        })),
       },
       orderBy: [{ meetingDate: "desc" }, { entityKey: "asc" }],
       take: 500,
@@ -600,4 +615,40 @@ export async function loadHomeSummary(viewer: BuildingMember, today: string): Pr
     toReview,
     latestResolutions: latest.filter((r) => r.reviewStatus === "confirmed").slice(0, 3),
   };
+}
+
+export interface NavMarks {
+  /** Documents waiting in the review queue (the board; 0 for owners). */
+  toReview: number;
+  /** Whether an open deadline the viewer may see is past due. */
+  overdue: boolean;
+}
+
+/**
+ * The sidebar's marks (C§19; design review M8, m-11): the review count on
+ * "Ke kontrole" and the overdue dot on "Termíny" — two small counts in one
+ * signed-context transaction, run by the building layout.
+ */
+export async function loadNavMarks(viewer: BuildingMember, today: string): Promise<NavMarks> {
+  const board = viewer.role === "board";
+  return withUser(viewer, async (tx) => {
+    const [toReview, overdue] = await Promise.all([
+      board
+        ? tx.document.count({
+            where: { buildingId: viewer.buildingId, deletedAt: null, status: "review" },
+          })
+        : Promise.resolve(0),
+      tx.obligation.count({
+        where: {
+          buildingId: viewer.buildingId,
+          status: "open",
+          reviewStatus: { not: "rejected" },
+          dueOn: { lt: new Date(`${today}T00:00:00Z`) },
+          OR: [{ documentId: null }, { document: { deletedAt: null } }],
+        },
+        take: 1,
+      }),
+    ]);
+    return { toReview, overdue: overdue > 0 };
+  });
 }

@@ -49,12 +49,19 @@ async function deadlineToasts(
   const t = await getTranslations({ locale, namespace: "Review" });
   const d = await getTranslations({ locale, namespace: "Deadlines" });
   const e = await getTranslations({ locale, namespace: "Extraction" });
-  return created.map((o) =>
+  // One short line per action (design review M8, m-9): a single deadline
+  // by its title, cut at 60 characters; several by their count.
+  const [only] = created;
+  if (created.length > 1 || !only) return [t("toastDeadlines", { count: created.length })];
+  const title = d(`source_${only.source}`, {
+    subject: obligationSubject(e, only.source, only.title),
+  });
+  return [
     t("toastDeadline", {
-      title: d(`source_${o.source}`, { subject: obligationSubject(e, o.source, o.title) }),
-      date: formatDay(locale, o.dueOn),
+      title: title.length > 60 ? `${title.slice(0, 59).trimEnd()}…` : title,
+      date: formatDay(locale, only.dueOn),
     }),
-  );
+  ];
 }
 
 export async function reviewFieldAction(

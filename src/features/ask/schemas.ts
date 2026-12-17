@@ -13,6 +13,12 @@ export const AskRequest = z.object({
 });
 export type AskRequest = z.infer<typeof AskRequest>;
 
+/** "Starší otázky" in the history popover (QA GAP-3). */
+export const OlderConversationsInput = z.object({
+  buildingId: z.uuid(),
+  cursor: z.string().min(1).max(200),
+});
+
 /** "Ask the board" from an answer (M3.10): the question goes to the board. */
 export const AskBoardInput = z.object({
   buildingId: z.uuid(),

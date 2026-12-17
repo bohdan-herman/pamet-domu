@@ -20,6 +20,8 @@ export async function documentLabels(locale: Locale) {
     list: t("stagesLabel"),
     stepOf: raw("stepOf"),
     done: raw("stageDone"),
+    processedIn: raw("processedIn"),
+    processedOn: raw("processedOn"),
   };
 
   const upload = (trigger: string): UploadLabels => ({

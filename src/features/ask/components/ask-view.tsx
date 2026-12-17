@@ -13,6 +13,7 @@ import type { AskerScope, ClientAnswer, ClientTurn } from "../types";
 import { AnswerView } from "./answer-view";
 import { Composer } from "./composer";
 import { EscalationDialog, type Escalation } from "./escalation-dialog";
+import { HistoryMore } from "./history-more";
 import { takeHandedQuestion } from "../pending";
 import { SourcePanel, type PanelTab } from "./source-panel";
 
@@ -31,6 +32,7 @@ interface Panel {
 }
 
 const XL = "(min-width: 80rem)";
+const PHONE = "(max-width: 47.99rem)";
 /** RL_CHAT allows 10 questions a minute; the wait is shown as a countdown. */
 const RATE_WAIT_S = 60;
 const RATE_NOTICE: Notice = { kind: "rate", seconds: RATE_WAIT_S };
@@ -93,6 +95,7 @@ export function AskView({
   conversation,
   initialTurns,
   history,
+  historyCursor = null,
   allowance,
   labels,
   viewerLabels,
@@ -103,6 +106,8 @@ export function AskView({
   conversation: { id: string; title: string; turnCount: number } | null;
   initialTurns: ClientTurn[];
   history: { id: string; title: string }[];
+  /** More, older conversations exist (QA GAP-3). */
+  historyCursor?: string | null;
   allowance: { left: number; total: number };
   labels: AskLabels;
   viewerLabels: PdfViewerLabels;
@@ -128,6 +133,7 @@ export function AskView({
   /** Set when this view's first question created the conversation. */
   const created = useRef<string | null>(null);
   const wide = useMedia(XL);
+  const phone = useMedia(PHONE);
   const online = useOnline();
   const streaming = turns.some((turn) => turn.answer?.status === "streaming");
 
@@ -368,7 +374,12 @@ export function AskView({
     if (!turn.questionId) return;
     const idempotencyKey = boardKeys.current.get(turn.questionId) ?? crypto.randomUUID();
     boardKeys.current.set(turn.questionId, idempotencyKey);
-    setEscalation({ questionId: turn.questionId, question: turn.question, idempotencyKey });
+    setEscalation({
+      questionId: turn.questionId,
+      question: turn.question,
+      answered: turn.answer?.status === "complete" && turn.answer.citations.length > 0,
+      idempotencyKey,
+    });
   }
 
   const markSent = (questionId: string, sent: { requestId: string; at: string }) =>
@@ -393,6 +404,7 @@ export function AskView({
         scope={scope}
         labels={labels}
         viewerLabels={viewerLabels}
+        zoom={phone ? 1.5 : 1}
         onTab={(tab) => setPanel({ ...panel, tab })}
         onSelect={(n) => setPanel({ ...panel, n, tab: "document" })}
         onClose={() => setPanel(null)}
@@ -400,7 +412,10 @@ export function AskView({
     ) : null;
 
   return (
-    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-var(--topbar-height)-var(--tabbar-height))] md:-mx-6 md:min-h-dvh xl:-mx-10 xl:-mt-8">
+    <div
+      data-wide
+      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-var(--topbar-height)-var(--tabbar-height))] md:-mx-6 md:min-h-dvh xl:-mx-10 xl:-mt-8"
+    >
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-(--z-sticky) flex h-14 items-center gap-3 border-b border-line bg-canvas/95 px-4 backdrop-blur-sm md:px-6">
           <button
@@ -441,6 +456,14 @@ export function AskView({
                 ))}
               </ul>
             )}
+            <HistoryMore
+              locale={locale}
+              buildingId={buildingId}
+              base={base}
+              cursor={historyCursor}
+              currentId={conversationId}
+              labels={{ older: labels.header.older }}
+            />
           </div>
           {scope.role === "board" ? (
             <span className="hidden text-caption text-ink-muted lg:inline">
@@ -574,9 +597,13 @@ export function AskView({
         ref={sheet}
         aria-label={labels.panel.label}
         onClose={() => setPanel(null)}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-sheet bg-raised p-0 shadow-modal backdrop:bg-scrim md:inset-y-0 md:right-0 md:left-auto md:h-dvh md:w-[26.25rem] md:rounded-none"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-sheet bg-raised p-0 shadow-modal backdrop:bg-scrim open:flex open:flex-col md:inset-y-0 md:right-0 md:left-auto md:h-dvh md:w-[26.25rem] md:rounded-none"
       >
-        {panel && !wide ? panelBody : null}
+        <div
+          aria-hidden
+          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden"
+        />
+        <div className="min-h-0 flex-1">{panel && !wide ? panelBody : null}</div>
       </dialog>
       <EscalationDialog
         locale={locale}

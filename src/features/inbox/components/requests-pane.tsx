@@ -75,7 +75,7 @@ export function RequestsPane({
           {counts.answered > 0 ? (
             <Link
               href={link({ status: "answered" })}
-              className="self-start text-sm text-accent-ink underline underline-offset-2"
+              className="self-start text-sm text-accent-ink underline-offset-2 hover:underline"
             >
               {fill(labels.empty.zeroAnswered, { count: counts.answered })}
             </Link>

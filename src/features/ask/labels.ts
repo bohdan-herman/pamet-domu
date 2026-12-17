@@ -6,7 +6,14 @@
 export type Forms = Record<"one" | "few" | "many" | "other", string>;
 
 export interface AskLabels {
-  header: { new: string; history: string; historyEmpty: string; boardScope: string };
+  header: {
+    new: string;
+    history: string;
+    historyEmpty: string;
+    older: string;
+    olderFailed: string;
+    boardScope: string;
+  };
   empty: {
     title: string;
     body: string;
@@ -62,6 +69,8 @@ export interface AskLabels {
     revoked: string;
     prev: string;
     next: string;
+    /** "Zdroj {n} z {count}" */
+    counter: string;
   };
   escalate: {
     title: string;
@@ -70,6 +79,7 @@ export interface AskLabels {
     category: string;
     message: string;
     note: string;
+    noteAnswered: string;
     attach: string;
     attachHint: string;
     submit: string;

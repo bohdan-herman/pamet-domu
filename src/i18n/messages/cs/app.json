@@ -42,7 +42,7 @@
     "assistantsTitle": "Z vašeho Claude nebo ChatGPT",
     "assistantsBody": "Vlastník si může připojit vlastního asistenta. Ten se ptá stejně jako aplikace – vidí jen dokumenty, které smí vidět jeho účet, a připojení lze kdykoli odebrat.",
     "honestyTitle": "Na rovinu",
-    "honestySynthetic": "Demo dům Dům U Tří lip i všechny jeho dokumenty jsou smyšlené.",
+    "honestySynthetic": "Dům U Tří lip i všechny jeho dokumenty jsou smyšlené.",
     "honestyLegal": "Odpovědi citují dokumenty domu; nejde o právní radu.",
     "honestyPrivacy": "Demo kopie je jen vaše a po 24 hodinách se smaže i s tím, co do ní nahrajete. Otázky ani dokumenty nelogujeme.",
     "realTitle": "Máte skutečný dům?",
@@ -83,7 +83,10 @@
     "inspections": "Revize",
     "more": "Více",
     "boardOnly": "jen výbor",
-    "connections": "Asistenti"
+    "connections": "Asistenti",
+    "reviewShort": "Kontrola",
+    "reviewCount": "{count} čeká",
+    "overdue": "po termínu"
   },
   "Auth": {
     "signInTitle": "Přihlásit se",
@@ -448,13 +451,16 @@
     "viewerLabel": "Dokument {title}",
     "viewerFailed": "PDF se nepodařilo zobrazit.",
     "viewerProgress": "Načítáme {loaded} z {total} MB",
-    "pageOf": "s. {n} z {total}",
+    "pageOf": "s. {n} z {total}",
     "prevPage": "Předchozí strana",
     "nextPage": "Další strana",
     "goToPage": "Přejít na stranu",
     "pageAlt": "Strana {n}",
     "transcribedBanner": "Text této stránky přepsala AI – může obsahovat chyby.",
-    "reviewFields": "Zkontrolovat vytěžené údaje"
+    "reviewFields": "Zkontrolovat vytěžené údaje",
+    "processedIn": "Zpracováno za {duration}",
+    "processedOn": "Zpracováno {date}",
+    "demoFictional": "Všechny dokumenty v demu jsou smyšlené."
   },
   "Upload": {
     "title": "Nahrát dokument",
@@ -501,7 +507,9 @@
         "new": "Nová otázka",
         "history": "Dřívější otázky",
         "historyEmpty": "Zatím žádné dřívější otázky.",
-        "boardScope": "Odpovídá z dokumentů výboru i vlastníků"
+        "boardScope": "Odpovídá z dokumentů výboru i vlastníků",
+        "older": "Starší otázky",
+        "olderFailed": "Starší otázky se nepodařilo načíst. Zkuste to znovu."
       },
       "empty": {
         "title": "Zeptejte se na pravidla domu.",
@@ -620,12 +628,13 @@
         "open": "Otevřít celý dokument",
         "revoked": "Tento dokument už není dostupný. Odpověď mohla vycházet z jeho starší verze.",
         "prev": "Předchozí zdroj",
-        "next": "Další zdroj"
+        "next": "Další zdroj",
+        "counter": "Zdroj {n} z {count}"
       },
       "lens": {
-        "owner": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník – {documents}.",
-        "ownerUnits": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník jednotky {units} – {documents}.",
-        "board": "Jako člen výboru se ptáte i nad dokumenty jen pro výbor – {documents}.",
+        "owner": "Hledali jsme jen v dokumentech pro vlastníky: {documents}.",
+        "ownerUnits": "Hledali jsme jen v dokumentech pro vlastníky a pro jednotku {units}: {documents}.",
+        "board": "Výbor se ptá i nad dokumenty jen pro výbor: {documents}.",
         "given": "Model dostal {passages} a nic jiného.",
         "none": "Model nedostal žádnou pasáž, a proto neodpovídal.",
         "cited": "Citováno [{n}]",
@@ -646,7 +655,8 @@
         "sentAt": "Odesláno výboru {time}",
         "view": "Zobrazit požadavek",
         "subjectError": "Napište předmět (3 až 140 znaků).",
-        "messageError": "Napište zprávu (nejvýš 4 000 znaků)."
+        "messageError": "Napište zprávu (nejvýš 4 000 znaků).",
+        "noteAnswered": "(Odesláno z Paměti domu po odpovědi z dokumentů.)"
       }
     }
   },
@@ -721,7 +731,7 @@
     },
     "entity": {
       "meeting": "Shromáždění",
-      "resolution": "Usnesení č. {number}",
+      "resolution": "Usnesení č. {number}",
       "contract": "Smlouva",
       "inspection": "Revize",
       "defect": "Závada {n}"
@@ -823,11 +833,11 @@
     "undo": "Zpět",
     "restore": "Vrátit",
     "restoreOriginal": "Původní hodnota: {value}",
-    "confirmedBy": "Potvrdil(a) {name}",
+    "confirmedBy": "Potvrzeno · {name}",
     "confirmed": "Potvrzeno",
     "rejected": "Zamítnuto",
     "page": "s. {page}",
-    "openPage": "Otevřít s. {page}",
+    "openPage": "Otevřít s. {page}",
     "fullQuote": "Celý citát",
     "toastConfirmed": "Údaj potvrzen.",
     "toastRejected": "Údaj zamítnut.",
@@ -846,7 +856,7 @@
     "partialManual": "Údaje můžete doplnit ručně v termínech.",
     "retrying": "Vytěžení běží znovu.",
     "notRetryable": "Vytěžení teď nejde spustit znovu.",
-    "supersession": "Nahrazuje usnesení č. {number} ({date}) starší usnesení č. {old} ({oldDate})?",
+    "supersession": "Nahrazuje usnesení č. {number} ({date}) starší usnesení č. {old} ({oldDate})?",
     "supersedes": "Ano, nahrazuje",
     "keeps": "Ne",
     "superseded": "Starší usnesení je označené jako nahrazené.",
@@ -859,7 +869,9 @@
     "stub": "Claude je vypnutý: údaje pochází z ručně připravených značek ukázkových dokumentů.",
     "valueLabel": "Nová hodnota pro {label}",
     "processing": "Dokument se ještě zpracovává.",
-    "backToQueue": "Zpět na seznam"
+    "backToQueue": "Zpět na seznam",
+    "created": "Vytvořené termíny",
+    "toastDeadlines": "{count, plural, one {Přidán # termín.} few {Přidány # termíny.} other {Přidáno # termínů.}}"
   },
   "Registers": {
     "resolutionsTitle": "Usnesení",
@@ -875,7 +887,7 @@
     "meeting": "Shromáždění {date}",
     "present": "přítomno {share}",
     "votesFor": "pro {share}",
-    "supersededBy": "Nahrazeno → usnesení č. {number}",
+    "supersededBy": "Nahrazeno → usnesení č. {number}",
     "superseded": "Nahrazeno",
     "pendingReview": "Čeká na kontrolu",
     "source": "Zdroj",
@@ -894,7 +906,7 @@
     "colStart": "Začátek",
     "colEnd": "Konec",
     "colNotice": "Výpovědní lhůta",
-    "colNextNotice": "Nejbližší termín výpovědi",
+    "colNextNotice": "Výpověď nejpozději",
     "colRenewal": "Auto-obnova",
     "contractsEmpty": "Smlouvy se objeví, když nahrajete smlouvu a potvrdíte její údaje.",
     "noticeBy": "výpověď do {date}",
@@ -911,7 +923,29 @@
     "dueOn": "termín {date}",
     "byMonth": "Podle měsíců",
     "count": "{count, plural, one {# usnesení} few {# usnesení} other {# usnesení}}",
-    "page": "s. {page}"
+    "page": "s. {page}",
+    "searchPlaceholder": "Číslo, název nebo slova z textu",
+    "searchButton": "Hledat",
+    "noResultsQuery": "Žádné usnesení neobsahuje „{q}“.",
+    "clearFilters": "Zrušit filtry",
+    "state": "Zobrazit",
+    "stateAll": "Vše",
+    "sort": "Řadit podle",
+    "contractShow_notice_soon": "Výpověď do 60 dní",
+    "contractShow_auto_renewal": "S auto-obnovou",
+    "contractShow_pending": "Čeká na kontrolu",
+    "contractSort_notice": "Nejbližší výpovědi",
+    "contractSort_end": "Konce smlouvy",
+    "contractSort_supplier": "Dodavatele",
+    "contractSort_price": "Ceny za rok",
+    "equipment": "Zařízení",
+    "allEquipment": "Všechna zařízení",
+    "inspectionShow_overdue": "Po termínu",
+    "inspectionShow_defects": "Se závadami",
+    "inspectionSort_equipment": "Zařízení",
+    "inspectionSort_due": "Příštího termínu",
+    "last": "Naposledy",
+    "next": "Příště"
   },
   "Deadlines": {
     "title": "Termíny",
@@ -942,7 +976,6 @@
     "source_resolution_task": "{subject}",
     "source_manual": "{subject}",
     "pendingReview": "ke kontrole",
-    "forOwners": "vidí vlastníci",
     "add": "Přidat termín ručně",
     "addTitle": "Co je potřeba udělat",
     "addDate": "Do kdy",
@@ -968,7 +1001,14 @@
     "toastPostponed": "Termín odložen na {date}.",
     "toastAssigned": "Termín přiřazen.",
     "toastUnassigned": "Přiřazení zrušeno.",
-    "showDismissed": "Zobrazit skryté ({count})"
+    "showDismissed": "Zobrazit skryté ({count})",
+    "markDoneFor": "Hotovo: {title}",
+    "visOwners": "Všichni vlastníci",
+    "visBoard": "Jen výbor",
+    "inMonths": "{months, plural, one {za # měsíc} few {za # měsíce} other {za # měsíců}}",
+    "inYears": "{years, plural, one {za # rok} few {za # roky} other {za # let}}",
+    "overdueMonths": "{months, plural, one {po termínu # měsíc} few {po termínu # měsíce} other {po termínu # měsíců}}",
+    "overdueYears": "{years, plural, one {po termínu # rok} few {po termínu # roky} other {po termínu # let}}"
   },
   "More": {
     "title": "Více"
@@ -1098,7 +1138,7 @@
     "draft": {
       "start": "Navrhnout odpověď s AI",
       "again": "Nový návrh",
-      "generating": "Píšu návrh z dokumentů, které vidí výbor…",
+      "generating": "Píšu návrh z dokumentů, které vidí {name}…",
       "stop": "Zastavit",
       "header": "Návrh AI · {sources} · upravte a odešlete",
       "edited": "Upraveno vámi · {sources}",
@@ -1111,13 +1151,13 @@
       "noSources": "bez zdrojů",
       "sourcesTitle": "Zdroje návrhu",
       "removeSource": "Odebrat zdroj {n}",
-      "page": "s. {page}",
+      "page": "s. {page}",
       "boardOnly": "jen výbor",
-      "warning": "Návrh cituje dokument jen pro výbor. {name} zdroj {n} neuvidí – zobrazí se jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.",
+      "warning": "Návrh cituje dokument, který {name} nevidí. Zdroj {n} se zobrazí jako „neveřejný zdroj“. Zkontrolujte, že věta neprozrazuje neveřejné informace, nebo zdroj odeberte.",
       "removeSentence": "Odebrat zdroj {n} a větu",
       "injection": "Zpráva obsahuje text, který vypadá jako pokyn pro AI. Návrh ho ignoroval.",
       "legal": "Cituje dokumenty vašeho domu. Nejde o právní radu.",
-      "notFound": "Dokumenty, které vidí výbor, se k požadavku nevyjadřují. Odpovězte sami.",
+      "notFound": "Dokumenty, které vidí {name}, se k požadavku nevyjadřují. Odpovězte sami.",
       "refused": "Na tento požadavek AI návrh nenapíše. Odpovězte sami.",
       "failed": "Návrh se nepodařilo vytvořit. Můžete odpovědět sami.",
       "overBudget": "Na návrh odpovědi teď nezbývá rozpočet AI. Odpovězte ručně, nebo zkuste zítra.",
@@ -1126,7 +1166,19 @@
       "confirmBody": "Text napsala AI a {name} ho uvidí jako odpověď výboru.",
       "confirmSend": "Odeslat",
       "confirmEdit": "Upravit",
-      "replace": "Nový návrh nahradí text v odpovědi."
+      "replace": "Nový návrh nahradí text v odpovědi.",
+      "generatingHidden": "Píšu návrh ze všech dokumentů, které vidí výbor…",
+      "notFoundHidden": "Dokumenty, které vidí výbor, se k požadavku nevyjadřují. Odpovězte sami.",
+      "includeHidden": "Navrhnout i z dokumentů, které {name} nevidí",
+      "removed": "Zdroj {n} odebrán.",
+      "undo": "Vrátit",
+      "orphan": "Odkaz {marker} nevede na žádný zdroj. Opravte ho nebo ho smažte.",
+      "vis": {
+        "owners": "Všichni vlastníci",
+        "board": "Jen výbor",
+        "unit": "Jen jednotka {unit}"
+      },
+      "hiddenMark": "{name} neuvidí"
     },
     "keys": {
       "label": "Klávesové zkratky",
@@ -1207,7 +1259,9 @@
     "copied": "Zkopírováno",
     "address": "Adresa MCP serveru",
     "privacy": "Asistent uvidí přesně to, co vidíte vy v aplikaci, a jen v domě, který vyberete. Odpovídá váš vlastní asistent; Paměť domu mu jen předá dokumenty s odkazy.",
-    "unavailable": "Připojení asistentů zatím není v této instalaci zapnuté."
+    "unavailable": "Připojení asistentů zatím není v této instalaci zapnuté.",
+    "offTitle": "Připojení z Claude a ChatGPT tu zatím nejde zapnout.",
+    "offBody": "V této instalaci je vypnuté. Na veřejné verzi tu najdete adresu serveru a postup."
   },
   "Demo": {
     "pageTitle": "Kým chcete být?",
@@ -1218,7 +1272,7 @@
     "switchHint": "Osobu můžete kdykoli přepnout v menu.",
     "phoneHint": "Doporučeno pro telefon",
     "current": "teď",
-    "switched": "Teď jste {name} ({role}).",
+    "switched": "Teď jste {name} – {title}.",
     "box": "Demo",
     "role": {
       "owner": "vlastník",

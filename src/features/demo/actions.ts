@@ -1,5 +1,6 @@
 "use server";
 
+import { typesetText } from "@/lib/typeset";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { demoPersona, personaOf, personaTarget } from "@/lib/demo";
@@ -38,7 +39,11 @@ export async function switchPersonaAction(
     return {
       ok: true as const,
       href: personaTarget(from, `/${locale}/b/${buildingId}`, who.role),
-      message: t("switched", { name: who.name, role: t(`role.${who.role}`) }),
+      // The persona's own title, so Jana is "vlastnice" (design review M8, m-8).
+      message: typesetText(
+        locale,
+        t("switched", { name: who.name, title: t(`persona.${persona}.title`) }),
+      ),
     };
   });
 }

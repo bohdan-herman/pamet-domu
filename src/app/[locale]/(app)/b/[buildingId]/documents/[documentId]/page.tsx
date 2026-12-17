@@ -12,7 +12,7 @@ import { VisibilityMark } from "@/features/documents/components/visibility-mark"
 import { documentLabels } from "@/features/documents/labels";
 import { failureText, visibilityText } from "@/features/documents/rows";
 import { pageLocale } from "@/i18n/locale";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDuration } from "@/lib/format";
 import { typeset } from "@/lib/typeset";
 import { memberOnPage } from "@/server/auth/pages";
 import { getDocumentDetail } from "@/server/dal/documents";
@@ -130,6 +130,18 @@ export default async function DocumentPage({ params, searchParams }: Props) {
                 statusUrl={`/api/b/${buildingId}/documents/${documentId}/status`}
                 initial={{ status: document.status, steps: document.steps }}
                 labels={labels.tracker}
+                processed={
+                  document.processing
+                    ? {
+                        duration: formatDuration(
+                          locale,
+                          document.processing.finishedAt.getTime() -
+                            document.processing.startedAt.getTime(),
+                        ),
+                        date: formatDate(locale, document.processing.finishedAt),
+                      }
+                    : null
+                }
               />
               {document.status === "failed" ? (
                 <Alert tone="danger">{failureText(t, document.processingError)}</Alert>
@@ -143,6 +155,7 @@ export default async function DocumentPage({ params, searchParams }: Props) {
               unitId={document.unitId}
               published={document.published}
               publishable={document.status === "review" || document.status === "ready"}
+              reviewPending={document.status === "review"}
               failed={document.status === "failed"}
               units={document.units}
               labels={labels.controls}

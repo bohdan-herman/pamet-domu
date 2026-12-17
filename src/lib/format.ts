@@ -130,3 +130,16 @@ export function formatAgo(locale: Locale, date: Date, now: Date = new Date()): s
   if (seconds < 7 * 86_400) return relative.format(-Math.floor(seconds / 86_400), "day");
   return formatDate(locale, date);
 }
+
+/**
+ * A processing time (C§18 "hotovo za 48 s"): seconds under two minutes,
+ * then minutes, then hours; the unit after a no-break space.
+ */
+export function formatDuration(locale: Locale, ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  const number = (n: number) => new Intl.NumberFormat(intlLocale[locale]).format(n);
+  if (seconds < 120) return `${number(seconds)}${NBSP}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 120) return `${number(minutes)}${NBSP}min`;
+  return `${number(Math.round(minutes / 60))}${NBSP}h`;
+}

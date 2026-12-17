@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, X } from "lucide-react";
 import Link from "next/link";
 import { PdfViewer, type PdfViewerLabels } from "@/features/documents/components/pdf-viewer";
 import { VisibilityMark } from "@/features/documents/components/visibility-mark";
@@ -25,6 +25,7 @@ export function SourcePanel({
   scope,
   labels,
   viewerLabels,
+  zoom = 1,
   onTab,
   onSelect,
   onClose,
@@ -37,6 +38,8 @@ export function SourcePanel({
   scope: AskerScope;
   labels: AskLabels;
   viewerLabels: PdfViewerLabels;
+  /** The phone sheet renders the page at 1.5× fit width (C§22.6). */
+  zoom?: number;
   onTab: (tab: PanelTab) => void;
   onSelect: (n: number) => void;
   onClose: () => void;
@@ -119,7 +122,7 @@ export function SourcePanel({
               ) : null}
             </div>
             {citation.quote ? (
-              <blockquote className="quote mt-2 line-clamp-6 border-l-2 border-highlight-edge pl-3 text-base">
+              <blockquote className="quote mt-2 line-clamp-6 border-l-2 max-md:line-clamp-3 border-highlight-edge pl-3 text-base">
                 {citation.quote}
               </blockquote>
             ) : null}
@@ -133,6 +136,7 @@ export function SourcePanel({
               transcribedPages={[]}
               locale={locale}
               labels={viewerLabels}
+              zoom={zoom}
             />
           </div>
           <div className="flex h-14 shrink-0 items-center gap-2 border-t border-line px-5">
@@ -145,8 +149,8 @@ export function SourcePanel({
             >
               <ChevronLeft aria-hidden strokeWidth={1.75} />
             </button>
-            <span className="text-sm tabular-nums">
-              {citation.n} / {count}
+            <span className="text-sm whitespace-nowrap tabular-nums">
+              {fill(labels.panel.counter, { n: citation.n, count })}
             </span>
             <button
               type="button"
@@ -162,7 +166,7 @@ export function SourcePanel({
               className="btn btn-ghost btn-sm"
               href={`/${locale}/b/${buildingId}/documents/${citation.documentId}?page=${citation.page}&hl=${citation.charStart}-${citation.charEnd}`}
             >
-              <ExternalLink aria-hidden strokeWidth={1.75} />
+              <FileText aria-hidden strokeWidth={1.75} />
               {labels.panel.open}
             </Link>
           </div>

@@ -42,7 +42,7 @@
     "assistantsTitle": "From your own Claude or ChatGPT",
     "assistantsBody": "Owners can connect their own assistant. It asks the way the app does—it sees only the documents their account may see, and the connection can be removed at any time.",
     "honestyTitle": "Plainly",
-    "honestySynthetic": "The demo building, Dům U Tří lip, and all its documents are made up.",
+    "honestySynthetic": "Dům U Tří lip and all its documents are fictional.",
     "honestyLegal": "Answers quote the building’s documents; they are not legal advice.",
     "honestyPrivacy": "Your demo copy is yours alone and is deleted after 24 hours, together with anything you upload. We don’t log questions or documents.",
     "realTitle": "Have a real building?",
@@ -83,7 +83,10 @@
     "inspections": "Inspections",
     "more": "More",
     "boardOnly": "board only",
-    "connections": "Assistants"
+    "connections": "Assistants",
+    "reviewShort": "Review",
+    "reviewCount": "{count} waiting",
+    "overdue": "overdue"
   },
   "Auth": {
     "signInTitle": "Sign in",
@@ -448,13 +451,16 @@
     "viewerLabel": "Document {title}",
     "viewerFailed": "The PDF could not be displayed.",
     "viewerProgress": "Loading {loaded} of {total} MB",
-    "pageOf": "p. {n} of {total}",
+    "pageOf": "p. {n} of {total}",
     "prevPage": "Previous page",
     "nextPage": "Next page",
     "goToPage": "Go to page",
     "pageAlt": "Page {n}",
     "transcribedBanner": "The text of this page was transcribed by AI – it may contain errors.",
-    "reviewFields": "Review the extracted fields"
+    "reviewFields": "Review the extracted fields",
+    "processedIn": "Processed in {duration}",
+    "processedOn": "Processed on {date}",
+    "demoFictional": "Every document in the demo is fictional."
   },
   "Upload": {
     "title": "Upload a document",
@@ -501,7 +507,9 @@
         "new": "New question",
         "history": "Earlier questions",
         "historyEmpty": "No earlier questions yet.",
-        "boardScope": "Answers from board and owner documents"
+        "boardScope": "Answers from board and owner documents",
+        "older": "Older questions",
+        "olderFailed": "Could not load older questions. Try again."
       },
       "empty": {
         "title": "Ask about the building’s rules.",
@@ -620,7 +628,8 @@
         "open": "Open the whole document",
         "revoked": "This document is no longer available. The answer may have relied on an earlier version.",
         "prev": "Previous source",
-        "next": "Next source"
+        "next": "Next source",
+        "counter": "Source {n} of {count}"
       },
       "lens": {
         "owner": "We searched only the documents you may see as an owner: {documents}.",
@@ -646,7 +655,8 @@
         "sentAt": "Sent to the board {time}",
         "view": "View the request",
         "subjectError": "Write a subject (3 to 140 characters).",
-        "messageError": "Write a message (at most 4,000 characters)."
+        "messageError": "Write a message (at most 4,000 characters).",
+        "noteAnswered": "(Sent from Paměť domu after an answer from the documents.)"
       }
     }
   },
@@ -823,11 +833,11 @@
     "undo": "Undo",
     "restore": "Restore",
     "restoreOriginal": "Original value: {value}",
-    "confirmedBy": "Confirmed by {name}",
+    "confirmedBy": "Confirmed · {name}",
     "confirmed": "Confirmed",
     "rejected": "Rejected",
     "page": "p. {page}",
-    "openPage": "Open p. {page}",
+    "openPage": "Open p. {page}",
     "fullQuote": "Full quote",
     "toastConfirmed": "Field confirmed.",
     "toastRejected": "Field rejected.",
@@ -859,7 +869,9 @@
     "stub": "Claude is off: these fields come from hand-made labels of the sample documents.",
     "valueLabel": "New value for {label}",
     "processing": "The document is still being processed.",
-    "backToQueue": "Back to the list"
+    "backToQueue": "Back to the list",
+    "created": "Deadlines created",
+    "toastDeadlines": "{count, plural, one {Added # deadline.} other {Added # deadlines.}}"
   },
   "Registers": {
     "resolutionsTitle": "Resolutions",
@@ -894,7 +906,7 @@
     "colStart": "Start",
     "colEnd": "End",
     "colNotice": "Notice period",
-    "colNextNotice": "Next notice date",
+    "colNextNotice": "Give notice by",
     "colRenewal": "Auto-renewal",
     "contractsEmpty": "Contracts appear once you upload a contract and confirm its fields.",
     "noticeBy": "notice by {date}",
@@ -911,7 +923,29 @@
     "dueOn": "due {date}",
     "byMonth": "By month",
     "count": "{count, plural, one {# resolution} other {# resolutions}}",
-    "page": "p. {page}"
+    "page": "p. {page}",
+    "searchPlaceholder": "Number, title or words from the text",
+    "searchButton": "Search",
+    "noResultsQuery": "No resolution contains “{q}”.",
+    "clearFilters": "Clear filters",
+    "state": "Show",
+    "stateAll": "All",
+    "sort": "Sort by",
+    "contractShow_notice_soon": "Notice within 60 days",
+    "contractShow_auto_renewal": "Auto-renewing",
+    "contractShow_pending": "Awaiting review",
+    "contractSort_notice": "Nearest notice date",
+    "contractSort_end": "End date",
+    "contractSort_supplier": "Supplier",
+    "contractSort_price": "Price per year",
+    "equipment": "Equipment",
+    "allEquipment": "All equipment",
+    "inspectionShow_overdue": "Overdue",
+    "inspectionShow_defects": "With defects",
+    "inspectionSort_equipment": "Equipment",
+    "inspectionSort_due": "Next due date",
+    "last": "Last",
+    "next": "Next"
   },
   "Deadlines": {
     "title": "Deadlines",
@@ -942,7 +976,6 @@
     "source_resolution_task": "{subject}",
     "source_manual": "{subject}",
     "pendingReview": "to review",
-    "forOwners": "owners see it",
     "add": "Add a deadline",
     "addTitle": "What needs doing",
     "addDate": "By when",
@@ -968,7 +1001,14 @@
     "toastPostponed": "Deadline moved to {date}.",
     "toastAssigned": "Deadline assigned.",
     "toastUnassigned": "Assignment removed.",
-    "showDismissed": "Show hidden ({count})"
+    "showDismissed": "Show hidden ({count})",
+    "markDoneFor": "Done: {title}",
+    "visOwners": "All owners",
+    "visBoard": "Board only",
+    "inMonths": "{months, plural, one {in # month} other {in # months}}",
+    "inYears": "{years, plural, one {in # year} other {in # years}}",
+    "overdueMonths": "{months, plural, one {# month overdue} other {# months overdue}}",
+    "overdueYears": "{years, plural, one {# year overdue} other {# years overdue}}"
   },
   "More": {
     "title": "More"
@@ -1098,7 +1138,7 @@
     "draft": {
       "start": "Draft a reply with AI",
       "again": "New draft",
-      "generating": "Drafting from the documents the board can see…",
+      "generating": "Drafting from the documents {name} can see…",
       "stop": "Stop",
       "header": "AI draft · {sources} · edit and send",
       "edited": "Edited by you · {sources}",
@@ -1111,13 +1151,13 @@
       "noSources": "no sources",
       "sourcesTitle": "Draft sources",
       "removeSource": "Remove source {n}",
-      "page": "p. {page}",
+      "page": "p. {page}",
       "boardOnly": "board only",
-      "warning": "The draft cites a board-only document. {name} won’t see source {n} – it will show as a “private source”. Check that the sentence reveals nothing private, or remove the source.",
+      "warning": "The draft cites a document {name} can’t see. Source {n} will show as a “private source”. Check that the sentence reveals nothing private, or remove the source.",
       "removeSentence": "Remove source {n} and its sentence",
       "injection": "The message contains text that looks like an instruction to the AI. The draft ignored it.",
       "legal": "Cites your building’s documents. Not legal advice.",
-      "notFound": "The documents the board can see don’t cover this request. Reply yourself.",
+      "notFound": "The documents {name} can see don’t cover this request. Reply yourself.",
       "refused": "The AI won’t draft a reply to this request. Reply yourself.",
       "failed": "Couldn’t create a draft. You can reply yourself.",
       "overBudget": "No AI budget is left for a draft right now. Reply by hand, or try tomorrow.",
@@ -1126,7 +1166,19 @@
       "confirmBody": "The AI wrote this text and {name} will see it as the board’s reply.",
       "confirmSend": "Send",
       "confirmEdit": "Edit",
-      "replace": "A new draft replaces the text of the reply."
+      "replace": "A new draft replaces the text of the reply.",
+      "generatingHidden": "Drafting from all the documents the board can see…",
+      "notFoundHidden": "The documents the board can see don’t cover this request. Reply yourself.",
+      "includeHidden": "Draft from documents {name} can’t see too",
+      "removed": "Source {n} removed.",
+      "undo": "Undo",
+      "orphan": "The reference {marker} leads to no source. Fix or delete it.",
+      "vis": {
+        "owners": "All owners",
+        "board": "Board only",
+        "unit": "Unit {unit} only"
+      },
+      "hiddenMark": "{name} won’t see it"
     },
     "keys": {
       "label": "Keyboard shortcuts",
@@ -1207,7 +1259,9 @@
     "copied": "Copied",
     "address": "MCP server address",
     "privacy": "The assistant sees exactly what you see in the app, and only in the building you choose. Your own assistant does the answering; Paměť domu only hands it documents with links.",
-    "unavailable": "Connecting assistants isn’t switched on in this installation yet."
+    "unavailable": "Connecting assistants isn’t switched on in this installation yet.",
+    "offTitle": "Connecting from Claude and ChatGPT is not available here yet.",
+    "offBody": "It is switched off in this installation. On the public version you will find the server address and the steps here."
   },
   "Demo": {
     "pageTitle": "Who do you want to be?",
@@ -1218,7 +1272,7 @@
     "switchHint": "You can switch persona at any time from the menu.",
     "phoneHint": "Recommended on a phone",
     "current": "now",
-    "switched": "You are now {name} ({role}).",
+    "switched": "You are now {name}, {title}.",
     "box": "Demo",
     "role": {
       "owner": "owner",

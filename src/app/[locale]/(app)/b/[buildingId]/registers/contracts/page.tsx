@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { SubmitOnChange } from "@/components/ui/submit-on-change";
 import { buildingPageTitle } from "@/features/buildings/page-title";
+import { CONTRACT_FILTERS, CONTRACT_SORTS, ContractSearch } from "@/features/registers/schemas";
+import { NOTICE_WARN_DAYS, viewContracts } from "@/features/registers/views";
 import { pageLocale } from "@/i18n/locale";
 import { daysUntil, formatDay, formatMoney, pragueToday } from "@/lib/format";
 import { typeset } from "@/lib/typeset";
@@ -16,24 +19,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: await buildingPageTitle(locale, (await params).buildingId, t("contractsTitle")) };
 }
 
-/** A notice date this close is a warning (04-screens § 9.2). */
-const WARN_DAYS = 60;
-
 /**
  * Contracts (04-screens § 9.2), board only: a table on desktop, a list on
- * phones, nearest notice date first. Owners get not-found.
+ * phones, nearest notice date first; sortable and filterable (US-08). Owners
+ * get not-found.
  */
-export default async function ContractsPage({ params }: Props) {
+export default async function ContractsPage({ params, searchParams }: Props) {
   const locale = await pageLocale(params);
   const { buildingId } = await params;
   const base = `/${locale}/b/${buildingId}`;
-  const board = await boardOnPage(locale, buildingId, `${base}/registers/contracts`);
-  const [rows, t, x] = await Promise.all([
+  const here = `${base}/registers/contracts`;
+  const board = await boardOnPage(locale, buildingId, here);
+  const search = ContractSearch.parse(await searchParams);
+  const [all, t, x] = await Promise.all([
     listContracts(board),
     getTranslations({ locale, namespace: "Registers" }),
     getTranslations({ locale, namespace: "Extraction" }),
   ]);
   const today = pragueToday();
+  const rows = viewContracts(all, search, today);
   const price = (c: ContractDto) =>
     c.priceMinor === null
       ? "–"
@@ -44,17 +48,55 @@ export default async function ContractsPage({ params }: Props) {
     c.noticePeriod ? x(`period.${c.noticePeriod.unit}`, { n: c.noticePeriod.amount }) : "–";
   const day = (value: string | null) => (value ? formatDay(locale, value) : "–");
   const warn = (c: ContractDto) =>
-    c.nextNoticeOn !== null && daysUntil(today, c.nextNoticeOn) <= WARN_DAYS
+    c.nextNoticeOn !== null && daysUntil(today, c.nextNoticeOn) <= NOTICE_WARN_DAYS
       ? "text-warning-ink font-semibold"
       : "";
   const source = (c: ContractDto) =>
     `${base}/documents/${c.documentId}${c.sourcePage ? `?page=${c.sourcePage}` : ""}`;
 
   return (
-    <div className="flex max-w-wide flex-col gap-6">
+    <div data-wide className="flex max-w-wide flex-col gap-6">
       <h1 className="text-heading font-semibold md:text-page">{t("contractsTitle")}</h1>
-      {rows.length === 0 ? (
+      {all.length > 0 ? (
+        <form method="get" role="search" className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="field-label">{t("state")}</span>
+            <select name="show" defaultValue={search.show ?? ""} className="input w-auto">
+              <option value="">{t("stateAll")}</option>
+              {CONTRACT_FILTERS.map((f) => (
+                <option key={f} value={f}>
+                  {t(`contractShow_${f}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="field-label">{t("sort")}</span>
+            <select name="sort" defaultValue={search.sort ?? "notice"} className="input w-auto">
+              {CONTRACT_SORTS.map((f) => (
+                <option key={f} value={f}>
+                  {t(`contractSort_${f}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <noscript>
+            <button type="submit" className="btn btn-secondary">
+              {t("apply")}
+            </button>
+          </noscript>
+          <SubmitOnChange />
+          {search.show ? (
+            <Link href={here} className="btn btn-quiet">
+              {t("clearFilters")}
+            </Link>
+          ) : null}
+        </form>
+      ) : null}
+      {all.length === 0 ? (
         <p className="text-ink-muted">{typeset(locale, t("contractsEmpty"))}</p>
+      ) : rows.length === 0 ? (
+        <p className="text-ink-muted">{t("noResults")}</p>
       ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">
@@ -79,14 +121,16 @@ export default async function ContractsPage({ params }: Props) {
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id}>
-                    <td className="font-medium">
+                    <td className="min-w-44 font-medium">
                       {typeset(locale, c.counterpartyName)}
                       {c.reviewStatus === "pending" ? (
                         <span className="badge badge-neutral ml-2">{t("pendingReview")}</span>
                       ) : null}
                     </td>
-                    <td className="max-w-64 truncate">
-                      {c.subject ? typeset(locale, c.subject) : "–"}
+                    <td className="max-w-64">
+                      <span className="line-clamp-2">
+                        {c.subject ? typeset(locale, c.subject) : "–"}
+                      </span>
                     </td>
                     <td className="num tabular-nums">{price(c)}</td>
                     <td className="tabular-nums">{day(c.startDate)}</td>
@@ -97,7 +141,7 @@ export default async function ContractsPage({ params }: Props) {
                     <td>
                       <Link
                         href={source(c)}
-                        className="text-accent-ink underline underline-offset-2"
+                        className="whitespace-nowrap text-accent-ink underline-offset-2 hover:underline"
                       >
                         {c.sourcePage ? t("page", { page: c.sourcePage }) : t("source")}
                       </Link>
@@ -118,6 +162,7 @@ export default async function ContractsPage({ params }: Props) {
                     ) : null}
                   </span>
                   <span className="text-caption text-ink-muted">
+                    {c.sourcePage ? `${t("page", { page: c.sourcePage })} · ` : ""}
                     {price(c)}
                     {c.nextNoticeOn ? (
                       <span className={warn(c)}>

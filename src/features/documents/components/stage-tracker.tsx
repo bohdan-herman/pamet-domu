@@ -11,6 +11,16 @@ export interface StageTrackerLabels {
   list: string; // "Kroky zpracování"
   stepOf: string; // "{stage} · krok {n} z 6"
   done: string; // "{stage} dokončeno"
+  processedIn: string; // "Zpracováno za {duration}"
+  processedOn: string; // "Zpracováno {date}"
+}
+
+/** When a finished document was processed: the run's length, else its day. */
+export interface Processed {
+  /** "48 s", "3 min"; null when the steps carry no times. */
+  duration: string | null;
+  /** "15. 12. 2026" */
+  date: string;
 }
 
 export interface TrackedStatus {
@@ -26,18 +36,23 @@ const fill = (template: string, values: Record<string, string | number>) =>
 
 /**
  * Stage tracker (C§18): six segments, polled every 2 s while the document is
- * processed; the page refreshes once it reaches review or fails. Stage
- * changes are announced in a status region, at most one per 5 s.
+ * processed, with only the current step named ("Indexace · krok 4 z 6":
+ * six labels never fit the 320 px column, design review M8, M-5); the page
+ * refreshes once it reaches review or fails. A finished document shows one
+ * line, "Zpracováno za 48 s". Stage changes are announced in a status
+ * region, at most one per 5 s.
  */
 export function StageTracker({
   statusUrl,
   initial,
   labels,
+  processed = null,
   compact = false,
 }: {
   statusUrl: string;
   initial: TrackedStatus;
   labels: StageTrackerLabels;
+  processed?: Processed | null;
   compact?: boolean;
 }) {
   const router = useRouter();
@@ -85,6 +100,18 @@ export function StageTracker({
           : "pending";
 
   const currentName = labels.stages[stage.current] ?? "";
+  if (stage.complete && !compact) {
+    return (
+      <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+        <Check aria-hidden className="size-4 text-success" strokeWidth={2} />
+        {processed?.duration
+          ? fill(labels.processedIn, { duration: processed.duration })
+          : processed
+            ? fill(labels.processedOn, { date: processed.date })
+            : labels.stages[STAGES.length - 1]}
+      </p>
+    );
+  }
   return (
     <div className={compact ? "flex flex-col gap-1" : "flex flex-col gap-2"}>
       <ol aria-label={labels.list} className="grid grid-cols-6 gap-1">
@@ -95,28 +122,17 @@ export function StageTracker({
             className="flex flex-col gap-1"
           >
             <span className="stage-bar" data-state={stateOf(index)} />
-            {compact ? (
-              <span className="sr-only">{labels.stages[index]}</span>
-            ) : (
-              <span
-                className={`flex items-center gap-1 text-caption ${
-                  stateOf(index) === "current" ? "text-accent-ink" : "text-ink-muted"
-                }`}
-              >
-                {stateOf(index) === "done" ? (
-                  <Check aria-hidden className="size-3.5 text-success" strokeWidth={2} />
-                ) : null}
-                {stateOf(index) === "failed" ? (
-                  <CircleAlert aria-hidden className="size-3.5 text-danger" strokeWidth={2} />
-                ) : null}
-                <span className="max-sm:sr-only">{labels.stages[index]}</span>
-              </span>
-            )}
+            <span className="sr-only">{labels.stages[index]}</span>
           </li>
         ))}
       </ol>
-      {compact && !stage.complete ? (
-        <p className="text-caption text-ink-muted">
+      {!stage.complete ? (
+        <p
+          className={`flex items-center gap-1 text-caption ${stage.failed ? "text-danger-ink" : "text-ink-muted"}`}
+        >
+          {stage.failed ? (
+            <CircleAlert aria-hidden className="size-3.5 text-danger" strokeWidth={2} />
+          ) : null}
           {fill(labels.stepOf, { stage: currentName, n: stage.current + 1 })}
         </p>
       ) : null}

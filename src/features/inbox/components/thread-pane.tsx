@@ -16,6 +16,8 @@ import { RequestControls } from "./request-controls";
 /** Older messages beyond this many are collapsed (04-screens § 11: 40 messages). */
 const SHOWN = 6;
 const LONG = 700;
+/** The owner's first message, seen by the board on a phone: 4 lines (M-3). */
+const OWNER_LONG = 240;
 const STATUS_BADGE = { open: "badge-info", answered: "badge-success", closed: "badge-neutral" };
 
 /**
@@ -105,7 +107,7 @@ export async function ThreadPane({
           </header>
           <div className="mt-1">
             <ClampedText
-              long={m.body.length > LONG}
+              long={m.body.length > (board && index === 0 && !fromBoard ? OWNER_LONG : LONG)}
               phoneLines={board && index === 0 && !fromBoard ? 4 : 12}
               labels={{ more: labels.thread.more, less: labels.thread.less }}
             >
@@ -124,23 +126,28 @@ export async function ThreadPane({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex max-w-(--container-reading) flex-col gap-5">
       <MarkRead locale={locale} buildingId={buildingId} requestId={thread.id} />
-      <Link href={listHref} className="btn btn-quiet btn-sm -ml-2.5 self-start lg:hidden">
-        <ArrowLeft aria-hidden strokeWidth={1.75} />
-        {labels.thread.back}
-      </Link>
       <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-title font-semibold text-balance">
-            {typesetText(locale, thread.subject)}
-          </h2>
-          <p className="mt-1 text-caption text-ink-muted">
-            {board ? `${author} · ` : null}
-            <time dateTime={thread.createdAt.toISOString()}>
-              {formatDateTime(locale, thread.createdAt)}
-            </time>
-          </p>
+        <div className="flex min-w-0 items-start gap-1">
+          <Link
+            href={listHref}
+            className="btn btn-quiet btn-icon -ml-2.5 shrink-0 xl:hidden"
+            aria-label={labels.thread.back}
+          >
+            <ArrowLeft aria-hidden strokeWidth={1.75} />
+          </Link>
+          <div className="min-w-0">
+            <h2 className="text-title font-semibold text-balance max-md:line-clamp-1">
+              {typesetText(locale, thread.subject)}
+            </h2>
+            <p className="mt-1 text-caption text-ink-muted">
+              {board ? `${author} · ` : null}
+              <time dateTime={thread.createdAt.toISOString()}>
+                {formatDateTime(locale, thread.createdAt)}
+              </time>
+            </p>
+          </div>
         </div>
         {board ? (
           <RequestControls
@@ -178,7 +185,7 @@ export async function ThreadPane({
             {thread.isOwn && thread.answerConversationId ? (
               <Link
                 href={`${base}/ask/${thread.answerConversationId}`}
-                className="mt-1 inline-block text-accent-ink underline underline-offset-2"
+                className="mt-1 inline-block text-accent-ink underline-offset-2 hover:underline"
               >
                 {labels.thread.answerLink}
               </Link>
@@ -218,7 +225,7 @@ export async function ThreadPane({
         labels={labels}
       />
       {board ? (
-        <p className="hidden text-caption text-ink-muted lg:block">{labels.keys.hint}</p>
+        <p className="hidden text-caption text-ink-muted xl:block">{labels.keys.hint}</p>
       ) : null}
     </div>
   );

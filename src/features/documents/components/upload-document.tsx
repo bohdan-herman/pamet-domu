@@ -60,6 +60,8 @@ export function UploadDocument(props: UploadDocumentProps) {
           type="button"
           className={`btn btn-${props.variant ?? "primary"}`}
           aria-haspopup="dialog"
+          aria-keyshortcuts="u"
+          data-upload-trigger
           {...trigger}
         >
           <Upload aria-hidden strokeWidth={1.75} />

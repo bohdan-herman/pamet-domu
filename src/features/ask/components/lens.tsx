@@ -1,5 +1,6 @@
 import { History } from "lucide-react";
 import type { LensPassage } from "@/lib/ask";
+import { typeset } from "@/lib/typeset";
 import { VisibilityMark, rowEdgeClass } from "@/features/documents/components/visibility-mark";
 import { fill, plural, type AskLabels } from "../labels";
 import type { AskerScope } from "../types";
@@ -40,7 +41,7 @@ export function Lens({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm">
-        {sentence}{" "}
+        {typeset(locale === "en" ? "en" : "cs", sentence)}{" "}
         {passages.length > 0
           ? fill(labels.lens.given, {
               passages: plural(locale, passages.length, labels.plural.passages),

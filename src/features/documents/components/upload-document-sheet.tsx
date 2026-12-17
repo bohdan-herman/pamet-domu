@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 import { Alert } from "@/components/ui/form-alert";
-import { actionsClass, backdropClass, popupClass } from "@/components/ui/overlay";
+import { actionsClass, backdropClass, popupTopClass } from "@/components/ui/overlay";
 import { usePressOnMount } from "@/components/ui/on-demand";
 import { toast } from "@/components/ui/toaster";
 import { FieldError } from "@/components/ui/text-field";
@@ -190,7 +190,7 @@ export function UploadDocumentSheet({
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdropClass} />
-        <Dialog.Popup className={popupClass}>
+        <Dialog.Popup className={popupTopClass}>
           <div className="flex items-start justify-between gap-4">
             <Dialog.Title className="text-title font-semibold">{labels.title}</Dialog.Title>
             <Dialog.Close className="btn btn-ghost btn-icon -mt-1 -mr-2" aria-label={labels.close}>

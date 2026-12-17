@@ -73,7 +73,9 @@ function EscalationForm({
 }) {
   const l = labels.escalate;
   const [subject, setSubject] = useState(() => conversationTitle(escalation.question));
-  const [body, setBody] = useState(() => `${escalation.question}\n\n${l.note}`);
+  const [body, setBody] = useState(
+    () => `${escalation.question}\n\n${escalation.answered ? l.noteAnswered : l.note}`,
+  );
   const [answerLink, setAnswerLink] = useState(false);
   const [fields, setFields] = useState<{ subject?: string; body?: string }>({});
   const [message, setMessage] = useState<string | null>(null);

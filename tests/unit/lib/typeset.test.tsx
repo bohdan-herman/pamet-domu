@@ -25,8 +25,19 @@ describe("typeset (cs)", () => {
     expect(typesetText("cs", "K domu a k bytu")).toBe("K domu a k bytu");
   });
 
-  it("gives plain strings a no-break space before the dash but no element", () => {
-    expect(typesetText("cs", "Členové – Dům U Tří lip")).toBe("Členové – Dům U Tří lip");
+  it("gives plain strings no-break spaces around the dash but no element (m-1)", () => {
+    expect(typesetText("cs", "Členové – Dům U Tří lip")).toBe(
+      "Členové\u00a0–\u00a0Dům U\u00a0Tří lip",
+    );
+    expect(typesetText("cs", "Jana Vlčková – vlastnice")).toBe(
+      "Jana Vlčková\u00a0–\u00a0vlastnice",
+    );
+  });
+
+  it("keeps page and resolution numbers with their abbreviation (m-1)", () => {
+    expect(typesetText("cs", "Zápis, s. 1 a č. 4")).toBe("Zápis, s.\u00a01 a\u00a0č.\u00a04");
+    expect(typesetText("en", "Minutes, p. 2")).toBe("Minutes, p.\u00a02");
+    expect(typesetText("cs", "Dům s. r. o.")).toBe("Dům s. r. o.");
   });
 });
 

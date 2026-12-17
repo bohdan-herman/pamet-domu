@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { LocaleSwitch } from "@/components/locale-switch";
 import type { Locale } from "@/i18n/routing";
@@ -38,6 +39,9 @@ export function SiteChrome({
       <footer className="border-t border-line">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-x-6 px-4 py-2 text-sm text-ink-muted md:px-6 lg:px-8">
           <p className="py-3">{t.footerLegal}</p>
+          <Link className={linkClass} href={`/${locale}#privacy`}>
+            {t.footerPrivacy}
+          </Link>
           <a className={linkClass} href={SOURCE_URL}>
             {t.footerSource}
           </a>

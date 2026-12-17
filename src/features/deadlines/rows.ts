@@ -16,6 +16,27 @@ export function toneOf(days: number, status: ObligationDto["status"]): DeadlineT
   return "later";
 }
 
+/**
+ * "za 7 dní", "po termínu 12 dní"; beyond 90 days in months and beyond two
+ * years in years (design review M8, m-16: "za 1 061 dní" reads as noise).
+ */
+function distance(
+  t: Awaited<ReturnType<typeof getTranslations<"Deadlines">>>,
+  days: number,
+): string {
+  const far = Math.abs(days);
+  const late = days < 0;
+  if (far > 730) {
+    const years = Math.floor(far / 365);
+    return late ? t("overdueYears", { years }) : t("inYears", { years });
+  }
+  if (far > 90) {
+    const months = Math.round(far / 30.44);
+    return late ? t("overdueMonths", { months }) : t("inMonths", { months });
+  }
+  return late ? t("overdueDays", { days: far }) : t("inDays", { days });
+}
+
 export async function deadlineRows(
   locale: Locale,
   buildingId: string,
@@ -45,9 +66,7 @@ export async function deadlineRows(
       relative:
         o.status === "done" && o.completedAt
           ? t("doneOn", { date: formatDay(locale, o.completedAt.slice(0, 10)) })
-          : days < 0
-            ? t("overdueDays", { days: -days })
-            : t("inDays", { days }),
+          : distance(t, days),
       absolute: formatDay(locale, o.dueOn),
       tone: toneOf(days, o.status),
       status: o.status,
