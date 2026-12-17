@@ -308,17 +308,16 @@ describe("stored citations are re-checked on read (AC18)", () => {
     const cited = (
       events.find((e) => e.type === "citation") as Extract<AskEvent, { type: "citation" }>
     ).citation;
-    await ownerQuery("update documents set visibility = 'board' where id = $1", [cited.documentId]);
+    // Unpublishing hides any cited document from owners, whatever its
+    // visibility (a unit letter cannot become board-only: check constraint).
+    await ownerQuery("update documents set published = false where id = $1", [cited.documentId]);
     try {
       const answer = (await getConversation(owner, meta.conversationId))?.turns.at(-1)?.answer;
       expect(answer?.revoked).toBe(true);
       expect(answer?.citations[0]).toMatchObject({ revoked: true, quote: null, title: "" });
       expect(answer?.sources.map((s) => s.documentId)).not.toContain(cited.documentId);
     } finally {
-      await ownerQuery("update documents set visibility = $2 where id = $1", [
-        cited.documentId,
-        cited.documentId === w.documents.unit12 ? "unit" : "owners",
-      ]);
+      await ownerQuery("update documents set published = true where id = $1", [cited.documentId]);
     }
   });
 });
