@@ -222,7 +222,10 @@ export function ReviewFields({
 
   let lastGroup: string | null = null;
   return (
-    <section aria-labelledby="review-fields" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="review-fields"
+      className={`flex flex-col gap-3 ${bulkCount > 0 ? "max-md:pb-14" : ""}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="review-fields" className="text-title font-semibold">
           {labels.fields}
@@ -369,8 +372,10 @@ export function ReviewFields({
         })}
       </ol>
       {bulkCount > 0 ? (
-        // Phones: the bulk action stays at hand above the tab bar (m-9).
-        <div className="sticky bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-(--z-nav) md:hidden">
+        // Phones: the bulk action stays at hand above the tab bar (m-9). Fixed,
+        // not sticky, with room left under the list (pb-14), so it never
+        // covers the last row's links once scrolled to the end.
+        <div className="fixed inset-x-4 bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] z-(--z-nav) md:hidden">
           <button type="button" className="btn btn-primary w-full" onClick={confirmAll}>
             <Check aria-hidden strokeWidth={1.75} />
             {labels.confirmAll}
