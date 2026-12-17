@@ -626,9 +626,11 @@ performance, accessibility and cost.
   `/security-review` (the user runs it), fix findings. — *in progress: the review
   ([`docs/security/review-m8.md`](security/review-m8.md)) is done and its
   fix pass landed locally (C1, H1, M1–M3, L2–L6, L8, L9 fixed; L1 and L7
-  partly, with reasons in the review's "Fix pass" table); open: the
-  preview-only checks (R2 checksum-bound PUTs, Turnstile on preview) and
-  the user's `/security-review`.*
+  partly, with reasons in the review's "Fix pass" table); the independent
+  re-check's N1–N4 and N8 are fixed, N11 partly, N5–N7, N9, N10 deferred
+  with reasons (§ Final fix pass); open: the preview-only checks (R2
+  checksum-bound PUTs, Turnstile on preview) and the user's
+  `/security-review`.*
 - [ ] **M8.2** Load test with k6 on preview: 50 RPS mixed reads for 5 min with
   200 VUs (p95 < 400 ms, errors < 0.5 %); 10 RPS chat with a stubbed model
   (first byte p95 < 800 ms); rate limits and budgets return 429 /
@@ -683,4 +685,20 @@ only. Suites green locally:
 typecheck, lint, format, unit, DB + integration + canaries, QA, drift,
 the four free evals, Playwright desktop + phone, size-limit and the
 Worker budget (numbers in `docs/perf.md` § M8 fix pass).
+
+**As built (M8 final fix pass, 2026-12-17).** One pass over the three
+independent re-checks: security N1 (aborted and killed streams are
+charged), N2 (buildings nobody vouched for share an `open_month` pool),
+N3, N4, N8, N11; QA-10…QA-16 (search folding, LIKE escaping and word
+order, the building-cap lock, demo re-derivation, cursor range, a
+resolution back in force); design N-1…N-8 and the leftovers M-2, M-9,
+m-1, m-9, p-1, p-4, N-10…N-12 — each review has a "Final fix pass"
+table. **This replaces the fix pass's demo default:** a demo copy no
+longer rebases its dates; every date equals its cited page, and
+deadlines already past on the clone day are copied as done, except the
+gas revision the report in review settles. Drafts never draw on other
+units' unit-only documents, opt-in or not. Five migrations
+(`20261217300000` … `20261217300400`), local Docker only. Suites green
+locally (counts in `docs/perf.md` § M8 final fix pass); the local demo
+template was rebuilt from scratch.
 

@@ -3,6 +3,26 @@
 Real numbers only, newest milestone first. Targets: architecture § 12.
 Load tests (k6, M8.2) will be added here.
 
+## M8 final fix pass — 2026-12-17 (local Worker, Docker Postgres 17)
+
+After the fixes for the three independent re-checks:
+
+- **Worker upload: 6,068 KiB gzip** (25,176 KiB raw), budget 7,168 KiB
+  (`pnpm check:worker-size`); +2 KiB since the fix pass.
+- **size-limit:** framework floor 134.18 kB (limit 137 kB); all client
+  chunks without polyfills 423.22 kB (limit 430 kB), +0.44 kB (the review
+  page's J / K listener, the inspections pending line).
+- **Client JS per route:** every route inside its budget in
+  `tests/e2e/budgets.spec.ts`.
+- **Suites:** unit 565, DB + integration + canaries 499, QA 170, the four
+  free evals, Playwright 78 (desktop + phone, no retries), drift empty —
+  all green.
+- **Search:** both searches now fold diacritics over at most 8 words with
+  one `bool_and(… like …)` per row (drive titles, resolutions); on the
+  seed corpus that is a scan of a few dozen rows per building, so no index
+  was added. Revisit with a trigram index if a building's register grows
+  past a few thousand rows.
+
 ## M8 fix pass — 2026-12-17 (local Worker, Docker Postgres 17)
 
 After the fixes for the M8 security, design and QA reviews:
