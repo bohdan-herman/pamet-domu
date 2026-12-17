@@ -941,7 +941,6 @@
     "source_resolution_task": "{subject}",
     "source_manual": "{subject}",
     "pendingReview": "ke kontrole",
-    "forOwners": "vidí vlastníci",
     "add": "Přidat termín ručně",
     "addTitle": "Co je potřeba udělat",
     "addDate": "Do kdy",
@@ -967,7 +966,14 @@
     "toastPostponed": "Termín odložen na {date}.",
     "toastAssigned": "Termín přiřazen.",
     "toastUnassigned": "Přiřazení zrušeno.",
-    "showDismissed": "Zobrazit skryté ({count})"
+    "showDismissed": "Zobrazit skryté ({count})",
+    "markDoneFor": "Hotovo: {title}",
+    "visOwners": "Všichni vlastníci",
+    "visBoard": "Jen výbor",
+    "inMonths": "{months, plural, one {za # měsíc} few {za # měsíce} other {za # měsíců}}",
+    "inYears": "{years, plural, one {za # rok} few {za # roky} other {za # let}}",
+    "overdueMonths": "{months, plural, one {po termínu # měsíc} few {po termínu # měsíce} other {po termínu # měsíců}}",
+    "overdueYears": "{years, plural, one {po termínu # rok} few {po termínu # roky} other {po termínu # let}}"
   },
   "More": {
     "title": "Více"

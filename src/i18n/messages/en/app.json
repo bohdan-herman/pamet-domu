@@ -941,7 +941,6 @@
     "source_resolution_task": "{subject}",
     "source_manual": "{subject}",
     "pendingReview": "to review",
-    "forOwners": "owners see it",
     "add": "Add a deadline",
     "addTitle": "What needs doing",
     "addDate": "By when",
@@ -967,7 +966,14 @@
     "toastPostponed": "Deadline moved to {date}.",
     "toastAssigned": "Deadline assigned.",
     "toastUnassigned": "Assignment removed.",
-    "showDismissed": "Show hidden ({count})"
+    "showDismissed": "Show hidden ({count})",
+    "markDoneFor": "Done: {title}",
+    "visOwners": "All owners",
+    "visBoard": "Board only",
+    "inMonths": "{months, plural, one {in # month} other {in # months}}",
+    "inYears": "{years, plural, one {in # year} other {in # years}}",
+    "overdueMonths": "{months, plural, one {# month overdue} other {# months overdue}}",
+    "overdueYears": "{years, plural, one {# year overdue} other {# years overdue}}"
   },
   "More": {
     "title": "More"

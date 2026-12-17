@@ -95,6 +95,7 @@ export default async function DeadlinesPage({ params }: Props) {
             sections={sections}
             canEdit={board}
             people={people}
+            bulk
             labels={labels}
           />
         </>

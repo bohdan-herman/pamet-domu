@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/routing";
 import { setObligationStatusAction } from "../actions";
 import { initials } from "@/lib/initials";
 import { DeadlineMenu, type BoardPerson } from "./deadline-menu";
+import { rowEdgeClass, VisibilityMark } from "@/features/documents/components/visibility-mark";
 
 export type DeadlineTone = "overdue" | "week" | "month" | "later" | "done";
 
@@ -41,7 +42,10 @@ export interface DeadlineListLabels {
   reopen: string;
   undo: string;
   pendingReview: string;
-  forOwners: string;
+  /** "Hotovo: {title}" (the button's accessible name, m-18) */
+  markDoneFor: string;
+  visOwners: string;
+  visBoard: string;
   /** "Další akce: {title}" */
   menu: string;
   postpone: string;
@@ -80,6 +84,7 @@ export function DeadlineList({
   sections,
   canEdit,
   people,
+  bulk = false,
   labels,
 }: {
   locale: Locale;
@@ -88,6 +93,8 @@ export function DeadlineList({
   canEdit: boolean;
   /** Active board members for "Přiřadit"; without it the rows have no menu. */
   people?: BoardPerson[];
+  /** Checkboxes for "Označit hotové" (the Deadlines page only, never on touch). */
+  bulk?: boolean;
   labels: DeadlineListLabels;
 }) {
   const [done, markDone] = useOptimistic(
@@ -128,15 +135,24 @@ export function DeadlineList({
       return next;
     });
 
+  /**
+   * One row (C§25). From `sm` up it is a single line; below it a two-line
+   * grid (design review M8, B-3): dot · title (2 lines) · ⋯, then the
+   * dates on the left and [Hotovo] on the right, so the title keeps the
+   * width of the screen.
+   */
   const row = (r: DeadlineRow) => {
     const hidden = r.status === "dismissed";
     const isDone = r.status === "done" || hidden || done.has(r.id);
     return (
-      <li key={r.id} className="flex items-center gap-3 border-b border-line py-2.5">
-        {canEdit && !isDone ? (
+      <li
+        key={r.id}
+        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2.5 sm:flex ${canEdit && !r.forOwners ? rowEdgeClass("board") : ""}`}
+      >
+        {canEdit && bulk && !isDone ? (
           <input
             type="checkbox"
-            className="size-4 shrink-0"
+            className="size-4 shrink-0 max-sm:hidden pointer-coarse:hidden"
             checked={selected.has(r.id)}
             onChange={() => toggle(r.id)}
             aria-label={fill(labels.select, { title: r.title })}
@@ -144,74 +160,93 @@ export function DeadlineList({
         ) : null}
         <span
           aria-hidden
-          className={`size-2.5 shrink-0 rounded-full ${DOT[isDone ? "done" : r.tone]}`}
+          className={`size-2.5 shrink-0 rounded-full max-sm:col-start-1 max-sm:row-start-1 ${DOT[isDone ? "done" : r.tone]}`}
         />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:col-start-2 max-sm:row-start-1">
           <span
             className={`line-clamp-2 text-sm font-medium ${isDone ? "text-ink-muted line-through" : ""}`}
           >
             {r.title}
           </span>
-          {r.source || r.pendingReview || r.forOwners ? (
+          {r.source || r.pendingReview || canEdit ? (
             <span className="flex flex-wrap items-center gap-x-2 text-caption text-ink-muted">
               {r.source && r.sourceHref ? (
-                <a href={r.sourceHref} className="underline underline-offset-2">
+                <a
+                  href={r.sourceHref}
+                  className="min-w-0 underline-offset-2 hover:underline max-sm:line-clamp-1"
+                >
                   {r.source}
                 </a>
               ) : null}
               {r.pendingReview ? (
                 <span className="badge badge-neutral">{labels.pendingReview}</span>
               ) : null}
-              {canEdit && r.forOwners ? <span>{labels.forOwners}</span> : null}
+              {canEdit ? (
+                <VisibilityMark
+                  visibility={r.forOwners ? "owners" : "board"}
+                  label={r.forOwners ? labels.visOwners : labels.visBoard}
+                />
+              ) : null}
             </span>
           ) : null}
         </span>
-        <span className="flex shrink-0 flex-col items-end text-right">
-          <span
-            className={`text-sm font-semibold ${r.tone === "overdue" && !isDone ? "text-danger-ink" : ""}`}
-          >
-            {r.relative}
-          </span>
-          <span className="text-caption text-ink-muted tabular-nums">{r.absolute}</span>
-        </span>
-        {r.assignee ? (
-          <span
-            className="avatar size-6 shrink-0"
-            title={fill(labels.assignedTo, { name: r.assignee.name })}
-          >
-            <span aria-hidden>{initials(r.assignee.name, "?")}</span>
-            <span className="sr-only">{fill(labels.assignedTo, { name: r.assignee.name })}</span>
-          </span>
-        ) : null}
-        {canEdit ? (
-          isDone ? (
-            <button
-              type="button"
-              className="btn btn-quiet btn-sm"
-              onClick={() => setStatus([r.id], "open")}
+        <div className="flex items-center justify-between gap-3 max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 sm:contents">
+          <span className="flex shrink-0 items-baseline gap-2 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
+            <span
+              className={`text-sm font-semibold whitespace-nowrap ${r.tone === "overdue" && !isDone ? "text-danger-ink" : ""}`}
             >
-              {labels.reopen}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm pointer-coarse:min-h-11"
-              onClick={() => setStatus([r.id], "done")}
-            >
-              <Check aria-hidden strokeWidth={1.75} />
-              {labels.markDone}
-            </button>
-          )
-        ) : null}
+              {r.relative}
+            </span>
+            <span className="text-caption whitespace-nowrap text-ink-muted tabular-nums">
+              {r.absolute}
+            </span>
+          </span>
+          <span className="flex items-center gap-2 sm:contents">
+            {r.assignee ? (
+              <span
+                className="avatar size-6 shrink-0"
+                title={fill(labels.assignedTo, { name: r.assignee.name })}
+              >
+                <span aria-hidden>{initials(r.assignee.name, "?")}</span>
+                <span className="sr-only">
+                  {fill(labels.assignedTo, { name: r.assignee.name })}
+                </span>
+              </span>
+            ) : null}
+            {canEdit ? (
+              isDone ? (
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-sm"
+                  onClick={() => setStatus([r.id], "open")}
+                >
+                  {labels.reopen}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm pointer-coarse:min-h-11"
+                  aria-label={fill(labels.markDoneFor, { title: r.title })}
+                  onClick={() => setStatus([r.id], "done")}
+                >
+                  <Check aria-hidden strokeWidth={1.75} />
+                  {labels.markDone}
+                </button>
+              )
+            ) : null}
+          </span>
+        </div>
         {canEdit && people && !isDone ? (
-          <DeadlineMenu
-            locale={locale}
-            buildingId={buildingId}
-            row={r}
-            people={people}
-            labels={labels}
-            onReject={() => setStatus([r.id], "dismissed")}
-          />
+          <span className="max-sm:col-start-3 max-sm:row-start-1 max-sm:self-start">
+            <DeadlineMenu
+              locale={locale}
+              buildingId={buildingId}
+              row={r}
+              people={people}
+              labels={labels}
+              onReject={() => setStatus([r.id], "dismissed")}
+            />
+          </span>
         ) : null}
       </li>
     );
