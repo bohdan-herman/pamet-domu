@@ -257,7 +257,7 @@ export function AppFrame({
 
         <main
           id="content"
-          className="mx-auto w-full max-w-content flex-1 px-4 pt-6 pb-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+1.5rem)] md:px-6 md:pb-10 xl:px-10 xl:pt-8"
+          className="mx-auto w-full max-w-content flex-1 px-4 pt-6 has-[[data-wide]]:max-w-wide pb-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+1.5rem)] md:px-6 md:pb-10 xl:px-10 xl:pt-8"
         >
           {children}
         </main>

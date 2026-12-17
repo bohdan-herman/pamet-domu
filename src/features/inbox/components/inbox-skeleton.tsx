@@ -5,11 +5,13 @@
  */
 export function InboxSkeleton({ thread }: { thread: boolean }) {
   return (
-    <div className="skeleton-delay flex flex-col gap-4" aria-hidden>
-      <div className="skeleton h-8 w-40" />
-      <div className="skeleton h-10 w-64" />
-      <div className="lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-8">
-        <div className={`flex flex-col gap-3 ${thread ? "max-lg:hidden" : ""}`}>
+    <div data-wide className="skeleton-delay flex flex-col gap-4" aria-hidden>
+      <div className={`skeleton h-8 w-40 ${thread ? "max-xl:hidden" : ""}`} />
+      <div className={`skeleton h-10 w-64 ${thread ? "max-xl:hidden" : ""}`} />
+      <div className="xl:flex xl:gap-8">
+        <div
+          className={`flex flex-col gap-3 xl:w-[26rem] xl:shrink-0 ${thread ? "max-xl:hidden" : ""}`}
+        >
           <div className="flex gap-2">
             <div className="skeleton h-8 w-28" />
             <div className="skeleton h-8 w-28" />
@@ -23,7 +25,13 @@ export function InboxSkeleton({ thread }: { thread: boolean }) {
             </div>
           ))}
         </div>
-        <div className={thread ? "flex flex-col gap-4" : "max-lg:hidden"}>
+        <div
+          className={
+            thread
+              ? "flex max-w-(--container-reading) flex-col gap-4 xl:flex-1"
+              : "max-xl:hidden xl:flex-1"
+          }
+        >
           {thread ? (
             <>
               <div className="skeleton h-7 w-3/4" />

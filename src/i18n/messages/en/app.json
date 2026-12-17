@@ -619,7 +619,8 @@
         "open": "Open the whole document",
         "revoked": "This document is no longer available. The answer may have relied on an earlier version.",
         "prev": "Previous source",
-        "next": "Next source"
+        "next": "Next source",
+        "counter": "Source {n} of {count}"
       },
       "lens": {
         "owner": "We searched only the documents you may see as an owner: {documents}.",

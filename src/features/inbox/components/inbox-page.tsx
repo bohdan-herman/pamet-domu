@@ -15,9 +15,10 @@ import { RequestsPane } from "./requests-pane";
 import { ThreadPane } from "./thread-pane";
 
 /**
- * The Požadavky tab (04-screens § 11) for `/inbox` and `/inbox/:id`: the
- * list column and the thread side by side from 1024 px; below it the list
- * or the thread. Someone else's request (or one in another building) is
+ * The Požadavky tab (04-screens § 11) for `/inbox` and `/inbox/:id`: from
+ * 1280 px the list (26 rem, its own scroll) and the thread side by side in
+ * the wide container, the thread's text at reading width (design review
+ * M8, verdict (a)); below it the list or the thread. Someone else's request (or one in another building) is
  * the not-found page: RLS returns nothing.
  */
 export async function InboxPage({
@@ -53,6 +54,7 @@ export async function InboxPage({
       tab="requests"
       unread={counts.unread}
       labels={labels}
+      threadOpen={thread !== null}
       action={
         board ? (
           <AnnouncementDialog
@@ -67,8 +69,10 @@ export async function InboxPage({
       }
     >
       <InboxKeys listHref={listHref} currentId={thread?.id ?? null} />
-      <div className="lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-8">
-        <div className={thread ? "max-lg:hidden" : undefined}>
+      <div className="xl:flex xl:items-start xl:gap-8">
+        <div
+          className={`xl:sticky xl:top-0 xl:max-h-dvh xl:w-[26rem] xl:shrink-0 xl:overflow-y-auto xl:pb-4 ${thread ? "max-xl:hidden" : ""}`}
+        >
           <RequestsPane
             locale={locale}
             buildingId={viewer.buildingId}
@@ -80,7 +84,9 @@ export async function InboxPage({
             labels={labels}
           />
         </div>
-        <div className={thread ? "lg:border-l lg:border-line lg:pl-8" : "max-lg:hidden"}>
+        <div
+          className={`min-w-0 xl:flex-1 ${thread ? "xl:border-l xl:border-line xl:pl-8" : "max-xl:hidden"}`}
+        >
           {thread ? (
             <ThreadPane
               locale={locale}
@@ -91,7 +97,10 @@ export async function InboxPage({
               labels={labels}
             />
           ) : page.items.length > 0 ? (
-            <p className="pt-12 text-sm text-ink-muted">{labels.empty.pick}</p>
+            <p className="flex min-h-80 flex-col items-center justify-center gap-1 text-center text-sm text-ink-muted">
+              {labels.empty.pick}
+              <span className="text-caption">{labels.keys.hint}</span>
+            </p>
           ) : null}
         </div>
       </div>

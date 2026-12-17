@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  DoorClosed,
   Eye,
+  EyeOff,
   LoaderCircle,
   PenLine,
   RefreshCw,
@@ -36,7 +36,7 @@ import {
 } from "@/lib/inbox";
 import { droppedSources, markerEdit, orphanMarkers, restoreMarkers } from "@/lib/reply-markers";
 import { readSseEvents } from "@/lib/sse";
-import { typesetText } from "@/lib/typeset";
+import { typeset } from "@/lib/typeset";
 import { VisibilityMark } from "@/features/documents/components/visibility-mark";
 import { replyAction } from "../actions";
 import { EMPTY_REPLY, useKeptReply, useOpenNext, type DraftSourceRef } from "../reply-store";
@@ -404,7 +404,7 @@ export function ReplyComposer({
           {draft === "not_found" && !hiddenIncluded ? (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm h-auto min-h-8 py-1 text-left whitespace-normal"
               onClick={() => void startDraft(true)}
             >
               <Eye aria-hidden strokeWidth={1.75} />
@@ -442,7 +442,7 @@ export function ReplyComposer({
                 {hiddenIncluded ? null : (
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost btn-sm h-auto min-h-8 py-1 text-left whitespace-normal"
                     onClick={() => void startDraft(true)}
                     disabled={!online}
                   >
@@ -526,7 +526,7 @@ export function ReplyComposer({
                   <span className="cite mt-0.5 ml-0">{s.n}</span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="line-clamp-2">
-                      {typesetText(locale, s.title)}
+                      {typeset(locale, s.title)}
                       {s.heading ? `, ${s.heading}` : ""} ·{" "}
                       <span className="whitespace-nowrap">
                         {fill(labels.draft.page, { page: s.page })}
@@ -543,7 +543,7 @@ export function ReplyComposer({
                       />
                       {s.recipientVisible ? null : (
                         <span className="inline-flex items-center gap-1 text-caption text-warning-ink">
-                          <DoorClosed aria-hidden className="size-3.5" strokeWidth={1.75} />
+                          <EyeOff aria-hidden className="size-3.5" strokeWidth={1.75} />
                           {fill(labels.draft.hiddenMark, { name: ownerName })}
                         </span>
                       )}
@@ -576,10 +576,7 @@ export function ReplyComposer({
                     className="mt-0.5 size-4 shrink-0"
                     strokeWidth={1.75}
                   />
-                  {typesetText(
-                    locale,
-                    fill(labels.draft.warning, { name: ownerName, n: hidden.n }),
-                  )}
+                  {typeset(locale, fill(labels.draft.warning, { name: ownerName, n: hidden.n }))}
                 </p>
                 <button
                   type="button"
@@ -607,7 +604,7 @@ export function ReplyComposer({
       ) : null}
       {!online ? <Alert tone="info">{labels.reply.offline}</Alert> : null}
 
-      <div className="z-(--z-nav) flex items-center justify-end gap-3 md:flex-wrap max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-line max-lg:bg-canvas max-lg:px-4 max-lg:py-3 max-md:bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 z-(--z-nav) flex items-center justify-end gap-3 border-t border-line bg-canvas py-3 max-md:bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] max-md:-mx-4 max-md:px-4 md:flex-wrap">
         {board ? (
           <label className="flex items-center gap-2 text-sm md:mr-auto">
             <span className="max-md:sr-only">{labels.reply.statusAfter}</span>

@@ -60,12 +60,35 @@ async function loadPdfjs(): Promise<typeof Pdfjs> {
 }
 
 /**
+ * Scrolls only the nearest scrolling ancestor (or the window) so the box
+ * sits in its upper third, and the zoomed frame sideways so the box is
+ * centred: never the sheet or the page around the viewer (C§22.6).
+ */
+function bringIntoView(box: HTMLElement, frame: HTMLElement | null) {
+  const rect = box.getBoundingClientRect();
+  if (frame && frame.scrollWidth > frame.clientWidth) {
+    const frameRect = frame.getBoundingClientRect();
+    frame.scrollLeft += rect.left - frameRect.left - (frame.clientWidth - rect.width) / 2;
+  }
+  for (let node = box.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+      node.scrollTop += rect.top - node.getBoundingClientRect().top - node.clientHeight / 3;
+      return;
+    }
+  }
+  window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3 });
+}
+
+/**
  * Document viewer (04-screens § 5, C§22.6): one page at fit width (max
  * 900 px) on paper, page n of N, previous/next, go to page; ← → and
  * PageUp/PageDown. Pages load lazily over Range requests from the file
  * route, which checks access on every request. A cited passage (`highlight`)
  * is marked on its page from the page's text layer, scrolled into the upper
- * part of the view, and ringed once (C§22.6).
+ * third of the view, and ringed once (C§22.6). `zoom` renders the page
+ * larger than the frame (the phone sheet: 1.5× fit width, scrolled to the
+ * passage sideways too).
  */
 export function PdfViewer({
   fileUrl,
@@ -74,9 +97,11 @@ export function PdfViewer({
   transcribedPages,
   locale,
   labels,
+  zoom = 1,
 }: {
   fileUrl: string;
   initialPage: number;
+  zoom?: number;
   /** The cited text on `initialPage`. */
   highlight?: string | null;
   transcribedPages: number[];
@@ -130,7 +155,7 @@ export function PdfViewer({
     (async () => {
       const pdfPage = await pdf.getPage(page);
       if (cancelled || !canvas.current || !frame.current) return;
-      const width = Math.min(frame.current.clientWidth, MAX_WIDTH);
+      const width = Math.min(frame.current.clientWidth, MAX_WIDTH) * zoom;
       const base = pdfPage.getViewport({ scale: 1 });
       const ratio = window.devicePixelRatio || 1;
       const viewport = pdfPage.getViewport({ scale: (width / base.width) * ratio });
@@ -170,11 +195,11 @@ export function PdfViewer({
       cancelled = true;
       render?.cancel();
     };
-  }, [pdf, page, highlight, initialPage]);
+  }, [pdf, page, highlight, initialPage, zoom]);
 
   const firstBox = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    firstBox.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (firstBox.current) bringIntoView(firstBox.current, frame.current);
   }, [boxes]);
 
   useEffect(() => {
@@ -220,7 +245,7 @@ export function PdfViewer({
   return (
     <section aria-label={labels.viewer} className="flex flex-col gap-3">
       {transcribedPages.includes(page) ? <Alert tone="info">{labels.scanned}</Alert> : null}
-      <div ref={frame} className="w-full max-w-[900px]">
+      <div ref={frame} className={`w-full max-w-[900px] ${zoom > 1 ? "overflow-x-auto" : ""}`}>
         {pdf ? (
           <div className="relative w-fit">
             <canvas

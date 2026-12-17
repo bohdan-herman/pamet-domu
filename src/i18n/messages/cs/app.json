@@ -619,7 +619,8 @@
         "open": "Otevřít celý dokument",
         "revoked": "Tento dokument už není dostupný. Odpověď mohla vycházet z jeho starší verze.",
         "prev": "Předchozí zdroj",
-        "next": "Další zdroj"
+        "next": "Další zdroj",
+        "counter": "Zdroj {n} z {count}"
       },
       "lens": {
         "owner": "Hledali jsme jen v dokumentech, které smíte vidět jako vlastník – {documents}.",

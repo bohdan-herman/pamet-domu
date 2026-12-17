@@ -62,6 +62,8 @@ export interface AskLabels {
     revoked: string;
     prev: string;
     next: string;
+    /** "Zdroj {n} z {count}" */
+    counter: string;
   };
   escalate: {
     title: string;

@@ -297,7 +297,7 @@ function SourceRow({
             </span>
             {citation.quote ? (
               <q
-                className={`quote mt-1 line-clamp-2 block text-sm ${citation.superseded ? "text-ink-muted" : ""}`}
+                className={`quote mt-1 line-clamp-2 text-sm ${citation.superseded ? "text-ink-muted" : ""}`}
               >
                 {citation.quote}
               </q>
