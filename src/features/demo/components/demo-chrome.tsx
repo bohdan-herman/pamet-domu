@@ -123,6 +123,11 @@ export function PersonaSwitcher({
       }
       sessionStorage.setItem(SWITCHED_KEY, result.message);
       // A full load: every server component must render as the new persona.
+      // Only a same-origin path: never follow an absolute or protocol-relative URL.
+      if (!/^\/(?![/\\])/.test(result.href)) {
+        setChosen(null);
+        return;
+      }
       window.location.assign(result.href);
     });
   };

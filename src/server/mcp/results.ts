@@ -49,7 +49,7 @@ export const UNTRUSTED_NOTICE =
 
 export function quoteDocument(text: string, attributes: { id: string; title: string }): string {
   const attr = (value: string) => value.replace(/["<>\n\r]/g, " ");
-  const body = text.replace(/<\/?document\b/gi, (tag) => tag.replace("<", "‹"));
+  const body = text.replace(/<\/?document\b/gi, (tag) => tag.replace(/</g, "‹"));
   return `<document id="${attr(attributes.id)}" title="${attr(attributes.title)}">\n${body}\n</document>`;
 }
 
@@ -60,7 +60,7 @@ export function quoteDocument(text: string, attributes: { id: string; title: str
  * L3, LLM01).
  */
 export const quoteSnippet = (text: string): string =>
-  `<document>${text.replace(/<\/?document\b/gi, (tag) => tag.replace("<", "‹"))}</document>`;
+  `<document>${text.replace(/<\/?document\b/gi, (tag) => tag.replace(/</g, "‹"))}</document>`;
 
 /** Characters `quoteDocument` adds around the text at most (title ≤ 200, id ≤ 36). */
 export const QUOTE_OVERHEAD = 300;

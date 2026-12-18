@@ -79,7 +79,8 @@ describe("wrangler.jsonc", () => {
   it.each(envs)("%s: no secrets among plain vars", (_, env) => {
     const secretLike = Object.keys(env.vars).filter(
       (name) =>
-        /SECRET|TOKEN|PASSWORD|DATABASE_URL|_KEY$/.test(name) && name !== "TURNSTILE_SITE_KEY",
+        (/SECRET|TOKEN|PASSWORD|DATABASE_URL/.test(name) || name.endsWith("_KEY")) &&
+        name !== "TURNSTILE_SITE_KEY",
     );
     expect(secretLike).toEqual([]);
   });

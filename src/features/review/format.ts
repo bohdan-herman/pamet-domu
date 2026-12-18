@@ -33,7 +33,8 @@ export async function extractionText(locale: Locale) {
     if (kind === "date" && typeof v === "string") return formatDay(locale, v);
     if (kind === "money" && typeof v === "number") return formatMoney(locale, v);
     if (kind === "share" && typeof v === "number") return formatPercent(locale, v);
-    if (kind === "integer" && typeof v === "number") return integer.format(v).replace(/ /g, " ");
+    if (kind === "integer" && typeof v === "number")
+      return integer.format(v).replace(/[ \u202f]/g, "\u00a0");
     if (kind === "period" && typeof v === "object") return t(`period.${v.unit}`, { n: v.amount });
     if (kind === "boolean" && typeof v === "boolean") return v ? t("yes") : t("no");
     if (kind === "enum" && typeof v === "string") return enumLabel(key, v);
