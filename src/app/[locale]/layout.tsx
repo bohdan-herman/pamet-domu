@@ -46,8 +46,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   // while rendering at request time, so no page may be prerendered.
   await connection();
 
+  // suppressHydrationWarning: the invite page's inline script may mark <html>
+  // before hydration (data-invite-link); it reaches this element only.
   return (
-    <html lang={locale} className={`${sans.variable} ${serif.variable}`}>
+    <html lang={locale} className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

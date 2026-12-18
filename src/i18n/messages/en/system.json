@@ -10,5 +10,7 @@
   "errorCodeLabel": "Support code:",
   "footerLegal": "Quotes your building’s documents. Not legal advice.",
   "footerSource": "Source code on GitHub",
-  "switchLanguage": "Čeština"
+  "footerPrivacy": "Privacy",
+  "switchLanguage": "Čeština",
+  "notFoundActionApp": "Back to the overview"
 }

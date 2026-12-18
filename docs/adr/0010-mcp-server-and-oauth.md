@@ -111,6 +111,167 @@ Option 1.
 - Bad: ChatGPT custom connectors may require a Business/Enterprise workspace
   for the user to demo it; Claude's Free plan allows one custom connector.
 
+## Spike outcome (M1.7, 2026-12-08)
+
+Run locally under workerd: the built Worker in `wrangler dev` with
+`MCP_OAUTH=on`, Docker Postgres with migration
+`20261208200000_oauth_provider`; `node scripts/spike-mcp-oauth.ts` drives a
+client end to end (26 checks, all passing). Packages: `@better-auth/mcp` and
+`@better-auth/oauth-provider` 1.7.30 with Better Auth's `jwt()`;
+`@modelcontextprotocol/server` **2.4.0** (2.5.0 was published the same day,
+inside pnpm's minimum-release-age policy, so it was not taken).
+
+**Proven:**
+
+- Discovery: unauthenticated `POST /mcp` → 401 with `WWW-Authenticate:
+  Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp",
+  scope="documents:read"`; RFC 9728 metadata names the issuer
+  (`<host>/api/auth`); RFC 8414 metadata at the path-inserted URL advertises
+  S256 only, `none` for public clients and `iss` in responses (RFC 9207).
+- Registration: DCR of a public client (`token_endpoint_auth_method:
+  none`) with a loopback redirect; `clientRegistrationDefaultApplicationType:
+  "infer"` is needed so loopback URIs register as native clients.
+- Authorize with PKCE S256 and `resource`: a signed-out browser lands on
+  our own sign-in page (Better Auth's `loginPage` keeps the request in an
+  HttpOnly cookie for ten minutes; `/[locale]/oauth/continue` restarts it
+  after sign-in), then the consent screen, where the member picks one
+  building. The binding works without a new column: the consent action
+  creates the request's OAuth instance with that building as
+  `consentReferenceId`, so it is stored on the consent and the code, and
+  `customAccessTokenClaims` writes it as `building_id` after re-checking
+  live membership — at every issuance, refreshes included. Without a choice
+  the consent lookup finds nothing, so every authorization shows the
+  consent screen.
+- Tokens: an EdDSA `at+jwt` with `aud` = `MCP_RESOURCE_URL` (a single
+  audience: no `openid` scope), `iss` = the issuer, `building_id`; refresh
+  tokens rotate (30 s reuse window, the plugin's MCP default).
+- `/mcp`: `requireMcpAuth` verifies signature, `iss`, `aud`, expiry and the
+  `documents:read` scope in-process (JWKS read from the database, no
+  self-fetch); a tampered token gets 401. The stateless SDK handler accepts
+  a 2025-era client (`initialize` with 2025-06-18); `whoami` (title,
+  `readOnlyHint`, `outputSchema` + `structuredContent`) resolves the member
+  live (`requireMcpMember`) and reads the building through the DAL under RLS
+  with the user's signed context — the path every M6 tool takes.
+- Inert where it is off: with `MCP_OAUTH=off` (preview, production) every
+  OAuth route and `/mcp` answers 404 and Better Auth runs without the
+  plugins, so the Worker works on a database without the OAuth tables
+  (`tests/e2e/api.spec.ts`). Better Auth's handler is reachable only through
+  an allowlist of OAuth paths; `register` and `token` are rate-limited per IP.
+
+**Findings for M6:**
+
+- Better Auth validates its models against the Prisma client at runtime:
+  the Worker must be built after `prisma generate` (the CI order already).
+- The SDK's runtime shims resolve to the Node build under Next.js and pull
+  in ajv (≈ 420 KB, code generation that workerd forbids); `next.config.ts`
+  aliases them to the workerd build. The OAuth server and SDK still add
+  ≈ 0.56 MiB gzip: the Worker is at 4.85 MiB of the 5 MiB budget.
+- A client that omits `resource` gets an opaque token, which `/mcp`
+  refuses (no default audience): decide in M6 whether to default it.
+- The protected-resource metadata lists `documents:read` but not
+  `offline_access`; clients that copy `scopes_supported` get no refresh
+  token.
+- Better Auth's logger is disabled (it can print e-mails); plugin start-up
+  errors are invisible. M6 routes it through our redacting logger.
+- Modern 2026-07-28 clients (`server/discover`) were not exercised.
+
+**Moved to M6, with the reason:**
+
+| Item | Why not now |
+|---|---|
+| CIMD | `@better-auth/cimd`'s transport uses `node:dns`/`node:https` to pin the resolved IP; a Workers-safe `fetchClientMetadataResource` with the SSRF rules (allowlist, no private ranges, no redirects) is M6 work |
+| OAuth on preview | the tables reach Neon `preview` only after push and green CI (migrations are applied out of band); `MCP_OAUTH` stays off there until M6 |
+| MCP Inspector CLI in CI, a Claude.ai custom connector | need a public HTTPS URL with the OAuth tables, i.e. the step above |
+| Connections list and revoke (`mcp_connections`) | M6.6 as planned |
+
+## As built (M6, 2026-12-15; written, verified in M8)
+
+Written in build mode: typecheck, lint and the pure unit tests pass; the
+DB, integration, security and e2e suites run in M8. Where M6 differs from
+the decision above or settles a spike finding:
+
+- **CIMD on Workers.** `@better-auth/cimd` 1.7.30 with the
+  `mcp-2026-07-28` profile, but our own `fetchClientMetadataResource`
+  (`src/server/mcp/cimd-fetch.ts`): the plugin's Node transport resolves
+  DNS and pins the address, which Workers cannot do. Ours refuses anything
+  but https on the default port to a public DNS name (no IP literals,
+  single-label, `localhost`, `.local`, `.internal`, `.home.arpa`, test or
+  example TLDs), allows GET/HEAD only, never follows a redirect (the plugin
+  sees the 3xx and fails), aborts after 5 s and stops reading at 64 KiB
+  (the plugin then enforces its 5 KiB). The network side, private and
+  loopback ranges and DNS rebinding to them, is Cloudflare's: Workers
+  egress cannot reach private addresses and `global_fetch_strictly_public`
+  is set. Fetches are capped at 4 concurrent and 30 a minute, 100 cached.
+- **DCR stays** for clients without CIMD, capped at ten registrations per
+  client IP per day (an HMAC tag of the IP on the client row, counted
+  before the plugin runs) and pruned by the cron tick: clients older than
+  30 days with no live refresh token are deleted.
+- **Scopes.** `documents:read` (every grant, required by `/mcp`),
+  `requests:write` (opt-in on the consent screen, unticked by default;
+  `create_request`, and `draft_announcement` for the board) and
+  `offline_access`. The consent narrows the accepted scope to what the
+  member ticked, never beyond what the client asked for. A missing write
+  scope is a 403 `insufficient_scope` challenge naming the scope (step-up).
+- **Clients that omit `resource`** still get an opaque token that `/mcp`
+  refuses. Defaulting the audience would hand bearer tokens to clients that
+  never said where they will use them; the MCP spec requires `resource`, and
+  Claude and ChatGPT send it. Revisit only if a real client breaks.
+- **`mcp_connections`** (migration `20261215100000_mcp_connections`): one
+  row per member, building and client, written by the consent action before
+  the code is issued. Each `/mcp` call loads the live membership and the
+  connection in one transaction and refuses a revoked connection or a token
+  issued before the latest grant (`iat` < `granted_at`), so a disconnect
+  or a renewed consent kills older access tokens at once; it also counts
+  calls (2,000 a day per connection) and sets "last used". Disconnecting in
+  Settings → Connected assistants revokes the row, the client's refresh
+  tokens and the consent.
+- **Tools** (`src/server/mcp/tools.ts`): `search`, `fetch`,
+  `list_documents`, `list_resolutions`, `get_resolution`, `list_deadlines`,
+  `create_request`, `draft_announcement` (registered for the board only).
+  Each has a title, `readOnlyHint`/`destructiveHint` (+ `idempotentHint`
+  on writes), zod input and output schemas, `structuredContent` mirrored as
+  JSON text, ≤ 20,000 characters (lists cut at an item boundary with
+  `truncated`), document text inside `<document id title>` blocks with an
+  "untrusted data" notice, links back into the app. Unexpected errors are a
+  generic tool error; forbidden and missing are the same "Not found". Cache
+  hints are private with TTL 0. No tool calls a model.
+- **`whoami`** (the spike's tool) and `requireMcpMember` are gone; the
+  live check is `requireMcpCaller`.
+- **Rate limits.** `RL_MCP` 60 calls a minute per member and building on
+  every call; writes additionally share `RL_CHAT`'s per-user request key
+  with the app's request form, so an assistant cannot out-post the UI.
+- **Audit.** An assistant's request is audited as `request.create` with
+  actor kind `mcp` (the signed context carries the connection id;
+  `app.audit` allows exactly this action to an owner through MCP). Board
+  drafts are audited as `announcement.draft`; the board publishes or
+  discards them in the app. Disconnecting is recorded on the connection
+  row, not in `audit_log` (owners may not write other audit actions).
+- **Protocol eras.** One stateless handler serves 2026-07-28 clients
+  (per-request `_meta` envelope, `server/discover`) and 2025 clients
+  (`initialize`); answers are single JSON bodies (2025 clients get one SSE
+  event).
+- **Better Auth's logger** now writes errors through our redacting logger
+  instead of being disabled.
+- **Smoke run (2026-12-15, local):** `node scripts/spike-mcp-oauth.ts`
+  against the built Worker in `wrangler dev` with `MCP_OAUTH=on` passes
+  all 32 checks: discovery, CIMD flag, DCR, PKCE + `resource`, consent
+  with requests unticked, token audience/building/scopes, a 2025
+  `initialize` and a 2026-07-28 `server/discover`, the eight tools for the
+  board, `list_deadlines` under RLS, the 403 step-up, a tampered token,
+  refresh rotation, then a renewed grant with requests ticked (older token
+  refused, `create_request` and `draft_announcement` succeed, audited as
+  `mcp`). A browser check showed the consent screen, Settings → Connected
+  assistants (empty, listed, confirm, after disconnect) and the next
+  `/mcp` call answering 401 after Odpojit. It found two bugs, both fixed:
+  Prisma 7 sends client-side defaults on insert, which the column grants
+  of M2–M6 refused (migration `20261215100100_insert_client_defaults`);
+  and the resource row seeded in M1.7 kept its old allowed scopes, so
+  tokens silently lost `requests:write` (`resourceSeedMode: "merge"`).
+- **Open (M8):** the protected-resource metadata's `scopes_supported`
+  should now list all three scopes (asserted by
+  `tests/integration/mcp-oauth.test.ts`); `search` p95 ≤ 500 ms on preview;
+  the Worker size (see `docs/perf.md`).
+
 ## Links
 
 - https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization

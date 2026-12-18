@@ -49,13 +49,45 @@ export default defineConfig({
         extends: true,
         test: {
           name: "db",
-          include: ["tests/db/**/*.test.ts", "tests/integration/**/*.test.ts"],
+          include: [
+            "tests/db/**/*.test.ts",
+            "tests/integration/**/*.test.ts",
+            "tests/security/**/*.test.ts",
+          ],
           environment: "node",
           globalSetup: ["tests/support/db-global-setup.ts"],
           // One database, shared settings (the context key): run files one by one.
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 60_000,
+        },
+      },
+      {
+        // The QA matrix (docs/qa/crud-and-filters.md) on its own database
+        // (pamet_domu_qa): failing tests there pin open defects.
+        extends: true,
+        test: {
+          name: "qa",
+          include: ["tests/qa/**/*.test.ts"],
+          environment: "node",
+          globalSetup: ["tests/qa/support/qa-global-setup.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
+        // M3.9 evals: run by hand (pnpm eval:*), never in CI; the live mode
+        // calls paid APIs and needs the user's approval (docs/evals.md).
+        extends: true,
+        test: {
+          name: "evals",
+          include: ["tests/evals/**/*.eval.ts"],
+          environment: "node",
+          globalSetup: ["tests/support/db-global-setup.ts"],
+          fileParallelism: false,
+          testTimeout: 1_800_000,
+          hookTimeout: 600_000,
         },
       },
     ],

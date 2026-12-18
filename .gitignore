@@ -5,9 +5,11 @@ node_modules/
 .wrangler/
 dist/
 coverage/
+tests/evals/results/
 playwright-report/
 test-results/
 src/generated/
+public/pdfjs/
 next-env.d.ts
 cloudflare-env.d.ts
 *.tsbuildinfo

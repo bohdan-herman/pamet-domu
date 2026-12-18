@@ -2,7 +2,33 @@ import "server-only";
 import type { Tx } from "@/server/db/context";
 
 export type AuditAction =
-  "units.add" | "invite.create" | "invite.revoke" | "member.role_change" | "member.revoke";
+  | "units.add"
+  | "invite.create"
+  | "invite.revoke"
+  | "member.role_change"
+  | "member.revoke"
+  | "document.upload"
+  | "document.visibility"
+  | "document.publish"
+  | "document.unpublish"
+  | "document.retry"
+  | "document.reviewed"
+  | "document.extract_retry"
+  | "review.confirm"
+  | "review.reject"
+  | "review.edit"
+  | "review.reset"
+  | "review.confirm_verified"
+  | "resolution.supersede"
+  | "resolution.keep"
+  | "obligation.create"
+  | "obligation.status"
+  | "obligation.assign"
+  | "obligation.postpone"
+  | "announcement.publish"
+  | "announcement.draft"
+  | "announcement.discard"
+  | "request.create";
 
 /**
  * Appends to audit_log inside the caller's transaction (threat model TB1 R).

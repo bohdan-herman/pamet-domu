@@ -22,6 +22,12 @@ export async function sha256Hex(text: string): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(text)));
 }
 
+/** SHA-256 of raw bytes, as lowercase hex (server-side check of an upload). */
+export async function sha256BytesHex(bytes: Uint8Array): Promise<string> {
+  // A copy backed by a plain ArrayBuffer (WebCrypto rejects shared buffers).
+  return toHex(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
+}
+
 /** Compares two secrets in time independent of where they differ (hashes equalise length). */
 export async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const [hashA, hashB] = await Promise.all([
@@ -37,9 +43,16 @@ export async function timingSafeEqual(a: string, b: string): Promise<boolean> {
 
 /** Base64url without padding (RFC 4648 § 5). */
 export function base64url(bytes: Uint8Array): string {
+  return base64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Base64 (RFC 4648 § 4); converts in 32 KiB slices, so a 20 MB PDF stays cheap. */
+export function base64(bytes: Uint8Array): string {
   let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
 }
 
 export function utf8(text: string): Uint8Array {

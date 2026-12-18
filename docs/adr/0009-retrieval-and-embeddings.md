@@ -63,6 +63,29 @@ Option 1 with `bge-m3` via the Workers AI binding.
 - Vectorize rejected because the permission filter would be application
   code, which is exactly what this project argues against.
 
+## As built (M2, written 2026-12-09, unverified until M8)
+
+Chunker `src/server/ingest/chunker.ts` (articles, §, resolutions, agenda
+items and numbered clauses start sections; 300–800 tokens estimated as
+characters / 4; long paragraphs split at sentence ends; page and offsets
+kept). Embeddings `@cf/baai/bge-m3` in batches of 32, validated to 1024
+dimensions, stored as `halfvec(1024)` with one `unnest` insert per document;
+locally and in tests a deterministic hashed bag-of-words fake
+(`EMBEDDINGS=fake`). Retrieval itself is M3.
+
+## As built (M3, written 2026-12-14, unverified until M8)
+
+`src/server/dal/retrieval.ts`: the query as decided (40 + 40, RRF k = 60,
+superseded × 0.5, top 8), one tagged statement inside `withUser`. The
+question goes to FTS folded (lowercase, no diacritics), without stopwords
+and with prefix matching (`ftsQuery`), because Czech inflection defeats
+exact `simple` tokens. Relevance floor: a passage stays if it has an FTS
+hit or a cosine similarity ≥ `RETRIEVAL_MIN_SIMILARITY` (default 0.5, a
+placeholder until the retrieval eval runs on real `bge-m3` vectors,
+`docs/evals.md`). Tests: `tests/db/retrieval.test.ts` (roles,
+`EXPLAIN ANALYZE` at 5,000 chunks), `tests/db/retrieval-property.test.ts`
+(T11), `tests/evals/retrieval.eval.ts`.
+
 ## Links
 
 - https://github.com/pgvector/pgvector

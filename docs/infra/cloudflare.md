@@ -67,10 +67,10 @@ npx wrangler hyperdrive create pamet-domu-app  --connection-string="postgres://a
 npx wrangler hyperdrive create pamet-domu-auth --connection-string="postgres://auth_svc:…@<direct-host>/neondb?sslmode=require" --caching-disabled
 
 # R2 (after the user enables R2)
-npx wrangler r2 bucket create pamet-domu-docs-preview   # add --jurisdiction eu if D2 = yes
-npx wrangler r2 bucket create pamet-domu-docs
-npx wrangler r2 bucket cors set pamet-domu-docs-preview --file infra/r2-cors.preview.json
-npx wrangler r2 bucket cors set pamet-domu-docs --file infra/r2-cors.production.json
+npx wrangler r2 bucket create pamet-domu-docs-preview --jurisdiction eu   # D2
+npx wrangler r2 bucket create pamet-domu-docs --jurisdiction eu
+npx wrangler r2 bucket cors set pamet-domu-docs-preview --jurisdiction eu --file infra/r2-cors.preview.json
+npx wrangler r2 bucket cors set pamet-domu-docs --jurisdiction eu --file infra/r2-cors.production.json
 
 # Queues
 npx wrangler queues create pamet-domu-ingest-preview
@@ -82,13 +82,18 @@ npx wrangler queues create pamet-domu-ingest-dlq
 npx wrangler secret put BETTER_AUTH_SECRET --env preview      # … and every secret in § 5, per env
 ```
 
-R2 CORS (`infra/r2-cors.*.json`, created in M2):
+R2 CORS (`infra/r2-cors.preview.json`, `infra/r2-cors.production.json`,
+written in M2; the CSP's `connect-src` allows exactly the bucket's S3
+origin, `uploadOriginOf()`):
 
 ```json
-[{ "AllowedOrigins": ["https://pamet-domu-preview.bohdan-herman.workers.dev"],
-   "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"],
-   "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 600 }]
+{ "rules": [{ "allowed": { "origins": ["https://pamet-domu-preview.bohdan-herman.workers.dev"],
+                           "methods": ["PUT"], "headers": ["Content-Type"] },
+              "exposeHeaders": ["ETag"], "maxAgeSeconds": 600 }] }
 ```
+
+(R2's own format, as `wrangler r2 bucket cors set` expects; it refuses the
+S3-style `AllowedOrigins` keys.)
 
 ## 5. Secrets
 
@@ -155,6 +160,69 @@ pnpm check:hyperdrive                                                  # caching
 CI deploys preview on every push to `main` once the repository has the
 secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; until then the job
 skips with a notice. It does not migrate Neon (ADR 0005).
+
+## 13. As built — M8 final fix pass (2026-12-17, nothing created)
+
+- **AI pools (security re-check N2):** every building that is not a demo
+  copy, the template or vouched for spends from a shared `open_month` pool
+  (¼ of `AI_GLOBAL_MONTHLY_USD`). After the migrations are on a Neon
+  branch, the operator vouches for each real building as the owner with
+  one statement, `update buildings set ai_trusted = true where id =
+  '<uuid>';` (Neon SQL editor or `psql "$DATABASE_URL_OWNER"`). `app_user`
+  cannot change the column.
+- **Demo template:** a copy no longer shifts its dates (design re-check
+  N-1), so the template's story ages. Rebuild it from a re-dated corpus
+  before its next cited deadline is under 14 days away (the defect
+  deadlines of 31. 1. 2027 are the next). The remote seed needs commit
+  `5d8f392` (N4) on the deployed Worker.
+- **Turnstile on preview** closes re-check N5 (sign-in lockout without a
+  challenge) and the scripted part of N6 (demo held full).
+
+## 12. As built — M7 (written 2026-12-15, nothing created)
+
+- New rate-limit binding `RL_ADMIN` (namespaces 2007 / 2107 / 2207,
+  6 a minute) for the bearer-token admin routes; `RL_DEMO` stays 3 a minute
+  per IP deployed (30 locally for parallel e2e browsers).
+- **Demo template (operator step, needs the user's approval: it spends
+  Workers AI and Claude tokens and writes to the preview branch and the EU
+  bucket):** with the M7 migration on the branch and the Worker deployed,
+  `BASE_URL=https://pamet-domu-preview.bohdan-herman.workers.dev
+  ADMIN_JOBS_TOKEN=… pnpm db:owner preview pnpm seed:demo --remote preview`.
+  It uploads the corpus with `wrangler r2 object put --remote --jurisdiction
+  eu`, asks the Worker to queue the template's ingestion
+  (`POST /api/admin/demo/template {"action":"ingest"}`), waits for the
+  steps, applies the manifest's types, dates and publication, and confirms
+  the verified fields (`{"action":"finalize"}`). Production needs
+  `OWNER_PRODUCTION_APPROVED=yes` as for every owner run.
+- Preview has no Cron Trigger: CI or the operator runs
+  `POST /api/admin/jobs` (all jobs, or `{"jobs":["purge_demo"]}`).
+- The Turnstile site key of production is a secret (`wrangler secret put
+  TURNSTILE_SITE_KEY --env production`); preview keeps `TURNSTILE_MODE=off`
+  until its widget hostname is registered.
+
+## 11. As built — M2 (written 2026-12-09, nothing created)
+
+Build mode: no Cloudflare resource was created. `wrangler.jsonc` declares
+what M8 needs: `DOCS_BUCKET` (`pamet-domu-docs-preview` / `pamet-domu-docs`,
+EU jurisdiction; Miniflare `pamet-domu-docs-local` locally), `RL_UPLOAD`, the
+`AI` binding (Workers AI `bge-m3`, preview and production only), vars
+`R2_UPLOAD_MODE`, `R2_BUCKET`, `R2_JURISDICTION`, `EMBEDDINGS`, `CLAUDE_MODE`,
+`AI_TRANSCRIBE`, `AI_MODEL_*`, monthly AI limits, and placeholders
+**TODO(user)** for `R2_ACCOUNT_ID` and the AI Gateway URL's account id.
+Before the M8 deploy: the two buckets with CORS, one bucket-scoped R2 token
+per bucket (secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`), an
+authenticated AI Gateway `pamet-domu` with payload logging off (secret
+`AI_GATEWAY_TOKEN`), `ANTHROPIC_API_KEY`, and the three M2 migrations on Neon.
+Until the R2 secrets exist, uploads answer "unavailable"; until the Claude
+secrets exist, ingestion classifies by rules and skips transcription.
+
+## 10. As built — M1 finishing pass (2026-12-09)
+
+| Resource | Change |
+|---|---|
+| Worker `pamet-domu-preview` | M1 code with the design-review fixes deployed from local `main` (versions `84aed4aa`, `8d2f0244`, `7e693248`); the Neon `preview` branch has the three M1 migrations |
+| Var `MCP_OAUTH` | new, `"off"` in every environment: the OAuth server and `/mcp` stay unmounted until migration `20261208200000_oauth_provider` is on Neon (M6) |
+| Neon branch `preview` | still without `20261208200000_oauth_provider` (applied out of band after push and green CI) |
 
 ## 9. As built — M1 (2026-12-08)
 

@@ -10,5 +10,7 @@
   "errorCodeLabel": "Kód pro podporu:",
   "footerLegal": "Cituje dokumenty vašeho domu. Nejde o\u00a0právní radu.",
   "footerSource": "Zdrojový kód na GitHubu",
-  "switchLanguage": "English"
+  "footerPrivacy": "Soukromí",
+  "switchLanguage": "English",
+  "notFoundActionApp": "Zpět na přehled"
 }

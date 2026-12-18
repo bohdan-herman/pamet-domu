@@ -100,22 +100,24 @@ async function signInInner(formData: FormData): Promise<AuthFormState> {
     if (!(await withinLimit(env.RL_AUTH, `auth:${ip}`))) return failure(locale, "rate_limited");
 
     // Turnstile after three attempts per account and minute (04-screens § 2):
-    // a token is checked when sent; without one, RL_SIGNIN decides.
+    // a token is checked when sent; without one, RL_SIGNIN decides. With
+    // Turnstile off (preview) RL_SIGNIN still caps every account at three
+    // attempts a minute, so guessing cannot spread over many IPs
+    // (security review L7).
     const turnstile = turnstileConfig(env);
     const { email, password, turnstileToken } = input.data;
-    if (turnstile.mode === "enforce") {
-      if (turnstileToken) {
-        const human = await verifyTurnstile(turnstile, {
-          token: turnstileToken,
-          action: "sign-in",
-          remoteIp: ip,
-        });
-        if (!human) return { ...(await failure(locale, "captcha_failed")), captcha: true };
-      } else if (!(await withinLimit(env.RL_SIGNIN, `signin:${await sha256Hex(email)}`))) {
-        const auth = await getTranslations({ locale, namespace: "Auth" });
-        const message = auth("captchaRequired");
-        return { ...(await failure(locale, "captcha_required", { message })), captcha: true };
-      }
+    if (turnstile.mode === "enforce" && turnstileToken) {
+      const human = await verifyTurnstile(turnstile, {
+        token: turnstileToken,
+        action: "sign-in",
+        remoteIp: ip,
+      });
+      if (!human) return { ...(await failure(locale, "captcha_failed")), captcha: true };
+    } else if (!(await withinLimit(env.RL_SIGNIN, `signin:${await sha256Hex(email)}`))) {
+      if (turnstile.mode === "off") return failure(locale, "rate_limited");
+      const auth = await getTranslations({ locale, namespace: "Auth" });
+      const message = auth("captchaRequired");
+      return { ...(await failure(locale, "captcha_required", { message })), captcha: true };
     }
 
     try {
@@ -134,8 +136,13 @@ async function signInInner(formData: FormData): Promise<AuthFormState> {
 
 export async function signOut(formData: FormData): Promise<void> {
   const locale = localeOf(formData);
+  const next = SafeNext.parse(formData.get("next"));
   const requestHeaders = await headers();
   // Deletes the session row and clears the cookie (ASVS V7.4.1).
   await getAuth().api.signOut({ headers: requestHeaders });
-  redirect(`/${locale}`);
+  // The sign-in page, not the landing: a shared device is ready for the
+  // next person (04-screens § 17, design review M1, B-1). From an invite,
+  // the next person comes back to it.
+  const back = next ? `&next=${encodeURIComponent(next)}` : "";
+  redirect(`/${locale}/sign-in?signedOut=1${back}`);
 }

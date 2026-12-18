@@ -1,5 +1,6 @@
 // Global setup of the `db` Vitest project: migrate a dedicated test database,
-// give the runtime roles their local passwords and store a fresh context key.
+// give the runtime roles their local passwords, store a fresh context key and
+// reset the shared AI counters.
 // Env (CI): TEST_DATABASE_URL_OWNER. Default: the Docker database from
 // docker-compose.yml (`pnpm db:up`).
 import { execFileSync } from "node:child_process";
@@ -45,6 +46,14 @@ export default async function setup(project: TestProject): Promise<void> {
   try {
     await bootstrapRoles(client, ROLE_PASSWORDS);
     await client.query("delete from app_private.settings");
+    // Shared AI counters (global month, demo and open pools) outlive a run in
+    // this database; their limit is fixed by the month's first reservation
+    // and the release job now charges what earlier runs left reserved. Each
+    // run starts them afresh.
+    await client.query(
+      "update ai_calls set status = 'released', settled_at = now() where status = 'reserved'",
+    );
+    await client.query("delete from budget_counters where building_id is null and user_id is null");
     await setContextKey(client, contextKey);
   } finally {
     await client.end();

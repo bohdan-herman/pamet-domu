@@ -57,6 +57,21 @@ zones); expired presigned URLs return 403 without CORS headers.
 - Bad: a confirm step is needed because R2 has no upload webhook tied to our
   row (event notifications are possible later).
 
+## As built (M2, written 2026-12-09, unverified until M8)
+
+Keys `b/{building}/d/{document}/v{n}.pdf` (ids only, checked by a database
+constraint). Presigned PUT with `aws4fetch`: 600 s, one key, the content
+type signed; the CSP's `connect-src` names exactly the bucket's S3 origin.
+Confirm reads the first KiB (`%PDF-`) and the size; the ingestion step
+recomputes the SHA-256. Downloads go through the Worker
+(`/api/b/:building/documents/:id/file`, RLS row check, one `Range`,
+`private, no-store`, `nosniff`), never through presigned GETs. Without the
+signing secrets uploads answer "unavailable" instead of failing the app;
+locally a Worker route stores the file in Miniflare's R2. CORS files:
+`infra/r2-cors.{preview,production}.json`. Duplicate files: one live copy
+per building (partial unique index on `file_sha256`); an abandoned
+`uploading` row of the same file is soft-deleted and replaced.
+
 ## Links
 
 - https://developers.cloudflare.com/r2/api/s3/presigned-urls/

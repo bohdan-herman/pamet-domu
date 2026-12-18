@@ -6,9 +6,10 @@ import type { Db } from "./client";
 /**
  * The signed per-transaction context that RLS trusts (ADR 0004):
  * `app.ctx = base64url(json payload) + "." + hex(hmac_sha256(key, base64url part))`,
- * verified in Postgres by app.current_context().
+ * verified in Postgres by app.current_context(). `mcp` names the connection
+ * when the user acts through an assistant (audit_log.actor_kind = mcp).
  */
-export type ContextActor = { k: "user"; uid: string } | { k: "job"; job: string };
+export type ContextActor = { k: "user"; uid: string; mcp?: string } | { k: "job"; job: string };
 export type ContextPayload = ContextActor & { exp: number; rid: string };
 
 export const CONTEXT_TTL_SECONDS = 60;

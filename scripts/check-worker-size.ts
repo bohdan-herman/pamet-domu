@@ -1,9 +1,11 @@
 // pnpm check:worker-size — after `pnpm build:worker`.
 // Keeps the server bundle lean (Workers startup time and size limits): a
 // wrangler dry run reports the compressed upload, which must stay under budget.
+// 7 MiB of the 10 MiB Workers Paid limit (user decision 2026-12-15, ADR 0001
+// and docs/perf.md): server-side pdf.js and the Prisma query compiler weigh.
 import { execFileSync } from "node:child_process";
 
-const BUDGET_KIB = 5 * 1024;
+const BUDGET_KIB = 7 * 1024;
 
 const output = execFileSync(
   "node_modules/.bin/wrangler",

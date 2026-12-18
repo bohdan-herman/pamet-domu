@@ -18,7 +18,7 @@
 | focus-visible | 2 px `focus` outline, offset 2 px (inputs inset); never removed |
 | active (pressed) | `pressed` background; primary uses `accent-hover`; no scale-down |
 | disabled | `ink-faint` text, no hover, `aria-disabled="true"` and kept focusable when the reason must be explained (tooltip says why); never used to pre-block a form [S14] |
-| loading | spinner (16 px) replaces the icon, the label stays; control is `aria-busy`; shown only after 300 ms, kept ≥ 500 ms |
+| loading | spinner (16 px) replaces the icon, the label stays; control is `aria-busy`; shown only after 300 ms, kept ≥ 500 ms. A pending control keeps its variant's colours — it never takes the disabled look (M1 review, M-3); repeated presses are ignored, not greyed out |
 | error | `danger` border + `danger-ink` message under the control with `circle-alert`; message says what to do [S10] |
 
 **Text links** (added in the M0 review, m-3): `accent-ink`, weight unchanged.
@@ -308,6 +308,15 @@ their text for screen readers ("Viditelné jen pro výbor").
   dropped), dot for unread/overdue.
 - **Phone top bar:** building name + role (opens switcher), page actions (max
   2 icons), avatar; 52 px; demo strip above (28 px) in demo copies.
+- **Account menu** (added in the M1 review): the avatar (initials, § 12) is
+  a button in the phone top bar, at the bottom of the rail and in the site
+  chrome header when signed in; it opens a menu (pointer) or a sheet (touch)
+  with name, e-mail, "Všechny domy" (only with ≥ 2 buildings), "Odhlásit
+  se". The sidebar keeps "Všechny domy" and "Odhlásit se" in its footer, both
+  with a 20 px icon so their labels share one left edge. Sign-out is never
+  only at the bottom of a scrolling page.
+- **Labels:** the first item is "Přehled" / "Home" (the building home);
+  rail labels fit one line ("Odhlásit" in the rail, "Odhlásit se" elsewhere).
 - **Phone tab bar:** 5 items — Domů · Zeptat se · Dokumenty · Požadavky ·
   Více (Ke kontrole, Termíny, Rejstříky, Nastavení). 56 px + safe area,
   icon 24, label `caption`, current item `accent-ink`; count badge on

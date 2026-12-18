@@ -1,8 +1,0 @@
-[
-  {
-    "name": "All client JavaScript, gzip (regression guard; per-route budgets = framework floor + feature JS in tests/e2e/budgets.spec.ts)",
-    "path": ".next/static/chunks/**/*.js",
-    "gzip": true,
-    "limit": "280 kB"
-  }
-]

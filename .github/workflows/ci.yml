@@ -12,10 +12,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # Local-only credentials of the throwaway CI database service.
-  PG_OWNER: postgresql://postgres:postgres@localhost:5432
-
 jobs:
   checks:
     name: Typecheck, lint, unit tests, audit
@@ -53,16 +49,16 @@ jobs:
     name: Worker build, bundle size, e2e
     runs-on: ubuntu-latest
     services:
+      # The same port as docker-compose.yml, so the local scripts' defaults
+      # (db:migrate, db:bootstrap-roles, seed:demo) apply unchanged.
       postgres:
         image: pgvector/pgvector:pg17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: pamet_domu
-        ports: ["5432:5432"]
+        ports: ["55432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
-    env:
-      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/pamet_domu
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -74,8 +70,8 @@ jobs:
           DB_CONTEXT_HMAC_KEY="$key" pnpm db:set-context-key
           {
             echo "NEXTJS_ENV=development"
-            echo "DATABASE_URL_APP=postgresql://app_user:app_user_local@localhost:5432/pamet_domu"
-            echo "DATABASE_URL_AUTH=postgresql://auth_svc:auth_svc_local@localhost:5432/pamet_domu"
+            echo "DATABASE_URL_APP=postgresql://app_user:app_user_local@127.0.0.1:55432/pamet_domu"
+            echo "DATABASE_URL_AUTH=postgresql://auth_svc:auth_svc_local@127.0.0.1:55432/pamet_domu"
             echo "DB_CONTEXT_HMAC_KEY=$key"
             echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)"
             echo "BETTER_AUTH_URL=http://localhost:8792"
@@ -85,16 +81,32 @@ jobs:
           } > .dev.vars
       - name: Migrations match the Prisma schema (drift check, ADR 0005)
         run: pnpm db:drift
+      # The demo e2e clones the demo template. Locally built as in CLAUDE.md:
+      # `pnpm dev` serves the internal ingestion route (the Worker refuses
+      # it from outside), Claude is off and embeddings are fake, so it is free.
+      - name: Build the demo template (pnpm seed:demo against next dev)
+        run: |
+          pnpm dev > next-dev.log 2>&1 &
+          dev=$!
+          for _ in $(seq 1 90); do
+            curl -sf http://localhost:3002/api/health > /dev/null && break
+            sleep 2
+          done
+          pnpm seed:demo
+          kill "$dev"
       - run: pnpm build:worker
       - run: pnpm size
-      - run: pnpm check:worker-size
+      - name: Worker upload ≤ 7 MiB gzip (ADR 0001, docs/perf.md)
+        run: pnpm check:worker-size
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm exec playwright test
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            next-dev.log
           retention-days: 7
 
   secrets-scan:
@@ -148,3 +160,68 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm exec playwright test tests/e2e/api.spec.ts tests/e2e/security-headers.spec.ts --project desktop
+
+  mcp-contract:
+    name: MCP contract (Inspector CLI against preview)
+    needs: [deploy-preview]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      MCP_URL: https://pamet-domu-preview.bohdan-herman.workers.dev/mcp
+      # Repository variable, set to "on" only after the OAuth and M6
+      # migrations are on the preview Neon branch and MCP_OAUTH is on there.
+      MCP_PREVIEW: ${{ vars.MCP_OAUTH_PREVIEW }}
+      # A dedicated preview account with exactly one building (docs/mcp-connectors.md).
+      MCP_CI_EMAIL: ${{ secrets.MCP_CI_EMAIL }}
+      MCP_CI_PASSWORD: ${{ secrets.MCP_CI_PASSWORD }}
+    steps:
+      - name: Check that the preview serves MCP
+        id: gate
+        run: |
+          if [ "$MCP_PREVIEW" = "on" ] && [ -n "$MCP_CI_EMAIL" ] && [ -n "$MCP_CI_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::MCP contract skipped: set the variable MCP_OAUTH_PREVIEW=on and the secrets MCP_CI_EMAIL, MCP_CI_PASSWORD once MCP is on in preview."
+          fi
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.gate.outputs.enabled == 'true'
+        name: Unauthenticated surface (401 challenge, metadata, 405)
+        run: |
+          set -euo pipefail
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "$MCP_URL")
+          test "$status" = 401
+          curl -s -D - -o /dev/null -X POST -H 'content-type: application/json' -d '{}' "$MCP_URL" \
+            | grep -i '^www-authenticate: Bearer.*resource_metadata='
+          curl -sf "${MCP_URL%/mcp}/.well-known/oauth-protected-resource/mcp" | jq -e --arg r "$MCP_URL" '.resource == $r'
+          curl -sf "${MCP_URL%/mcp}/.well-known/oauth-authorization-server/api/auth" \
+            | jq -e '(.code_challenge_methods_supported | index("S256")) and .client_id_metadata_document_supported == true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$MCP_URL")" = 405
+      - if: steps.gate.outputs.enabled == 'true'
+        name: Get an access token through the OAuth flow
+        id: token
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          token=$(node scripts/mcp-ci-token.ts "$MCP_URL")
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.enabled == 'true'
+        name: Inspector CLI (2025 and 2026-07-28 eras)
+        env:
+          TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -euo pipefail
+          inspector() {
+            pnpm dlx @modelcontextprotocol/inspector@2.19.0 --cli "$MCP_URL" --transport http \
+              --header "Authorization: Bearer $TOKEN" --format json "$@"
+          }
+          for era in legacy modern; do
+            inspector --protocol-era "$era" --method tools/list --strict > "tools-$era.json"
+            jq -e '[.tools[] | select(.title and .outputSchema and (.annotations.readOnlyHint != null) and (.annotations.destructiveHint == false))] | length == (input | .tools | length)' \
+              "tools-$era.json" "tools-$era.json"
+            inspector --protocol-era "$era" --method tools/call --tool-name list_deadlines \
+              --tool-arg withinDays=90 > "deadlines-$era.json"
+            jq -e '.structuredContent.deadlines | type == "array"' "deadlines-$era.json"
+          done

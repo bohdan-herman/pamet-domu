@@ -17,6 +17,8 @@ type WorkerConfig = {
   queues: { producers: { queue: string }[]; consumers: Consumer[] };
   ratelimits: { name: string; namespace_id: string; simple: { limit: number; period: number } }[];
   hyperdrive?: unknown[];
+  r2_buckets: { binding: string; bucket_name: string; jurisdiction?: string }[];
+  ai?: { binding: string };
 };
 type Wrangler = WorkerConfig & {
   main: string;
@@ -77,7 +79,8 @@ describe("wrangler.jsonc", () => {
   it.each(envs)("%s: no secrets among plain vars", (_, env) => {
     const secretLike = Object.keys(env.vars).filter(
       (name) =>
-        /SECRET|TOKEN|PASSWORD|DATABASE_URL|_KEY$/.test(name) && name !== "TURNSTILE_SITE_KEY",
+        (/SECRET|TOKEN|PASSWORD|DATABASE_URL/.test(name) || name.endsWith("_KEY")) &&
+        name !== "TURNSTILE_SITE_KEY",
     );
     expect(secretLike).toEqual([]);
   });
@@ -100,7 +103,39 @@ describe("wrangler.jsonc", () => {
     expect(wrangler.env.preview.vars.TURNSTILE_MODE).toBe("off");
   });
 
+  it("keeps Cloudflare's Turnstile test keys out of preview and production (M7)", () => {
+    const testKey = /^[123]x0{20,}[A-F]{2}$/;
+    for (const env of [wrangler.env.preview, wrangler.env.production]) {
+      for (const value of Object.values(env.vars)) expect(value).not.toMatch(testKey);
+    }
+  });
+
+  it.each(envs)("%s: demo and admin rate limits bound, demo cap set (M7)", (name, env) => {
+    const limit = (binding: string) => env.ratelimits.find((r) => r.name === binding)?.simple;
+    // Locally the parallel e2e browsers share one IP; deployed: 3 demo starts a minute.
+    expect(limit("RL_DEMO")).toEqual({ limit: name === "local" ? 30 : 3, period: 60 });
+    expect(limit("RL_ADMIN")).toEqual({ limit: 6, period: 60 });
+    expect(env.vars.DEMO_ENABLED).toBe("true");
+    expect(Number(env.vars.DEMO_MAX_ACTIVE_COPIES)).toBeGreaterThan(0);
+  });
+
   it("connects preview through the Neon pooler, not Hyperdrive (shared config cap)", () => {
     expect(wrangler.env.preview.hyperdrive).toBeUndefined();
   });
+
+  it.each(envs)(
+    "%s: documents bucket, upload limiter and embeddings are bound (M2)",
+    (name, env) => {
+      const bucket = env.r2_buckets.find((b) => b.binding === "DOCS_BUCKET");
+      expect(bucket?.bucket_name).toBe(env.vars.R2_BUCKET);
+      expect(env.ratelimits.some((r) => r.name === "RL_UPLOAD")).toBe(true);
+      // Workers AI embeddings need the binding; the fake runs without it.
+      expect(env.vars.EMBEDDINGS === "workers-ai").toBe(env.ai?.binding === "AI");
+      if (name !== "local") {
+        expect(bucket?.jurisdiction).toBe("eu"); // ADR 0007: EU jurisdiction
+        expect(env.vars.R2_JURISDICTION).toBe("eu");
+        expect(env.vars.R2_UPLOAD_MODE).toBe("presigned");
+      }
+    },
+  );
 });

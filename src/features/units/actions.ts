@@ -11,6 +11,8 @@ import { parseUnitLines } from "./parse";
 
 const AddUnitsInput = z.object({ buildingId: z.uuid(), lines: z.string().max(40_000) });
 
+const SHOWN_PROBLEMS = 10;
+
 const PROBLEM_KEY = {
   format: "lineFormat",
   label: "lineLabel",
@@ -28,15 +30,20 @@ export async function addUnitsAction(_: FormState, formData: FormData): Promise<
 
   const parsed = parseUnitLines(input.data.lines);
   if (!parsed.ok) {
+    // One problem per line of the message; the form lists them (review M1, m-5).
     const message =
       "empty" in parsed
         ? t("empty")
         : "tooMany" in parsed
           ? t("tooMany")
-          : parsed.problems
-              .slice(0, 5)
-              .map((p) => t(PROBLEM_KEY[p.problem], { line: p.line, label: p.label ?? "" }))
-              .join(" ");
+          : [
+              ...parsed.problems
+                .slice(0, SHOWN_PROBLEMS)
+                .map((p) => t(PROBLEM_KEY[p.problem], { line: p.line, label: p.label ?? "" })),
+              ...(parsed.problems.length > SHOWN_PROBLEMS
+                ? [t("moreLines", { count: parsed.problems.length - SHOWN_PROBLEMS })]
+                : []),
+            ].join("\n");
     return failure(locale, "invalid", { message, fields: { lines: message }, values });
   }
 

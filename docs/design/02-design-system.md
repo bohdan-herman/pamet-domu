@@ -387,6 +387,8 @@ Arbitrary values are allowed only here; anything else is a review finding.
 | `brightness(0.86)` | PDF page in dark theme | dims paper without inverting the document |
 | `tracking-[-0.01em]` | serif wordmark | Source Serif 4 at 18 px needs slightly tighter set than the `lead` sans tracking |
 | accent outside actions | app icon "P" (§ 11.1) | identity outside the UI; the icon is "blue ink on paper" |
+| `tracking-[0.08em]` | invite code (field, result sheet, print sheet) | C§2 invite variant: grouped codes are read aloud and copied by hand (M1 review) |
+| `pb-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+…)]`, `max-h-[90dvh]` | app main area above the tab bar; bottom sheets | safe-area arithmetic has no token form (M1 review) |
 
 ## 11. Icons
 

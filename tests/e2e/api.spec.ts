@@ -18,3 +18,23 @@ test("operator routes do not exist for callers without the token", async ({ requ
     expect(await response.json()).toEqual({ ok: false, code: "not_found", message: "Not found." });
   }
 });
+
+// M1.7: the OAuth server and /mcp exist only where MCP_OAUTH=on (the local
+// spike); everywhere else, including preview until M6, nothing is mounted.
+test("the MCP OAuth surface is not mounted while MCP_OAUTH is off", async ({ request }) => {
+  for (const path of [
+    "/.well-known/oauth-authorization-server/api/auth",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/api/auth/jwks",
+    "/api/auth/get-session",
+    "/oauth/sign-in?client_id=x",
+    "/mcp",
+  ]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+  }
+  const post = await request.post("/mcp", { data: {} });
+  expect(post.status()).toBe(404);
+  const register = await request.post("/api/auth/oauth2/register", { data: {} });
+  expect(register.status()).toBe(404);
+});

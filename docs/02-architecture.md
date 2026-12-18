@@ -425,6 +425,24 @@ transcription with `claude-haiku-5-5` (structured output `{pages:[{page,
 text}]}`), stored with `text_source = ai_transcription` and shown with a badge.
 Both paths produce the same `document_pages`.
 
+*As built (M2, written 2026-12-09, unverified until M8):* the consumer in
+`worker.ts` does not run the steps itself: it POSTs each message to
+`/api/internal/ingest` on the same Worker's Next.js handler (an HMAC token
+derived from `BETTER_AUTH_SECRET`; the edge wrapper answers 404 to any
+outside request for `/api/internal/*`), and the cron handler does the same
+with `/api/internal/jobs` (release stale reservations, re-send stuck steps).
+One copy of Prisma, unpdf and the Claude SDK lives in the app bundle. A
+step's result, its `done` and the next step's `pending` row commit in one
+transaction; the message is sent after the commit, and a lost send is
+re-sent by the reclaim job. The claim is `insert … on conflict do update …
+where pending, or running with an expired 15-minute lease`, at most 5
+attempts. The text step recomputes the SHA-256 and compares size and hash
+with the declared ones. Locally (`R2_UPLOAD_MODE=worker`) the browser PUTs
+the file to `/api/b/:building/documents/:id/upload` instead of R2 (Miniflare
+has no S3 endpoint); confirm and everything after are the same. Extraction
+(`extract` … `derive`) arrives with M4; until then `chunk_embed` sets
+`review`.
+
 ### 7.2 Verified extraction (two passes)
 
 ```mermaid
@@ -470,6 +488,15 @@ sequenceDiagram
   hundred tokens.
 - **Human review** is the last gate: owners see register rows only from
   published documents, and every field shows its badge.
+
+*As built (M4, written 2026-12-14, unverified until M8):* the chain is
+`extract` (pass 1 and the verifier in one step) → `recheck` (pass 2, only
+for unverified fields, ≤ 12 per document, one request per field) →
+`derive` (register rows and deadlines, pure, re-run by every review
+action). Pass 2 blocks are paragraphs, not pages, so a citation points at a
+few lines. With Claude off the seed corpus's gold labels stand in for
+pass 1. Bylaws and house rules are not extracted. Details and the other
+differences: ADR 0008 "As built (M4)" and the roadmap's M4 note.
 
 ### 7.3 Ask — permission-aware retrieval and streaming answer
 
@@ -646,6 +673,34 @@ export const RevokeConnection = z.object({ connectionId: z.uuid() });
 | `GET /.well-known/oauth-authorization-server` | RFC 8414 metadata | none | from Better Auth; includes `client_id_metadata_document_supported: true`, `code_challenge_methods_supported:["S256"]`, `token_endpoint_auth_methods_supported` incl. `"none"` |
 | `POST /mcp` | MCP Streamable HTTP | Bearer JWT | JSON-RPC; `GET`/`DELETE` → 405 |
 
+*As built (M2):* the document routes carry the building —
+`GET /api/b/:building/documents/:id/{file,status}` and, local upload mode
+only, `PUT …/upload` — so the membership guard needs no extra lookup;
+status is board-only and answers `304` to a matching `If-None-Match`; the
+file route serves one `Range`, `Content-Disposition: inline` (attachment
+with `?download=1`) under a fixed file name. `POST /api/internal/{ingest,jobs}`
+exist only for the Worker's own dispatch (404 from outside).
+
+*As built (M5, unverified until M8):* the drafted reply is not a server
+action but a stream — `POST /api/b/:building/requests/:id/draft` (board
+only, same-origin JSON, body ≤ 1 KB `{idempotencyKey}`, `RL_CHAT` per
+user), SSE events `meta{injectionSuspected}`, `sources{passages}`,
+`delta{text}`, `citation{citation}`, `not_found`, `refused`,
+`error{code, requestId?}`, `done`. The draft is never stored; the reply
+server action takes the edited text with `[n]` tokens plus the claimed
+citations and re-verifies each against chunks the board can see. Requests
+from Ask carry `{subject, body, answerLink}` and the server reads the
+question itself (`fromQuestion`), not a client-supplied message id.
+
+*As built (M8 fix pass, product default):* a draft searches as the board
+but only among documents its recipient may open — published, and visible
+to all owners or to one of the recipient's units (a board member as
+recipient sees everything). The board can opt in to sources the recipient
+cannot see (`{includeHidden: true}`); each such source is marked
+"{name} neuvidí" in the composer and the send step warns before it goes
+out. A replayed `idempotencyKey` answers `conflict` and never buys a
+second model call (reservation keys are `draft:<user>:<key>`).
+
 ### 9.3 Internal contracts (queue, cron)
 
 ```ts
@@ -685,6 +740,13 @@ MCP calls never spend the building's Claude budget: tools return data; the
 user's own assistant does the reasoning. The only AI cost is the query
 embedding (Workers AI free allocation).
 
+*As built (M6):* the tools follow this table (`src/server/mcp/tools.ts`);
+`create_request` also takes an optional `category` (default `question`),
+`draft_announcement` returns `{draftId, status: "draft", url}`, and list results carry
+`truncated` when the 20 K cap cut them. Scopes, live grant checks, CIMD,
+the DCR cap and revocation are in [ADR 0010](adr/0010-mcp-server-and-oauth.md)
+("As built"); the connector runbook is [`mcp-connectors.md`](mcp-connectors.md).
+
 ## 10. Retrieval (summary — [ADR 0009](adr/0009-retrieval-and-embeddings.md))
 
 - **Hybrid**: Postgres full-text search with a `cs_simple` configuration
@@ -713,6 +775,7 @@ embedding (Workers AI free allocation).
 | Prompt caching | system prompt + tool-free prefix cached; conversation history cached turn to turn; extraction re-check reuses a cached document prefix; measured via `cache_read_input_tokens` |
 | Background work | Queue `ingest` with DLQ; Message Batches for bulk import (polled by cron); one production Cron Trigger (account-wide Free cap is 5) |
 | Realtime | none in the MVP: ingestion progress and inbox unread counts are polled (2 s while processing; on focus otherwise). Durable Objects fan-out is a later option (ADR 0011) |
+| Demo copies (M8 final fix pass, replaces the fix pass's date shift) | **a date shown next to a citation equals the date on the cited page**: the clone moves no document-derived date (deadlines, next inspections, notice dates, review fields) and no announcement's "valid until"; to keep the story calm, confirmed document deadlines already past on the clone day are copied as done on their due day, except a "next inspection" that a report waiting in review settles (the template keeps the November 2026 gas report there, so the visitor's confirm closes "Příští revize: Plyn" and creates the 31 Jan 2027 defect deadlines); activity timestamps (requests, messages, announcements), which quote nothing, move by the time since the template's latest activity; the story ages with the calendar, so the operator rebuilds the template from a re-dated corpus when its next upcoming deadline is < 14 days away — manual today, because the corpus HTML, `labels.json` and the eval expectations carry absolute dates (migration `20261217300200`, design re-check N-1); copies spend from their own `demo_month` AI pool (¼ of the global month, a copy at most 1/10 of a building's month); a start never recycles a copy younger than 30 minutes and answers `demo_full` instead; a user creates at most five buildings a day |
 | Idempotency | chat `(conversation_id, idempotency_key)` unique; uploads `(building_id, file_sha256)` unique; queue steps `(document_id, content_version, step)` unique; `ai_calls.idempotency_key` unique and used as the batch `custom_id`; `create_request` keyed by `idempotencyKey`; budget settle is a single state transition `reserved → settled` |
 
 ## 12. Non-functional requirements
@@ -722,7 +785,7 @@ embedding (Workers AI free allocation).
 | LCP | ≤ 2.5 s p75, mobile, 4G throttled, on `/b/:id`, `/ask`, `/inbox` | Lighthouse CI on preview; web-vitals beacon to logs |
 | INP | ≤ 200 ms p75 | web-vitals beacon |
 | CLS | ≤ 0.1 | Lighthouse CI |
-| JS budget (gzip, initial first-party route JS) | **framework floor + feature JS** (amended in M1): floor 140 KB (Next.js 16.5 + React 19.3, measured); feature JS ≤ 10 KB `/b/:id`, ≤ 40 KB `/ask`, ≤ 30 KB `/documents`, ≤ 20 KB sign-in/up, ≤ 60 KB members and ≤ 40 KB invites (Base UI overlays, board only); pdf.js (~400 KB) only on the viewer, lazy; third-party Turnstile not counted | per route in `tests/e2e/budgets.spec.ts` (CI e2e); all client chunks ≤ 280 KB by size-limit |
+| JS budget (gzip, initial first-party route JS) | **framework floor + feature JS** (amended in M1): floor 140 KB (Next.js 16.5 + React 19.3, measured); feature JS ≤ 10 KB `/b/:id`, ≤ 40 KB `/ask`, ≤ 30 KB `/documents`, ≤ 20 KB sign-in/up, ≤ 60 KB members and ≤ 40 KB invites (Base UI overlays, board only); pdf.js (~400 KB) only on the viewer, lazy; third-party Turnstile not counted | per route in `tests/e2e/budgets.spec.ts` (CI e2e); all client chunks ≤ 280 KB by size-limit. *As built (M8): Base UI overlays load on first use, so members, invites and every M2–M7 page fit floor + ≤ 25 KB (Ask) and the landing floor + 8 KB; size-limit guards the floor (≤ 137 kB) and all chunks without polyfills (≤ 430 kB), `docs/perf.md` § M8* |
 | Chat first token | p95 ≤ 3.5 s (retrieval ≤ 300 ms of it) | server timing logs; k6 with stubbed model |
 | Retrieval SQL | p95 ≤ 150 ms at 5 K chunks per building | `tests/load/retrieval` + `EXPLAIN ANALYZE` snapshot |
 | Non-AI API / server actions | p95 ≤ 300 ms at the edge (Hyperdrive, Frankfurt placement) | k6 |
@@ -783,6 +846,7 @@ close and runs on preview for 5 minutes.
 | `BETTER_AUTH_URL` | var | wrangler `vars` | no |
 | `BETTER_AUTH_SECRET` | secret | `wrangler secret put`, `.dev.vars` | **yes** |
 | `MCP_RESOURCE_URL` | var | wrangler `vars` (`https://<host>/mcp`) | no |
+| `MCP_OAUTH` | var | wrangler `vars`; `on` only where the OAuth and M6 tables exist (as built in M6: still `off` everywhere until the migrations are on Neon) | no |
 | `DB_CONTEXT_HMAC_KEY` | secret | `wrangler secret put`, `.dev.vars`; also stored in `app_private.settings` by `pnpm db:set-context-key` | **yes** |
 | `HYPERDRIVE_APP`, `HYPERDRIVE_AUTH` | binding | wrangler `hyperdrive` (production) | id not secret; credentials inside Hyperdrive |
 | `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | secret | preview only (`wrangler secret put --env preview`), `.dev.vars` locally | **yes** |
@@ -796,8 +860,9 @@ close and runs on preview for 5 minutes.
 | `AI_GATEWAY_URL` | var | wrangler `vars` | no |
 | `AI_GATEWAY_TOKEN` | secret | `wrangler secret put` (`cf-aig-authorization`) | **yes** |
 | `AI_MODEL_CHAT`, `AI_MODEL_DRAFT`, `AI_MODEL_EXTRACT`, `AI_MODEL_RECHECK`, `AI_MODEL_CLASSIFY`, `AI_MODEL_TRANSCRIBE` | var | wrangler `vars` | no |
+| `AI_EXTRACT_BATCH` | var | wrangler `vars`; `on` sends pass 1 through Message Batches when ≥ 5 documents are extracting (as built in M4: `off` everywhere until M8) | no |
 | `AI_GLOBAL_MONTHLY_LIMIT_USD`, `AI_BUILDING_MONTHLY_LIMIT_USD`, `AI_OWNER_DAILY_LIMIT_USD`, `AI_BOARD_DAILY_LIMIT_USD` | var | wrangler `vars` | no |
-| `RL_CHAT`, `RL_MCP`, `RL_AUTH`, `RL_UPLOAD`, `RL_DEMO` | binding | wrangler `ratelimits` | no |
+| `RL_CHAT`, `RL_MCP`, `RL_AUTH`, `RL_UPLOAD`, `RL_DEMO`, `RL_ADMIN` (M7: admin routes) | binding | wrangler `ratelimits` | no |
 | `TURNSTILE_SITE_KEY` | var (public) | wrangler `vars`, `NEXT_PUBLIC_` copy | no |
 | `TURNSTILE_SECRET_KEY` | secret | `wrangler secret put` | **yes** |
 | `DEMO_ENABLED`, `DEMO_MAX_ACTIVE_COPIES` | var | wrangler `vars` | no |

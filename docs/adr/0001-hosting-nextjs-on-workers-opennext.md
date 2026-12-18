@@ -128,3 +128,13 @@ wrangler 4.171.1, Turbopack builds.
   3.9 MiB gzip, startup 191 ms; CI keeps it under 5 MiB.
 - Locale routing without middleware: `next/root-params` (stable since
   Next.js 16.3) in `src/i18n/request.ts`; `/` redirects in `src/app/route.ts`.
+
+## Changed — 2026-12-15 (M8): Worker budget 7 MiB gzip
+
+- The Worker upload budget in `scripts/check-worker-size.ts` and CI rises
+  from 5 MiB to **7 MiB gzip** (user decision). Measured 6,032 KiB after
+  M7: server-side pdf.js through `unpdf` for text extraction (M2) with the
+  `pdfjs-dist` wasm traced into the upload, the Prisma query compiler wasm
+  and Better Auth with the OAuth plugins. Workers Paid (ADR 0002) allows
+  10 MiB gzip; the 5 MiB figure was our own startup-time guard. Details and
+  the options that would bring it down again: [`../perf.md`](../perf.md) § M8.

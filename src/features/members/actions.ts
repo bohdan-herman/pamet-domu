@@ -9,10 +9,9 @@ import { qrPath, type QrPath } from "@/lib/qr";
 import { getEnv } from "@/server/platform/env";
 import { clientIp, withinLimit } from "@/server/platform/ratelimit";
 import { requireBoard, requireUser } from "@/server/auth/guards";
-import { getBuildingSummary } from "@/server/dal/buildings";
 import { createInvite, redeemInvite, revokeInvite } from "@/server/dal/invites";
 import { revokeMember, setMemberRole } from "@/server/dal/members";
-import { failure, guarded, localeOf } from "@/features/shared/action";
+import { failure, fieldErrors, guarded, localeOf } from "@/features/shared/action";
 import { dropInviteCode, heldInviteCode, holdInviteCode } from "./invite-cookie";
 import {
   CreateInviteInput,
@@ -41,10 +40,17 @@ export async function createInviteAction(
 ): Promise<FormState<CreatedInvite>> {
   const locale = localeOf(formData);
   const input = CreateInviteInput.safeParse(Object.fromEntries(formData));
-  if (!input.success)
+  if (!input.success) {
+    const t = await getTranslations({ locale, namespace: "Errors" });
     return failure(locale, "invalid", {
+      fields: fieldErrors(input.error, {
+        unitId: t("unitRequired"),
+        expiresInDays: t("expiresInDays"),
+        maxUses: t("maxUses"),
+      }),
       values: keepValues(formData, ["unitId", "role", "expiresInDays", "maxUses"]),
     });
+  }
 
   return guarded(locale, async () => {
     const { buildingId, ...invite } = input.data;
@@ -52,7 +58,6 @@ export async function createInviteAction(
     const created = await createInvite(board, invite);
     if (!created.ok) return failure(locale, "not_found");
 
-    const building = await getBuildingSummary(board);
     const requestHeaders = await headers();
     const protocol = new URL(getEnv().BETTER_AUTH_URL).protocol;
     // The code rides in the fragment, which browsers never send to a server.
@@ -67,7 +72,7 @@ export async function createInviteAction(
       link,
       qr: qrPath(link),
       print: {
-        building: building?.name ?? "",
+        building: board.building.name,
         unit: created.unitLabel,
         validUntil: format.dateTime(created.expiresAt, {
           dateStyle: "medium",
@@ -107,7 +112,8 @@ export async function setRoleAction(_: FormState, formData: FormData): Promise<F
         : failure(locale, "not_found");
     }
     revalidatePath(settingsPath(locale, board.buildingId), "layout");
-    return { status: "success" as const, message: t("roleChanged") };
+    // The row's toast names the person (MemberActions); nothing to add here.
+    return { status: "success" as const, message: "" };
   });
 }
 
@@ -115,7 +121,7 @@ export async function revokeMemberAction(_: FormState, formData: FormData): Prom
   const locale = localeOf(formData);
   const input = RevokeMemberInput.safeParse(Object.fromEntries(formData));
   if (!input.success) return failure(locale, "invalid");
-  return guarded(locale, async () => {
+  const result = await guarded(locale, async () => {
     const board = await requireBoard(input.data.buildingId);
     const result = await revokeMember(board, input.data.membershipId);
     const t = await getTranslations({ locale, namespace: "Members" });
@@ -124,9 +130,13 @@ export async function revokeMemberAction(_: FormState, formData: FormData): Prom
         ? failure(locale, "conflict", { message: t("lastBoard") })
         : failure(locale, "not_found");
     }
+    // Leaving the building: the settings page is no longer theirs to see.
+    if (input.data.membershipId === board.membershipId) return null;
     revalidatePath(`/${locale}/b/${board.buildingId}`, "layout");
-    return { status: "success" as const, message: t("removed") };
+    return { status: "success" as const, message: "" };
   });
+  if (result === null) redirect(`/${locale}/b`);
+  return result;
 }
 
 // ─── Redeeming (anyone holding a code) ──────────────────────────────────────
@@ -140,7 +150,7 @@ export async function enterInviteCodeAction(_: FormState, formData: FormData): P
     const t = await getTranslations({ locale, namespace: "Invite" });
     return failure(locale, "invalid", {
       message: t("wrong"),
-      fields: { code: t("codeHint") },
+      fields: { code: t("wrong") },
       values,
     });
   }

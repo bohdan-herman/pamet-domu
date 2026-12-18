@@ -1,35 +1,64 @@
 "use client";
 
-import { useActionState } from "react";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { IDLE } from "@/lib/form-state";
-import { revokeInviteAction } from "../actions";
+import { Ellipsis } from "lucide-react";
+import { lazy } from "react";
+import { OnDemand } from "@/components/ui/on-demand";
 
-export function RevokeInvite({
-  locale,
-  buildingId,
-  inviteId,
-  label,
-}: {
+export interface RevokeInviteLabels {
+  /** "Zrušit pozvánku…" */
+  revoke: string;
+  /** "Akce pozvánky: Jednotka 40" (the phone row menu) */
+  actions: string;
+  /** The toast: "Pozvánka je zrušená." */
+  revoked: string;
+  title: string;
+  body: string;
+  confirm: string;
+  keep: string;
+}
+
+export interface RevokeInviteProps {
   locale: string;
   buildingId: string;
   inviteId: string;
-  label: string;
-}) {
-  const [state, action] = useActionState(revokeInviteAction, IDLE);
+  variant: "button" | "menu";
+  labels: RevokeInviteLabels;
+}
+
+const load = () => import("./revoke-invite-popup");
+const RevokeInvitePopup = lazy(() => load().then((m) => ({ default: m.RevokeInvitePopup })));
+
+/** "Zrušit pozvánku…" (04-screens § 14); the confirmation loads on first use. */
+export function RevokeInvite(props: RevokeInviteProps) {
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="buildingId" value={buildingId} />
-      <input type="hidden" name="inviteId" value={inviteId} />
-      <SubmitButton variant="secondary" className="btn-sm">
-        {label}
-      </SubmitButton>
-      {state.status === "error" ? (
-        <p role="alert" className="text-caption text-danger-ink">
-          {state.message}
-        </p>
-      ) : null}
-    </form>
+    <OnDemand
+      preload={load}
+      overlay={<RevokeInvitePopup {...props} />}
+      trigger={(trigger) => (
+        <div className="flex flex-col items-end gap-1">
+          {props.variant === "button" ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              aria-haspopup="dialog"
+              {...trigger}
+            >
+              {props.labels.revoke}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon"
+              aria-label={props.labels.actions}
+              aria-haspopup="menu"
+              aria-expanded={false}
+              {...trigger}
+            >
+              <Ellipsis aria-hidden strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
+      )}
+    />
   );
 }

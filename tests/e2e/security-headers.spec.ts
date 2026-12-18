@@ -31,7 +31,7 @@ test("pages send a nonce-based CSP and the baseline headers", async ({ request }
   }
 
   const html = await response.text();
-  const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
   expect(scripts.length).toBeGreaterThan(0);
   const value = nonce?.slice("'nonce-".length, -1);
   for (const tag of scripts) expect(tag).toContain(`nonce="${value}"`);

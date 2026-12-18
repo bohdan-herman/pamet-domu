@@ -133,6 +133,90 @@ M4 eval, keep chat and drafts on Opus 5.5.
 - Bad: AI transcription as a text layer is not deterministic; such documents
   carry a badge and lower confidence.
 
+## As built (M2, written 2026-12-09, unverified until M8)
+
+`src/server/ai/`: the SDK goes through AI Gateway with
+`cf-aig-authorization` and `cf-aig-collect-log-payload: false`, two SDK
+retries. `callStructured()` reserves the estimate
+(`app.reserve_ai_budget`, idempotency key per step attempt), calls
+`messages.create` with `output_config.format` from a zod schema and the
+system prompt cached, checks `stop_reason` (`refusal`, `max_tokens`) before
+parsing, validates with zod and settles the real cost (`app.settle_ai_call`;
+on any failure the reservation is released). Classification
+(`classify.v1`, effort low) and transcription (`transcribe.v1`, four pages a
+call, at most 40 pages, behind `AI_TRANSCRIBE`) use Haiku. The document is
+wrapped in `<document>` tags with closing tags defused. With
+`CLAUDE_MODE=off` (local, preview until the secrets exist) no call is made:
+classification by keyword rules, no transcription. Unknown models are priced
+as the most expensive one.
+
+## As built (M3, written 2026-12-14, unverified until M8)
+
+Chat as decided, with these differences. `max_tokens` is 1,500, not 1,200:
+Opus 5.5 always thinks and thinking counts against `max_tokens`
+(`src/server/ai/models.ts`). History is not appended unchanged: each request
+re-sends the last six complete, unrevoked turns as plain text (answers
+without markers or citations) and the 12-turn cap is enforced on the
+conversation. Re-sending the stored assistant blocks would replay citations
+to passages the asker may since have lost, and the passages of earlier turns
+are not re-retrieved; plain-text history costs the cache on the history
+prefix only, the system prompt stays cached. The model marks claims with
+private-use characters that the server maps to verified citations
+(`src/server/chat/citations.ts`) and strips from all other text. The
+not-legal-advice line is fixed UI copy under every answer rather than model
+output, so it cannot be dropped or reworded. With `CLAUDE_MODE=off` a stub
+model answers with an explicit "not an AI answer" text and real citations
+(`src/server/chat/stub-model.ts`), so the whole flow runs without a key.
+
+## As built (M4, written 2026-12-14, unverified until M8)
+
+Extraction as decided (two passes, never citations and `output_config.format`
+in one request), with these differences.
+
+- **Pass 1 and verification are one step.** The verifier is pure and fast
+  (normalised search with an offset map, Czech number, money, share, date
+  and period parsers, `src/server/ai/verify/`), so a separate step would
+  only add a queue hop. Pass 1 runs at effort `medium`, `max_tokens` 8,000,
+  with the server-side refusal fallback; the output is zod-checked after
+  `stop_reason`.
+- **Pass 2 runs only for unverified fields**, at most 12 per document, as
+  one request per field with the document as a cached custom-content block
+  (one block per paragraph). `max_tokens` is 1,000, not 400: thinking
+  cannot be disabled on Opus 5.5. A citation confirms a field
+  (`verified_by_citation`) only if the code also finds the value in the
+  cited passage; "CONFIRMED" without a citation counts as not found.
+- **Soft failures do not fail the document.** A refusal, a truncated or
+  invalid output or an exhausted budget leaves the document readable for
+  answers and in review with no fields and a retry.
+- **Claude off:** the seed corpus's gold labels (`seed-corpus/labels.json`,
+  matched by SHA-256) stand in for pass 1, so local development and e2e
+  exercise review, registers and deadlines without a key. About 7 KB gzip
+  in the Worker (`docs/perf.md`).
+- **Batches (M4.8)** use the same request body, keyed by `ai_calls.id`,
+  at half the estimate; off (`AI_EXTRACT_BATCH`) until it is checked that
+  AI Gateway forwards the Message Batches endpoint.
+- **Bylaws and house rules** are not extracted: their articles already
+  serve answers through the chunker, and the review screen shows them with
+  no fields.
+
+## As built (M8, 2026-12-17)
+
+- **Budget pools.** Besides the global, building, user and demo counters,
+  every building nobody vouched for (`buildings.ai_trusted = false`, set
+  only by the owner role) reserves against a shared `open_month` pool of ¼
+  of the global month, so one sign-up cannot exhaust the month (security
+  re-check N2). Demo copies keep `demo_month`. The pool is stored on the
+  `ai_calls` row and settled from it, even after the building is deleted.
+- **Settling what never finishes.** A drafted reply the user stops or
+  disconnects from is charged its estimate; the SSE pump runs under
+  `after()`; `release_stale_ai_reservations` settles a reservation the
+  runtime killed at its reserved amount (stop `stale`), never $0 (N1).
+  Migrations `20261217300300_budget_scope_open_month`,
+  `20261217300400_ai_budget_pools`.
+- **Draft retrieval.** A draft searches what its recipient may open; the
+  board's opt-in adds board-only documents only, never another unit's
+  unit-only documents (design re-check N-5).
+
 ## Links
 
 - https://platform.claude.com/docs/en/build-with-claude/citations

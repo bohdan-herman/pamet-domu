@@ -7,6 +7,7 @@ coverage/
 playwright-report/
 test-results/
 src/generated/
+public/pdfjs/
 pnpm-lock.yaml
 next-env.d.ts
 cloudflare-env.d.ts

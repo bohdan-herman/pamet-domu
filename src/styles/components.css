@@ -38,6 +38,10 @@
   .btn:disabled {
     @apply cursor-not-allowed bg-subtle text-ink-faint hover:bg-subtle;
   }
+  /* Pending keeps the variant's colours (common state rules, review M1 M-3). */
+  .btn[aria-busy="true"] {
+    @apply cursor-progress;
+  }
   .btn-full {
     @apply w-full;
   }
@@ -98,12 +102,126 @@
     @apply text-accent-ink;
   }
 
+  /* Avatar and account menu — C§12, C§19 (review M1, M-1). The menu is a
+     native popover: anchored to its avatar on pointer screens, a bottom sheet
+     below 1024 px and on touch. */
+  .avatar {
+    @apply inline-flex size-8 items-center justify-center rounded-full bg-subtle text-caption font-semibold text-ink;
+  }
+  .account-trigger {
+    @apply inline-flex size-(--tap-min) items-center justify-center rounded-control hover:bg-hover;
+  }
+  .account-trigger-rail {
+    @apply h-auto min-h-14 w-full flex-col gap-1 px-1 text-caption font-medium text-ink-muted hover:text-ink;
+  }
+  .account-trigger-bar {
+    anchor-name: --account-bar;
+  }
+  .account-trigger-rail {
+    anchor-name: --account-rail;
+  }
+  .account-menu {
+    @apply m-0 w-72 rounded-container border border-line bg-raised p-1 text-ink shadow-overlay;
+    inset: auto;
+  }
+  .account-menu-bar {
+    position-anchor: --account-bar;
+    top: anchor(bottom);
+    right: anchor(right);
+    @apply mt-1;
+  }
+  .account-menu-rail {
+    position-anchor: --account-rail;
+    bottom: anchor(bottom);
+    left: anchor(right);
+    @apply ml-2;
+  }
+  @supports not (anchor-name: --a) {
+    .account-menu-bar {
+      top: calc(var(--topbar-height) + 0.25rem);
+      right: 1rem;
+    }
+    .account-menu-rail {
+      bottom: 0.75rem;
+      left: calc(var(--rail-width) + 0.5rem);
+    }
+  }
+  @media (width < 64rem), (pointer: coarse) {
+    .account-menu {
+      @apply inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-sheet rounded-b-none border-x-0 border-b-0 p-2 shadow-modal;
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    }
+    .account-menu::backdrop {
+      background: var(--color-scrim);
+    }
+  }
+  .menuitem {
+    @apply flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm text-ink hover:bg-hover pointer-coarse:min-h-(--tap-min) pointer-coarse:text-base;
+  }
+  .menuitem svg {
+    @apply size-5 shrink-0 text-ink-muted;
+  }
+
+  /* Toast — C§9: bottom-centre above the tab bar on phones, bottom-left
+     beside the navigation from 768 px. */
+  .toast-viewport {
+    @apply fixed inset-x-4 z-(--z-toast) flex flex-col items-center gap-2 outline-none;
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 0.75rem);
+  }
+  @media (width >= 48rem) {
+    .toast-viewport {
+      @apply right-auto bottom-6 items-start;
+      left: calc(var(--rail-width) + 1.5rem);
+    }
+  }
+  @media (width >= 80rem) {
+    .toast-viewport {
+      left: calc(var(--sidebar-width) + 1.5rem);
+    }
+  }
+  .toast {
+    @apply flex w-full max-w-96 items-start gap-2 rounded-container border border-line bg-raised px-4 py-3 text-ink shadow-overlay;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .toast {
+      transition:
+        opacity var(--duration-moderate) var(--ease-enter),
+        translate var(--duration-moderate) var(--ease-enter);
+      @starting-style {
+        opacity: 0;
+        translate: 0 0.5rem;
+      }
+    }
+  }
+
+  /* A notice that appears inside a form (the drafted reply's board-only warning, C§24): 150 ms fade */
+  @media (prefers-reduced-motion: no-preference) {
+    .fade-in {
+      transition: opacity var(--duration-base) var(--ease-enter);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
   /* Tabs — C§7 */
   .tab {
     @apply inline-flex h-10 items-center border-b-2 border-transparent px-1 text-sm font-medium text-ink-muted hover:text-ink pointer-coarse:h-11;
   }
   .tab[aria-current="page"] {
     @apply border-accent text-ink;
+  }
+
+  /* Filter chips — C§7: secondary small buttons; active = accent-subtle + accent-line + "×" */
+  .chip {
+    @apply inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-sm font-medium text-ink hover:bg-hover pointer-coarse:h-11;
+  }
+  .chip svg {
+    @apply size-3.5;
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-current="true"] {
+    @apply border-accent-line bg-accent-subtle text-accent-ink;
   }
 
   /* Badge (restricted) — C§13 */
@@ -119,6 +237,106 @@
   .badge-neutral {
     @apply bg-subtle text-ink-muted;
   }
+  .badge-warning {
+    @apply bg-warning-subtle text-warning-ink;
+  }
+  .badge-info {
+    @apply bg-accent-subtle text-accent-ink;
+  }
+
+  /* Stamp — 02-design-system § 8.3: uppercase caption 600, square, stamp ink */
+  .stamp {
+    @apply inline-flex h-5 items-center border border-current px-1.5 text-caption font-semibold tracking-[0.06em] whitespace-nowrap text-stamp uppercase;
+  }
+
+  /* Row edges — C§6, 02 § 8.1: board-only hatched, unit dotted, in the gutter */
+  .row-edge-board,
+  .row-edge-unit {
+    @apply relative;
+  }
+  .row-edge-board::before,
+  .row-edge-unit::before {
+    @apply absolute inset-y-2 left-0 w-0.75;
+    content: "";
+  }
+  .row-edge-board::before {
+    background: var(--pattern-board);
+  }
+  .row-edge-unit::before {
+    background: var(--pattern-unit);
+  }
+
+  /* Citation marker — C§22.4: 20 px chip, 28 px hit area inside the line */
+  .cite {
+    @apply relative ml-1 inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-control bg-accent-subtle px-1 align-[0.08em] text-caption font-semibold text-accent-ink tabular-nums hover:bg-accent-line/40;
+  }
+  .cite::after {
+    @apply absolute -inset-x-0.5 -inset-y-1;
+    content: "";
+  }
+  .cite svg {
+    @apply size-3;
+  }
+  .cite[data-vis="board"] {
+    @apply bg-subtle text-ink;
+    box-shadow: inset 0 -2px 0 0 var(--color-vis-hatch);
+  }
+  .cite[data-revoked] {
+    @apply bg-subtle text-ink-faint line-through;
+  }
+  .quote {
+    @apply font-serif text-ink;
+    font-optical-sizing: auto;
+  }
+
+  /* Passage highlight on a PDF page — C§22.6 */
+  .hl-box {
+    @apply pointer-events-none absolute rounded-[2px] bg-highlight-paper mix-blend-multiply;
+  }
+  .hl-flash {
+    @apply pointer-events-none absolute rounded-[3px] outline-[1.5px] outline-offset-3 outline-highlight-edge outline-solid;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hl-flash {
+      animation: var(--animate-flash);
+    }
+  }
+
+  /* Streaming caret — C§22.3: static 2 px bar after the last character */
+  .caret {
+    @apply ml-0.5 inline-block h-[1.1em] w-0.5 bg-ink align-text-bottom;
+  }
+
+  /* Stage tracker — C§18: six 4 px bars */
+  .stage-bar {
+    @apply h-1 rounded-full bg-line;
+  }
+  .stage-bar[data-state="done"] {
+    @apply bg-success;
+  }
+  .stage-bar[data-state="current"] {
+    @apply bg-accent;
+  }
+  .stage-bar[data-state="failed"] {
+    @apply bg-danger;
+  }
+
+  /* Drop zone and visibility radio cards — C§21 */
+  .dropzone {
+    @apply flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-container border border-dashed border-line-strong bg-surface p-4 text-center text-sm text-ink hover:bg-hover;
+  }
+  .dropzone[data-dragging] {
+    @apply border-2 border-accent bg-accent-subtle;
+  }
+  .radio-card {
+    @apply flex cursor-pointer items-start gap-3 rounded-container border border-line bg-raised p-3 hover:bg-hover has-checked:border-accent has-checked:bg-accent-subtle;
+  }
+  .progress {
+    @apply h-1.5 w-full overflow-hidden rounded-full bg-subtle;
+  }
+  .progress > span {
+    @apply block h-full bg-accent;
+  }
 
   /* Skeleton — C§16: shown only after 300 ms */
   .skeleton {
@@ -130,6 +348,9 @@
   @media (prefers-reduced-motion: no-preference) {
     .skeleton {
       animation: var(--animate-skeleton);
+    }
+    .spinner {
+      animation: spin 1s linear infinite;
     }
     .btn,
     .navitem,
@@ -154,6 +375,30 @@
   .table .num {
     @apply text-right;
   }
+
+  /* The demo strip's height, for panels that stick below it (M8 N-3). */
+  .app-frame {
+    --strip-height: 0px;
+  }
+  .app-frame[data-demo] {
+    --strip-height: 1.75rem;
+  }
+}
+
+/* While a QR link's code is read, the invite page shows its loading line
+   instead of the empty form (review M1, m-2). Unlayered, so it beats the
+   `hidden` utility; the attribute is set by an inline script before paint. */
+[data-invite-link] [data-invite-form] {
+  display: none;
+}
+[data-invite-link] [data-invite-loading] {
+  display: block;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes appear {
@@ -165,25 +410,12 @@
   }
 }
 
-/* Invite print sheet: A5, QR + building + unit + expiry + 3 steps (04-screens § 14). */
+/* Invite print sheet: A5 with 12 mm margins (04-screens § 14). The sheet is
+   a direct child of <body> (a portal) shown with `print:block`; the app root
+   and the dialog are `print:hidden` (design review M1, M-6). */
 @media print {
   @page {
     size: A5;
     margin: 12mm;
-  }
-  body * {
-    visibility: hidden;
-  }
-  [data-print-sheet],
-  [data-print-sheet] * {
-    visibility: visible;
-  }
-  [data-print-sheet] {
-    position: absolute;
-    inset: 0;
-    display: block !important;
-  }
-  [data-print-hide] {
-    display: none !important;
   }
 }

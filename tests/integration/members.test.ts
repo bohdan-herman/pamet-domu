@@ -5,7 +5,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BoardViewer, MemberViewer } from "@/server/auth/guards";
-import { createBuilding, getBuildingSummary, listMyBuildings } from "@/server/dal/buildings";
+import {
+  createBuilding as createBuildingResult,
+  getBuildingSummary,
+  listMyBuildings,
+} from "@/server/dal/buildings";
 import {
   createInvite,
   listInvites,
@@ -14,12 +18,19 @@ import {
   revokeInvite,
 } from "@/server/dal/invites";
 import { listMembers, revokeMember, setMemberRole } from "@/server/dal/members";
-import { findActiveMembership } from "@/server/dal/memberships";
+import { findActiveMembership, findMemberContext } from "@/server/dal/memberships";
 import { addUnits, listUnits } from "@/server/dal/units";
 import { ownerQuery } from "../support/db";
 import { disconnect } from "../support/rls-module";
 
 vi.mock("@/server/db/rls", () => import("../support/rls-module"));
+
+/** A new building's id (the daily cap is tested on its own). */
+async function createBuilding(...args: Parameters<typeof createBuildingResult>): Promise<string> {
+  const created = await createBuildingResult(...args);
+  if (!created.ok) throw new Error(created.code);
+  return created.id;
+}
 afterAll(() => disconnect());
 
 async function newUser(name: string) {
@@ -34,7 +45,7 @@ async function newUser(name: string) {
 }
 
 async function viewerOf(user: { userId: string; email: string; name: string }, buildingId: string) {
-  const membership = await findActiveMembership(user, buildingId);
+  const membership = await findMemberContext(user, buildingId);
   if (!membership) throw new Error("not a member");
   return { ...user, buildingId, ...membership } satisfies MemberViewer;
 }
@@ -218,6 +229,7 @@ describe("a second user and the first user's building", () => {
 
     const intruder = await newUser("Intruder");
     expect(await findActiveMembership(intruder, buildingId)).toBeNull();
+    expect(await findMemberContext(intruder, buildingId)).toBeNull();
     expect(await listMyBuildings(intruder)).toEqual([]);
 
     // A guard bug that hands the intruder a board viewer of building A:
@@ -227,6 +239,8 @@ describe("a second user and the first user's building", () => {
       membershipId: randomUUID(),
       role: "board",
       unitIds: [],
+      building: { id: buildingId, name: "", city: null, unitCount: 0, viewerBuildingCount: 0 },
+      demo: null,
     };
     expect(await getBuildingSummary(forged)).toBeNull();
     expect(await listUnits(forged)).toEqual([]);
@@ -247,5 +261,17 @@ describe("a second user and the first user's building", () => {
       createInvite(forged, { unitId: null, role: "board", expiresInDays: 1, maxUses: 1 }),
     ).rejects.toThrow();
     expect(await listUnits(board)).toHaveLength(1);
+  });
+});
+
+describe("building creation (security review M1)", () => {
+  it("refuses a sixth building by the same user within a day", async () => {
+    const maker = await newUser("Maker");
+    for (let i = 0; i < 5; i++) await createBuilding(maker, { name: `Dům ${i}` });
+    expect(await createBuildingResult(maker, { name: "Dům 6" })).toEqual({
+      ok: false,
+      code: "rate_limited",
+    });
+    expect(await listMyBuildings(maker)).toHaveLength(5);
   });
 });

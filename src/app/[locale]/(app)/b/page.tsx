@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { HeaderAccount } from "@/components/header-account";
 import { pageMainClass, SiteChrome } from "@/components/site-chrome";
 import { pageLocale } from "@/i18n/locale";
+import { typeset } from "@/lib/typeset";
 import { userOnPage } from "@/server/auth/pages";
 import { listMyBuildings } from "@/server/dal/buildings";
 
@@ -24,7 +26,7 @@ export default async function BuildingsPage({ params, searchParams }: PageProps<
   const nav = await getTranslations({ locale, namespace: "Nav" });
 
   return (
-    <SiteChrome locale={locale}>
+    <SiteChrome locale={locale} actions={<HeaderAccount locale={locale} inApp />}>
       <main id="content" className={`${pageMainClass} py-10 md:py-16`}>
         {buildings.length === 0 ? (
           <div className="flex max-w-reading flex-col gap-2">
@@ -49,7 +51,7 @@ export default async function BuildingsPage({ params, searchParams }: PageProps<
                     href={`/${locale}/b/${b.id}`}
                     className="flex min-h-14 flex-col justify-center px-2 hover:bg-hover"
                   >
-                    <span className="font-medium">{b.name}</span>
+                    <span className="font-medium">{typeset(locale, b.name)}</span>
                     <span className="text-caption text-ink-muted">
                       {[b.city, b.role === "board" ? nav("roleBoard") : nav("roleOwner")]
                         .filter(Boolean)
