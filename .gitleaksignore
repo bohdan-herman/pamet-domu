@@ -1,3 +1,15 @@
 # Known false positive: a fixed HMAC test key in a unit test (commit 2cdc73d,
 # since replaced by a low-entropy literal). Not a secret.
 2cdc73ddae866ec29a63a8f91232a066883c9195:tests/unit/db/context.test.ts:generic-api-key:5
+
+# Known false positives: "key" fields in seed-corpus/manifest.json are document
+# slugs (e.g. "2015-stanovy"), not credentials (commit 2f070b2).
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:10
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:23
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:36
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:62
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:75
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:88
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:101
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:114
+2f070b21bad8a9e09554c8c186b79df8ade353e0:seed-corpus/manifest.json:generic-api-key:127
